@@ -698,3 +698,28 @@ Two related traps from the same incident, both worth remembering:
 - **`make ...-dirclean` does not always refresh a local package's copied source.** Removing
   `output/<target>/build/<pkg>-*` is what finally re-extracted it - the build had been
   compiling a stale 285-line copy while the source said 2174.
+
+## A weak hook is invisible when the provider hides its symbols (S17 OSK)
+
+`libplayos` exposes `playos_input_request_text()`/`poll_text()` and reaches the Wayland transport
+through weak references (`playos__platform_text_*`), which the raylib PlayOS backend defines. This
+keeps libplayos free of a Wayland dependency (the desktop SDK profile links no PlayOS backend and
+must still build), but it has a trap:
+
+- **raylib is built with `C_VISIBILITY_PRESET hidden`.** A plain (non-`RLAPI`) function in
+  `rcore_playos.c` is therefore *not* exported from `libraylib.so`, libplayos's weak reference
+  resolves to NULL, and text entry silently does nothing — with no error anywhere. The hooks carry
+  `__attribute__((visibility("default")))`.
+- The reverse direction is what makes it work at all: a shared library may resolve an undefined
+  symbol against the executable, and GNU ld auto-exports a symbol the executable defines when a
+  linked shared library references it. So the *shell* (static raylib in-tree) works without
+  `-rdynamic`; verify with `nm -D` on the executable (the hooks appear) and `nm -D libplayos.so`
+  (`w`, weak undefined).
+
+Related, from the same sprint: the OSK transport is the compositor brokering `playos_text_v1` for
+*both* games and the shell (the shell is an SDK-built raylib client with its own Wayland connection,
+so an `init` relay would have added a second copy of the focus state for no boundary). The seven
+`playos-v1.xml` copies are kept byte-identical by
+`playos-tools/tools/sync-playos-protocol.sh` (canonical: `playos-runtime/protocols/`) — edit one,
+run the script, never copy by hand. And `wayland-scanner` refuses to emit on a `since` that is not
+non-decreasing in document order, so v2 messages must be declared *after* all v1 ones.
