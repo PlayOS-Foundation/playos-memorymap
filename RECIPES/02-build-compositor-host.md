@@ -43,5 +43,6 @@ export LD_LIBRARY_PATH=/opt/playos-deps/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-
 **Evidence** — record the wlroots version in the commit message when you change compositor
 code (`wlroots 0.20.2`).
 
-**Backends** for running it without hardware: `PLAYOS_BACKEND=headless` (no output, CI-safe)
-or `nested` (needs a Wayland or X session). `drm` is device-only.
+**Backends**: `PLAYOS_BACKEND=headless` (no output, CI-safe), `wayland` (nested inside an existing
+session — this is what "nested" means), `drm` (device only). `nested` is **not** a recognised
+value: `main.c:14-18` maps only `wayland`/`drm`, so anything else silently becomes headless.

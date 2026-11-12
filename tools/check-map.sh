@@ -14,14 +14,14 @@ ok()   { printf '  ok  %s\n' "$*"; }
 
 echo "== headers (scope + last-verified) =="
 shopt -s nullglob
-docs=(*.md RECIPES/*.md)
+docs=(*.md RECIPES/*.md MODULES/*.md)
 for f in "${docs[@]}"; do
   case "$f" in
     PLAN.md) continue ;;   # work-in-progress file, removed when the restructure closes
   esac
   head8="$(head -8 "$f")"
-  # reference docs declare a **scope**; recipes declare a **trigger** instead
-  printf '%s\n' "$head8" | grep -qE '\*\*(scope|trigger)\*\*' || err "$f: no **scope**/**trigger** in header"
+  # reference docs declare a **scope**; recipes a **trigger**; module pages a **module**
+  printf '%s\n' "$head8" | grep -qE '\*\*(scope|trigger|module)\*\*' || err "$f: no **scope**/**trigger**/**module** in header"
   printf '%s\n' "$head8" | grep -qE '\*\*last-verified\*\* [0-9]{4}-[0-9]{2}-[0-9]{2}' \
                                                               || err "$f: no **last-verified** YYYY-MM-DD in header"
 done

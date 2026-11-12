@@ -56,7 +56,11 @@ markdown_extensions:
       permalink: true
   - pymdownx.highlight
   - pymdownx.inlinehilite
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tasklist
   - pymdownx.details
 
@@ -74,10 +78,21 @@ validation:
 
 nav:
   - Home: README.md
+  - Architecture: ARCHITECTURE.md
   - Agent router: AGENTS.md
   - Status: STATUS.md
   - Intents — symptom to answer: INTENTS.md
   - ADRs — decisions: ADRS.md
+  - Modules:
+      - Index: MODULES/README.md
+      - init — PID 1: MODULES/init.md
+      - compositor — Wayland session: MODULES/compositor.md
+      - shell — console UI: MODULES/shell.md
+      - platform-api — libplayos: MODULES/platform-api.md
+      - runtime — protocol + trusted client: MODULES/runtime.md
+      - refdistro — image and services: MODULES/refdistro.md
+      - samples — reference games: MODULES/samples.md
+      - tools — SDK: MODULES/tools.md
   - Recipes:
       - Index: RECIPES/README.md
       - 01 Run host tests: RECIPES/01-run-host-tests.md

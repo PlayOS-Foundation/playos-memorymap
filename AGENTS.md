@@ -29,6 +29,7 @@ annotate the wrong claim.
 | run tests / build an image / flash a device / bump pins | [`RECIPES/`](RECIPES/README.md) | the one recipe |
 | work out why something is broken or behaves oddly | [`INTENTS.md`](INTENTS.md) ~1k | the `G-###` entry in [`08-gotchas.md`](08-gotchas.md) |
 | find which repo/path owns a feature | [`03-repositories.md`](03-repositories.md) ~1k | the repo's own `AGENTS.md` |
+| understand how the pieces fit, or one module in depth | [`ARCHITECTURE.md`](ARCHITECTURE.md) ~3k | [`MODULES/`](MODULES/README.md) — one page per code repo |
 | change boot, mounts, IPC, supervision, sandbox | [`02-architecture.md`](02-architecture.md) ~1.5k | `playos-init/src/`, `playos-spec/src/security-model.md` |
 | change rendering, input intercept, OSK | [`02-architecture.md`](02-architecture.md) | `playos-compositor/src/`, ADR-0004/0013 |
 | change the game-facing API | [`RECIPES/08-add-public-api-symbol.md`](RECIPES/08-add-public-api-symbol.md) | `playos-platform-api/include/playos/` |
@@ -49,6 +50,8 @@ for the sprint number or the `G-###` from `INTENTS.md`.
 | `STATUS.md` | **the only status**: sprints, pins drifts, parked checks, next | ~1.5k | 2026-11-12 |
 | `INTENTS.md` | symptom / question → destination | ~1.5k | 2026-11-12 |
 | `ADRS.md` | 13 decisions, what each one forbids you | ~1k | 2026-11-12 |
+| `ARCHITECTURE.md` | system context, boot, game lifecycle, IPC, storage, updates, build — mermaid | ~3k | 2026-11-12 |
+| `MODULES/` | one page per code repo: boundaries, entry points, interfaces, invariants, gaps | ~1.5k each | 2026-11-12 |
 | `RECIPES/` | trigger-driven procedures, six fixed fields each | ~0.5k each | 2026-11-12 |
 | `01-overview.md` | what PlayOS is, hardware, glossary | ~1k | 2026-11-12 |
 | `02-architecture.md` | boot, process tree, IPC, storage, sandbox | ~1.5k | 2026-11-12 |

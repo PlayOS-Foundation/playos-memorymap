@@ -17,7 +17,7 @@ stage=.mkdocs-docs
 rm -rf "$stage"
 mkdir -p "$stage"
 cp -- *.md "$stage"/
-cp -r RECIPES "$stage"/
+cp -r RECIPES MODULES "$stage"/
 # mkdocs.yml is not a page; index.md is the site's front door and is staged with the rest.
 
 echo "staged $(ls -1 "$stage"/*.md | wc -l) pages + RECIPES/ into $stage/"
@@ -32,7 +32,7 @@ case "${1:-serve}" in
     # edit to the root *.md shows up in the browser without restarting the server.
     ( while sleep 2; do
         cp -- *.md "$stage"/ 2>/dev/null
-        cp -r RECIPES "$stage"/ 2>/dev/null
+        cp -r RECIPES MODULES "$stage"/ 2>/dev/null
       done ) &
     sync_pid=$!
     trap 'kill "$sync_pid" 2>/dev/null' EXIT INT TERM

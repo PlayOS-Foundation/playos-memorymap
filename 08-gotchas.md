@@ -46,6 +46,7 @@ top to bottom: scan the index, find your symptom, jump to the `G-###` entry.
 | G-033 | button presses dropped at random; focus does not move | edge vs level; use shell_input_button_held for periodic reads | G-033 |
 | G-034 | undefined references / syntax errors from a truncated commit | 87%-smaller file; check-large-deletions.sh; detached HEAD via symlink | G-034 |
 | G-035 | OSK text entry does nothing, no error | S17 OSK; weak symbol resolved to NULL; C_VISIBILITY_PRESET hidden; wayland-scanner `since` ordering | G-035 |
+| G-036 | any client can claim the shell/overlay role; only "role already taken" is checked | `playos_manager_v1` bind, `SO_PEERCRED`, socket `0666`, uid 1001 | G-036 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -765,3 +766,21 @@ so an `init` relay would have added a second copy of the focus state for no boun
 `playos-tools/tools/sync-playos-protocol.sh` (canonical: `playos-runtime/protocols/`) — edit one,
 run the script, never copy by hand. And `wayland-scanner` refuses to emit on a `since` that is not
 non-decreasing in document order, so v2 messages must be declared *after* all v1 ones.
+
+## G-036 — Any client can claim the shell or overlay role
+
+- **`playos_manager_v1` bind does not check credentials.** `compositor.c:487` states that per-client
+  trust "is enforced at the playos_manager_v1 protocol bind (SO_PEERCRED against
+  playos-trusted), not at the socket". It is not: `playos_manager_bind()`
+  (`playos_manager.c:44`) accepts every client, and `playos_trusted_client_claim()`
+  (`trusted_client.c:60`) only rejects a *second* claim and logs the holder's gid.
+- The Wayland socket is `chmod 0666` on purpose — games run as uid 1001 and must connect — so
+  "whoever claims first wins" is the entire policy for the shell/overlay roles.
+- Exposure is narrow but real: a game only runs after the shell already holds the role, but the
+  overlay is disconnected most of the time, and after a shell crash there is a ~250 ms window
+  before init restarts it.
+- Fix direction: call `wl_client_get_credentials()` in `playos_manager_bind()` (the same call
+  already exists at `trusted_client.c:85`) and post `PLAYOS_MANAGER_V1_ERROR_*` for uid 1001.
+  Then the claim refuses a game instead of merely logging it.
+- Until that exists, do not describe the Wayland role boundary as enforced — `07-security.md` and
+  the spec previously implied it was.

@@ -87,6 +87,10 @@ clients only — a game cannot open a text session directly, and must go through
 - `SO_PEERCRED` check: accept gid 1000 or uid 0; reject everything else.
 - `/run/playos/bridge.sock` (`playos-net`): same policy; a uid 1001 probe gets `EACCES`.
 - Games run as 1001 with no `playos-trusted` membership, so they cannot connect at all.
+- **Known gap:** the Wayland socket is `0666` by design (games must connect), and
+  `playos_manager_v1` does **not** check peer credentials at bind — the first client to claim wins
+  the shell/overlay role. `08-gotchas.md` `G-036` has the file references and the fix direction. Do
+  not describe the Wayland role boundary as enforced until that check exists.
 
 ## Identity and groups (refdistro)
 
