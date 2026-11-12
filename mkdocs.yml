@@ -1,0 +1,105 @@
+# mkdocs.yml — serve the memory map as a site.
+#
+# MkDocs refuses docs_dir: "." , so pages are staged into .mkdocs-docs/ by
+# tools/serve-map.sh (a copy of the root *.md plus RECIPES/). The originals stay the single
+# source of truth: edit them, then re-run the script.
+#
+#   tools/serve-map.sh              # stage + serve at 127.0.0.1:8765
+#   tools/serve-map.sh build        # stage + static build into site/
+#
+# Consequence of serving one repo: links that point outside it (playos-spec/,
+# playos-refdistro/) cannot resolve on the site. They are valid on disk and in a checkout,
+# and the build warns about them rather than hiding it.
+
+site_name: PlayOS memory map
+site_description: Where code lives, what state it is in, and which traps already caught someone.
+docs_dir: .mkdocs-docs
+site_dir: site
+use_directory_urls: true
+copyright: PlayOS Foundation
+
+theme:
+  name: material
+  language: en
+  palette:
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: black
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - toc.follow
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tasklist
+  - pymdownx.details
+
+exclude_docs: |
+  tools/
+  site/
+
+# Links that point outside this repo (playos-spec/, playos-refdistro/) cannot resolve in a
+# site built from one repository. They ARE checked — by tools/check-map.sh, which resolves
+# them on disk. So the site build reports them at info level instead of warning on every run;
+# do not read that as "the links are fine".
+validation:
+  links:
+    not_found: info
+
+nav:
+  - Home: README.md
+  - Agent router: AGENTS.md
+  - Status: STATUS.md
+  - Intents — symptom to answer: INTENTS.md
+  - ADRs — decisions: ADRS.md
+  - Recipes:
+      - Index: RECIPES/README.md
+      - 01 Run host tests: RECIPES/01-run-host-tests.md
+      - 02 Build the compositor: RECIPES/02-build-compositor-host.md
+      - 03 Build a QEMU image: RECIPES/03-build-qemu-image.md
+      - 04 Build and flash the Ally: RECIPES/04-build-and-flash-ally.md
+      - 05 Verify on the Ally: RECIPES/05-verify-on-ally.md
+      - 06 Bump versions.lock: RECIPES/06-bump-versions-lock.md
+      - 07 Rebuild a stale package: RECIPES/07-rebuild-stale-package.md
+      - 08 Add a public API symbol: RECIPES/08-add-public-api-symbol.md
+      - 09 Debug a black screen: RECIPES/09-debug-black-screen.md
+      - 10 Add a gotcha: RECIPES/10-add-gotcha.md
+      - 11 Write a sprint: RECIPES/11-write-a-sprint.md
+  - Reference:
+      - Overview: 01-overview.md
+      - Architecture: 02-architecture.md
+      - Repositories: 03-repositories.md
+      - Build and test: 04-build-and-test.md
+      - Sprint log: 05-sprint-status.md
+      - Conventions: 06-conventions.md
+      - Security model: 07-security.md
+      - Gotchas: 08-gotchas.md
+      - Next steps: 09-next-steps.md
+      - Build system: 10-build-system.md
+  - Onboarding: ONBOARDING.md

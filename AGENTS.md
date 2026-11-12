@@ -93,6 +93,7 @@ Every file in this repo starts with:
 ```sh
 tools/check-map.sh          # headers, dates, links, STATUS table, recipe fields, G-ID uniqueness
 tools/token-audit.sh        # real per-file cost; paste the table into §3 if it moved
+tools/serve-map.sh          # render the map in a browser (mkdocs, 127.0.0.1:8765)
 ```
 
 ## 7. Known limits (read before trusting a pointer)
