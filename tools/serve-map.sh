@@ -7,20 +7,35 @@
 #
 # MkDocs requires docs_dir to be a child of the config's directory, and refuses "." or a
 # site_dir inside the docs. So the pages are staged (copied) into .mkdocs-docs/, which is
-# gitignored. The root *.md files remain the single source of truth — edit them, then re-run
-# this script. A copy rather than a symlink tree is deliberate: MkDocs does not walk
-# symlinked directories, and a copy cannot half-resolve.
+# gitignored. The root *.md files remain the single source of truth.
+#
+# The copy is content-compared and mtime-preserving: an unconditional `cp` rewrites every
+# file on every pass, which `mkdocs serve` sees as a change and rebuilds for, forever.
 set -euo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
 stage=.mkdocs-docs
+
+sync_one() {
+    local src=$1 dst=$stage/$1
+    mkdir -p "$(dirname "$dst")"
+    cmp -s "$src" "$dst" || cp -p "$src" "$dst"
+}
+
+sync_stage() {
+    local f
+    for f in *.md; do
+        sync_one "$f"
+    done
+    while IFS= read -r f; do
+        sync_one "$f"
+    done < <(find RECIPES MODULES -type f -name '*.md')
+}
+
 rm -rf "$stage"
 mkdir -p "$stage"
-cp -- *.md "$stage"/
-cp -r RECIPES MODULES "$stage"/
-# mkdocs.yml is not a page; index.md is the site's front door and is staged with the rest.
-
-echo "staged $(ls -1 "$stage"/*.md | wc -l) pages + RECIPES/ into $stage/"
+sync_stage
+echo "staged $(find "$stage" -type f -name '*.md' | wc -l) pages into $stage/"
 
 case "${1:-serve}" in
   build)
@@ -28,12 +43,10 @@ case "${1:-serve}" in
     ;;
   *)
     addr=${1:-127.0.0.1:8765}
-    # mkdocs serve watches the staged copy, not the originals. Keep the copy in sync so an
-    # edit to the root *.md shows up in the browser without restarting the server.
-    ( while sleep 2; do
-        cp -- *.md "$stage"/ 2>/dev/null
-        cp -r RECIPES MODULES "$stage"/ 2>/dev/null
-      done ) &
+    # mkdocs serve watches the staged copy, not the originals. Keep it in sync so an edit
+    # shows up in the browser without restarting the server — but only touch files whose
+    # content actually changed, or every pass is a rebuild.
+    ( while sleep 2; do sync_stage; done ) &
     sync_pid=$!
     trap 'kill "$sync_pid" 2>/dev/null' EXIT INT TERM
     mkdocs serve --dev-addr "$addr"
