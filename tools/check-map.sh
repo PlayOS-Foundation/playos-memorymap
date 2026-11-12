@@ -14,7 +14,7 @@ ok()   { printf '  ok  %s\n' "$*"; }
 
 echo "== headers (scope + last-verified) =="
 shopt -s nullglob
-docs=(*.md RECIPES/*.md MODULES/*.md)
+docs=(*.md RECIPES/*.md MODULES/*.md MODULES/*/index.md MODULES/*/*.md)
 for f in "${docs[@]}"; do
   case "$f" in
     PLAN.md) continue ;;   # work-in-progress file, removed when the restructure closes

@@ -112,7 +112,7 @@ No single state struct — each translation unit owns file-static state
   (`backend_evdev.c:392-407`).
 - ROG Ally face buttons are swapped by hardware (BTN_NORTH/BTN_WEST); auto-detected by
   name+phys, overridable with `PLAYOS_ROG_ALLY_FACE_SWAP` (`backend_evdev.c:93-103,589-601`).
-- Adding a symbol: [`../RECIPES/08`](../RECIPES/08-add-public-api-symbol.md).
+- Adding a symbol: [`../RECIPES/08`](../../RECIPES/08-add-public-api-symbol.md).
 
 ## Where to change what
 
@@ -126,5 +126,5 @@ No single state struct — each translation unit owns file-static state
 
 ## Read next
 
-`playos-spec/src/platform-api.md` · ADR-0009 (gamepad DB) in [`../ADRS.md`](../ADRS.md) ·
-[`../08-gotchas.md`](../08-gotchas.md) `G-009`, `G-033`
+`playos-spec/src/platform-api.md` · ADR-0009 (gamepad DB) in [`../ADRS.md`](../../ADRS.md) ·
+[`../08-gotchas.md`](../../08-gotchas.md) `G-009`, `G-033`

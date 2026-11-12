@@ -12,7 +12,7 @@ overlay; it decides which of them is visible and which receives input; it strips
 buttons before any client sees them; and it brokers text entry for the on-screen keyboard.
 
 37 tracked files, ~8.1k lines. wlroots 0.20 is not in Ubuntu 24.04 — see
-[`../RECIPES/02`](../RECIPES/02-build-compositor-host.md).
+[`../RECIPES/02`](../../RECIPES/02-build-compositor-host.md).
 
 ## Boundaries
 
@@ -72,7 +72,7 @@ graph LR
 - Globals: `wl_compositor`, `xdg_wm_base`, `zwlr_screencopy_manager_v1`, `playos_manager_v1`,
   `playos_overlay_v1` (v2), `playos_text_v1`.
 - Logs: `/run/playos/log/compositor.log` + stderr; the `fps shell=N game=M present …` line is
-  the fastest truth signal when debugging ([`../RECIPES/09`](../RECIPES/09-debug-black-screen.md)).
+  the fastest truth signal when debugging ([`../RECIPES/09`](../../RECIPES/09-debug-black-screen.md)).
 
 **Consumes**
 
@@ -142,5 +142,5 @@ file-static `g_compositor` (`compositor.c:38`) for listener callbacks.
 ## Read next
 
 ADR-0004 (wlroots), ADR-0008 (GPU discovery), ADR-0013 (input delivery) in
-[`../ADRS.md`](../ADRS.md) · [`../08-gotchas.md`](../08-gotchas.md) `G-024`, `G-025`, `G-028`,
-`G-036` · [`../RECIPES/09`](../RECIPES/09-debug-black-screen.md)
+[`../ADRS.md`](../../ADRS.md) · [`../08-gotchas.md`](../../08-gotchas.md) `G-024`, `G-025`, `G-028`,
+`G-036` · [`../RECIPES/09`](../../RECIPES/09-debug-black-screen.md)

@@ -65,8 +65,8 @@ markdown_extensions:
   - pymdownx.details
 
 exclude_docs: |
-  tools/
-  site/
+  /tools/
+  /site/
 
 # Links that point outside this repo (playos-spec/, playos-refdistro/) cannot resolve in a
 # site built from one repository. They ARE checked — by tools/check-map.sh, which resolves
@@ -86,14 +86,46 @@ nav:
   - Code review — quality: CODE-REVIEW.md
   - Modules:
       - Index: MODULES/README.md
-      - init — PID 1: MODULES/init.md
-      - compositor — Wayland session: MODULES/compositor.md
-      - shell — console UI: MODULES/shell.md
-      - platform-api — libplayos: MODULES/platform-api.md
-      - runtime — protocol + trusted client: MODULES/runtime.md
-      - refdistro — image and services: MODULES/refdistro.md
-      - samples — reference games: MODULES/samples.md
-      - tools — SDK: MODULES/tools.md
+      - init — PID 1:
+          - Overview: MODULES/init/index.md
+          - Architecture: MODULES/init/architecture.md
+          - Dev quality: MODULES/init/devquality.md
+          - Issues: MODULES/init/issues.md
+      - compositor — Wayland session:
+          - Overview: MODULES/compositor/index.md
+          - Architecture: MODULES/compositor/architecture.md
+          - Dev quality: MODULES/compositor/devquality.md
+          - Issues: MODULES/compositor/issues.md
+      - shell — console UI:
+          - Overview: MODULES/shell/index.md
+          - Architecture: MODULES/shell/architecture.md
+          - Dev quality: MODULES/shell/devquality.md
+          - Issues: MODULES/shell/issues.md
+      - platform-api — libplayos:
+          - Overview: MODULES/platform-api/index.md
+          - Architecture: MODULES/platform-api/architecture.md
+          - Dev quality: MODULES/platform-api/devquality.md
+          - Issues: MODULES/platform-api/issues.md
+      - runtime — protocol + trusted client:
+          - Overview: MODULES/runtime/index.md
+          - Architecture: MODULES/runtime/architecture.md
+          - Dev quality: MODULES/runtime/devquality.md
+          - Issues: MODULES/runtime/issues.md
+      - refdistro — image and services:
+          - Overview: MODULES/refdistro/index.md
+          - Architecture: MODULES/refdistro/architecture.md
+          - Dev quality: MODULES/refdistro/devquality.md
+          - Issues: MODULES/refdistro/issues.md
+      - samples — reference games:
+          - Overview: MODULES/samples/index.md
+          - Architecture: MODULES/samples/architecture.md
+          - Dev quality: MODULES/samples/devquality.md
+          - Issues: MODULES/samples/issues.md
+      - tools — SDK:
+          - Overview: MODULES/tools/index.md
+          - Architecture: MODULES/tools/architecture.md
+          - Dev quality: MODULES/tools/devquality.md
+          - Issues: MODULES/tools/issues.md
   - Recipes:
       - Index: RECIPES/README.md
       - 01 Run host tests: RECIPES/01-run-host-tests.md

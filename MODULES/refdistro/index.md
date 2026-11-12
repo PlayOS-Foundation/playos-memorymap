@@ -111,8 +111,8 @@ make emulator-build && make emulator-run ARGS='--game-dir DIR --game-id ID'
 make update-bundle
 ```
 
-No ctest. Validation is script-based; see [`../RECIPES/03`](../RECIPES/03-build-qemu-image.md),
-[`04`](../RECIPES/04-build-and-flash-ally.md), [`07`](../RECIPES/07-rebuild-stale-package.md).
+No ctest. Validation is script-based; see [`../RECIPES/03`](../../RECIPES/03-build-qemu-image.md),
+[`04`](../../RECIPES/04-build-and-flash-ally.md), [`07`](../../RECIPES/07-rebuild-stale-package.md).
 
 ## State and invariants
 
@@ -152,6 +152,6 @@ No global C state (build system + four independent programs).
 
 ## Read next
 
-[`../10-build-system.md`](../10-build-system.md) · ADR-0010 (installer consolidation), ADR-0012
-(Wi-Fi) in [`../ADRS.md`](../ADRS.md) · [`../08-gotchas.md`](../08-gotchas.md) `G-006`, `G-007`,
+[`../10-build-system.md`](../../10-build-system.md) · ADR-0010 (installer consolidation), ADR-0012
+(Wi-Fi) in [`../ADRS.md`](../../ADRS.md) · [`../08-gotchas.md`](../../08-gotchas.md) `G-006`, `G-007`,
 `G-008`, `G-018`, `G-030`

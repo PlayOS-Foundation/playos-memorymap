@@ -13,18 +13,23 @@ re-read in the source myself; **⚠** are reviewer judgement I did not independe
 
 | Module | Struct | Read | Errors | Resources | Conventions | Tests | Docs | Overall |
 |---|---|---|---|---|---|---|---|---|
-| [init](MODULES/init.md) | C | B | C | B | B− | B− | B | **B−** |
-| [compositor](MODULES/compositor.md) | B | B | C+ | B− | C+ | C− | B | **B−** |
-| [shell](MODULES/shell.md) | B | B | B− | C | C | D | B | **C+** |
-| [platform-api](MODULES/platform-api.md) | C | B | C | B− | D | C | B | **C+** |
-| [runtime](MODULES/runtime.md) | B | B | C | C | C | D | C | **C** |
-| [refdistro](MODULES/refdistro.md) | B+ | A− | B+ | B+ | C+ | C | A− | **B** |
-| [samples](MODULES/samples.md) | B | B+ | C | A− | C | D | B | **B−** |
-| [tools](MODULES/tools.md) | B | A | B | A | C | D | B | **B** |
+| [init](MODULES/init/) | C | B | C | B | B− | B− | B | **B−** |
+| [compositor](MODULES/compositor/) | B | B | C+ | B− | C+ | C− | B | **B−** |
+| [shell](MODULES/shell/) | B | B | B− | C | C | D | B | **C+** |
+| [platform-api](MODULES/platform-api/) | C | B | C | B− | D | C | B | **C+** |
+| [runtime](MODULES/runtime/) | B | B | C | C | C | D | C | **C** |
+| [refdistro](MODULES/refdistro/) | B+ | A− | B+ | B+ | C+ | C | A− | **B** |
+| [samples](MODULES/samples/) | B | B+ | C | A− | C | D | B | **B−** |
+| [tools](MODULES/tools/) | B | A | B | A | C | D | B | **B** |
 
 The shape is consistent across the workspace: **readable, well-commented code with disciplined
 resource handling, undermined by conventions that the build does not enforce and by copy-paste
 that has already diverged.** Nothing here is badly written. Several things are confidently wrong.
+
+Each module now has its own pages under `MODULES/<module>/`: `architecture.md` (internals, state
+machines, seams), `devquality.md` (the grades below, in full) and `issues.md` — a register with
+severity (Critical/High/Medium/Low) and status (`open`, `routed`, `fixed`, `wontfix`). The
+cross-cutting findings here are the ones that span modules; the registers are what you act on.
 
 ## Cross-cutting findings
 

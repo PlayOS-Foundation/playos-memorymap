@@ -95,7 +95,7 @@ Stateless per call — no global state in this repo.
   build standalone.
 - Most operations ignore their `fd` argument and open a fresh connection; only the listener
   functions use it. Opening a second connection before `QueryStatus` deadlocks the shell (see
-  [`shell.md`](shell.md)).
+  [`shell.md`](../shell/)).
 - After editing the XML: `playos-tools/tools/sync-playos-protocol.sh`, then `--check`
   (`G-015`).
 
@@ -111,6 +111,6 @@ Stateless per call — no global state in this repo.
 
 ## Read next
 
-ADR-0002 (IPC transport) in [`../ADRS.md`](../ADRS.md) ·
-[`../02-architecture.md`](../02-architecture.md) §IPC ·
-[`../RECIPES/00`](../RECIPES/README.md) → `10-add-gotcha` for recording a protocol trap
+ADR-0002 (IPC transport) in [`../ADRS.md`](../../ADRS.md) ·
+[`../02-architecture.md`](../../02-architecture.md) §IPC ·
+[`../RECIPES/00`](../../RECIPES/README.md) → `10-add-gotcha` for recording a protocol trap

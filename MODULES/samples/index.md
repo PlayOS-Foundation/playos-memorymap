@@ -122,5 +122,5 @@ Most samples keep only `bool running/suspended`; `sdk-reference` has `ReferenceS
 
 ## Read next
 
-[`../MODULES/platform-api.md`](platform-api.md) · [`../MODULES/tools.md`](tools.md) ·
-[`../08-gotchas.md`](../08-gotchas.md) `G-027` (a game that dies before presenting)
+[`../MODULES/platform-api.md`](../platform-api/) · [`../MODULES/tools.md`](../tools/) ·
+[`../08-gotchas.md`](../../08-gotchas.md) `G-027` (a game that dies before presenting)

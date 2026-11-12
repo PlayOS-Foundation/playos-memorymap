@@ -85,7 +85,7 @@ cmake -B build -DPLAYOS_SHELL_EXPERIMENTAL_LVGL=ON    # optional widget layer
 ```
 
 No ctest tests. Verification is a booted image plus on-device screenshots —
-[`../RECIPES/05`](../RECIPES/05-verify-on-ally.md).
+[`../RECIPES/05`](../../RECIPES/05-verify-on-ally.md).
 
 ## State and invariants
 
@@ -132,6 +132,6 @@ One `struct playos_shell` (`include/shell.h:50`); a few `static` globals for aud
 
 ## Read next
 
-ADR-0006 (raylib), ADR-0007 (audio), ADR-0013 (input delivery) in [`../ADRS.md`](../ADRS.md) ·
-[`../08-gotchas.md`](../08-gotchas.md) `G-032`, `G-033` · [`../09-next-steps.md`](../09-next-steps.md)
+ADR-0006 (raylib), ADR-0007 (audio), ADR-0013 (input delivery) in [`../ADRS.md`](../../ADRS.md) ·
+[`../08-gotchas.md`](../../08-gotchas.md) `G-032`, `G-033` · [`../09-next-steps.md`](../../09-next-steps.md)
 for the on-device validation loop

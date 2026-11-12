@@ -130,7 +130,7 @@ One `struct playos_init_state g_state` (`src/main.c:39`, type at
 - `test_security` skips its seccomp half when the host refuses `prctl(PR_SET_SECCOMP)`; that half
   is only exercised in QEMU or on device.
 
-Related: [`../08-gotchas.md`](../08-gotchas.md) `G-014` (sandbox order), `G-004` (live vs
+Related: [`../08-gotchas.md`](../../08-gotchas.md) `G-014` (sandbox order), `G-004` (live vs
 installed boot), `G-007` (installer release).
 
 ## Where to change what
@@ -146,5 +146,5 @@ installed boot), `G-007` (installer release).
 
 ## Read next
 
-[`../02-architecture.md`](../02-architecture.md) · [`../07-security.md`](../07-security.md) ·
-[`../10-build-system.md`](../10-build-system.md) · [`../RECIPES/01`](../RECIPES/01-run-host-tests.md)
+[`../02-architecture.md`](../../02-architecture.md) · [`../07-security.md`](../../07-security.md) ·
+[`../10-build-system.md`](../../10-build-system.md) · [`../RECIPES/01`](../../RECIPES/01-run-host-tests.md)
