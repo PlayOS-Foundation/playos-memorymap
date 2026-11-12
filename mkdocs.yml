@@ -83,6 +83,7 @@ nav:
   - Status: STATUS.md
   - Intents — symptom to answer: INTENTS.md
   - ADRs — decisions: ADRS.md
+  - Code review — quality: CODE-REVIEW.md
   - Modules:
       - Index: MODULES/README.md
       - init — PID 1: MODULES/init.md

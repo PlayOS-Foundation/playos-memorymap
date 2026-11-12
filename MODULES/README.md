@@ -54,3 +54,4 @@ because a site built from this repo cannot resolve them. Links are used only ins
 2. [`../ARCHITECTURE.md`](../ARCHITECTURE.md) — how the modules fit and in what order they run.
 3. The module(s) you will touch.
 4. [`../STATUS.md`](../STATUS.md) if the question is "is this done".
+5. [`../CODE-REVIEW.md`](../CODE-REVIEW.md) if the question is "is this code any good".

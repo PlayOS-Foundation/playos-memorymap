@@ -25,6 +25,7 @@ column if the table is not enough; `08-gotchas.md` has its own index keyed the s
 | know where a feature lives | [`03-repositories.md`](03-repositories.md) |
 | know how to phrase a commit | [`06-conventions.md`](06-conventions.md) |
 | bootstrap a human | [`ONBOARDING.md`](ONBOARDING.md) |
+| judge code quality, or find what to fix first | [`CODE-REVIEW.md`](CODE-REVIEW.md) — grades per module, ranked fixes |
 
 ## Symptom-shaped asks
 
