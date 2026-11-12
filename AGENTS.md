@@ -33,6 +33,7 @@ annotate the wrong claim.
 | change rendering, input intercept, OSK | [`02-architecture.md`](02-architecture.md) | `playos-compositor/src/`, ADR-0004/0013 |
 | change the game-facing API | [`RECIPES/08-add-public-api-symbol.md`](RECIPES/08-add-public-api-symbol.md) | `playos-platform-api/include/playos/` |
 | change the OS image, packages, kernel, defconfigs | [`10-build-system.md`](10-build-system.md) ~3k | `playos-refdistro/br2-external/` |
+| spec a new sprint, or change what should be built | `playos-spec/src/sprints/_TEMPLATE.md` | [`RECIPES/11-write-a-sprint.md`](RECIPES/11-write-a-sprint.md) |
 | onboard a human, or get the 10-minute version | [`README.md`](README.md) | [`ONBOARDING.md`](ONBOARDING.md) |
 | resume autonomous work after a break | [`STATUS.md`](STATUS.md) §Next | [`09-next-steps.md`](09-next-steps.md) |
 

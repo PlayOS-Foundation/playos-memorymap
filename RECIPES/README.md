@@ -30,6 +30,7 @@ explicitly. Never leave a step that silently needs `sudo` or a ROG Ally.
 | 08 | [Add a public API symbol](08-add-public-api-symbol.md) | extending `libplayos` |
 | 09 | [Debug a black screen](09-debug-black-screen.md) | "screen is black", "game does not show" |
 | 10 | [Add a gotcha entry](10-add-gotcha.md) | you burned an hour on something |
+| 11 | [Write a sprint](11-write-a-sprint.md) | "spec a new sprint", "what shape is a sprint doc" |
 
 Adding a recipe: copy the six-field shape, verify the commands by running them, add the row
 above, and bump this file's `last-verified`.
