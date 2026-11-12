@@ -1,0 +1,46 @@
+/*
+ * Width overrides for the memory map.
+ *
+ * Material caps `.md-grid` at 61rem (~976 px), so on any modern display the content sits in a
+ * column with large empty margins. These pages are mostly tables, file lists and diagrams,
+ * which benefit from the room; running prose does not, so paragraphs get their own measure.
+ *
+ * Loaded via `extra_css` in mkdocs.yml. Staged into .mkdocs-docs/ by tools/serve-map.sh.
+ */
+
+/* Use the full window instead of a 61rem column. */
+.md-grid,
+.md-content {
+  max-width: 100%;
+}
+
+/* Slightly tighter side padding once the column is wide. */
+.md-main__inner {
+  margin-left: 0.6rem;
+  margin-right: 0.6rem;
+}
+
+/* Running text stays readable; tables, code blocks and diagrams still use the full width. */
+.md-typeset p,
+.md-typeset li,
+.md-typeset blockquote,
+.md-typeset .admonition {
+  max-width: 105ch;
+}
+
+/* Tables are the main content here — let them breathe and wrap rather than scroll. */
+.md-typeset table:not([class]) {
+  width: 100%;
+}
+
+.md-typeset table:not([class]) td,
+.md-typeset table:not([class]) th {
+  padding: 0.5em 0.8em;
+}
+
+/* On very wide screens the sidebar can breathe too; it defaults narrow on desktop. */
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary {
+    width: 14rem;
+  }
+}

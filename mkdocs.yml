@@ -18,6 +18,10 @@ site_dir: site
 use_directory_urls: true
 copyright: PlayOS Foundation
 
+# Widens the content column (Material caps it at 61rem) — see assets/extra.css.
+extra_css:
+  - assets/extra.css
+
 theme:
   name: material
   language: en
