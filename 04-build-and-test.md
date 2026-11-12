@@ -1,95 +1,70 @@
-# 04 — Build & Test
+# 04 — Build and test quick reference
 
-> Last updated: 2026-09-22
+> **scope** the fastest correct command for each repo; procedures live in `RECIPES/` ·
+> **last-verified** 2026-11-12 (commands run or read from the Makefile) ·
+> **source of truth** the repos' `CMakeLists.txt` and `playos-refdistro/Makefile` ·
+> **cost** ~1k tokens
 
-## Per-repo builds (host, fast)
+Every C repo is C99 + CMake and builds out of tree in `build/`.
 
-All C repos are CMake + C99. Default host builds use `build/`.
+## Host tests
 
-| Repo | Configure & build | Test | Notes |
-|---|---|---|---|
-| `playos-init` | `cmake -B build -DBUILD_TESTS=ON && cmake --build build` | `ctest --test-dir build` | static PID 1; tests: `init_state`, `boot_slot`, `security` |
-| `playos-platform-api` | `cmake -B build -DPLAYOS_BACKEND=stub && cmake --build build` | — | backend switch: `stub` / `evdev` |
-| `playos-runtime` | `cmake -B build && cmake --build build` | `ctest --test-dir build` | builds `libplayos-trusted`; test: `trusted-control` |
-| `playos-compositor` | see note below | `ctest --test-dir build` (no tests currently) | needs wlroots 0.20 |
-| `playos-shell` | `cmake -B build && cmake --build build` | — | run with `WAYLAND_DISPLAY=wayland-1` nested |
-| `playos-samples` | per-sample `cmake -B build && cmake --build build` | — | each sample builds an executable named `game` |
-| `playos-spec` | `mdbook build` | — | renders to `book/` |
-
-### Compositor build on this machine
-
-wlroots 0.20 headers/libs come from `/opt/playos-deps` (not system paths):
+| Repo | Configure + build | Tests (verified 2026-11-12) |
+|---|---|---|
+| `playos-init` | `cmake -B build -DBUILD_TESTS=ON && cmake --build build` | 6 pass: `init_state`, `boot_media`, `hwmon_names`, `cmdline`, `boot_slot`, `security` |
+| `playos-runtime` | `cmake -B build && cmake --build build` | 1 pass: `trusted-control` |
+| `playos-platform-api` | `cmake -B build -DPLAYOS_BACKEND=stub && cmake --build build` | 3 pass (stub only): `test_power`, `test_gamepad_db`, `test_desktop_shim` |
+| `playos-compositor` | see below (wlroots 0.20) | 1 pass: `gpu-select` (headless/nested are built, not registered) |
+| `playos-shell` | `cmake -B build && cmake --build build` | none — build is the check |
+| `playos-samples` | per sample: `cmake -B build && cmake --build build` | none |
+| `playos-spec` | `mdbook build` → `book/` | render check |
 
 ```sh
-cd playos-compositor
-export PKG_CONFIG_PATH=/opt/playos-deps/lib/x86_64-linux-gnu/pkgconfig:/opt/playos-deps/share/pkgconfig
-cmake -B build && cmake --build build -j$(nproc)
+cd <repo> && cmake -B build && cmake --build build -j"$(nproc)" \
+  && ctest --test-dir build --output-on-failure
 ```
 
-If headers are missing, `find / -name 'wlroots*.pc'` and point `PKG_CONFIG_PATH` at that dir.
+Full procedure, expected output and failure meanings:
+[`RECIPES/01-run-host-tests.md`](RECIPES/01-run-host-tests.md).
 
-## OS image build (slow, via refdistro)
+**Compositor / shell host builds** need wlroots 0.20 from `/opt/playos-deps` (not in Ubuntu
+24.04) and, for the shell, `libplayos` discoverable:
+[`RECIPES/02-build-compositor-host.md`](RECIPES/02-build-compositor-host.md).
 
-> Deep dive into how images are actually assembled (Stage A Buildroot →
-> Stage B image scripts → Stage C run/flash) lives in
-> [`10-build-system.md`](10-build-system.md). This section is the quick reference.
-
-All targets live in `playos-refdistro/Makefile`:
+## Images
 
 ```sh
 cd playos-refdistro
-make setup              # clone Buildroot (pinned by versions.lock), check deps
-make qemu-build         # QEMU image  (~40 min first time)
-make qemu-run           # boot it in QEMU/OVMF
-make qemu-pivot-check   # A/B slot pivot + forced rollback in QEMU
+make setup                  # clone + pin Buildroot, verify pins
+make qemu-build             # ~40 min first time → output/qemu
+make qemu-run               # QEMU/OVMF
+make qemu-pivot-check       # A/B pivot + forced rollback
 
-make ally-build               # ROG Ally dev rootfs (with debug tools)
-make ally-production-build    # ROG Ally production rootfs (Sprint 12, stripped)
-make ally-dev-usb-image       # dev live+installer USB image (SSH; needs ally-build)
-make ally-prod-usb-image      # prod live+installer USB image (no SSH)
-make ally-flash               # flash dev image to USB (prompts for device)
+make ally-build             # dev rootfs → output/ally
+make ally-production-build  # production rootfs → output/ally-production
+make ally-dev-usb-image     # dev live+installer USB image (SSH)
+make ally-prod-usb-image    # production live+installer USB image
 
-make intel-build              # Intel PC dev rootfs
-make intel-dev-usb-image      # Intel dev live+installer USB image
-make update-bundle            # dev-signed .playosb from ally rootfs.squashfs
+make intel-build            # Intel dev rootfs
+make emulator-build         # minimal SDK emulator image
+make update-bundle          # dev-signed .playosb
 ```
 
-> There are **no `installer-build`/`installer-image` targets** (S13.7 + S14.5): the
-> installer is now a PlayOS app the shell drives (Settings → System → Install PlayOS),
-> carried inside the consolidated `*-dev-usb-image`/`*-prod-usb-image` images. The
-> standalone `playos-installer` remains as the no-shell fallback.
+`make help` is authoritative; the Makefile lists more aliases than are worth memorising. There
+are **no installer build targets** — the live USB is the installer (ADR-0010). Procedures:
+[`RECIPES/03-build-qemu-image.md`](RECIPES/03-build-qemu-image.md),
+[`RECIPES/04-build-and-flash-ally.md`](RECIPES/04-build-and-flash-ally.md).
 
-Buildroot outputs go to `output/<target>` (`qemu`, `ally`, `ally-production`, `installer`).
-Local PlayOS packages are `dirclean`ed before every build so `src/` edits are always picked up.
+Internals (Stage A Buildroot → B image scripts → C run/flash):
+[`10-build-system.md`](10-build-system.md).
 
-## What the host security test verifies (playos-init)
+## Before you commit
 
-`ctest --test-dir playos-init/build` runs:
+1. Host tests green (or the skip explained).
+2. `versions.lock` bumped if the image consumes the change —
+   [`RECIPES/06-bump-versions-lock.md`](RECIPES/06-bump-versions-lock.md).
+3. `tools/check-map.sh` if this repo changed.
+4. One commit per repo, `subsystem: imperative summary`, pushed to `main`.
 
-- `init_state` — state struct init
-- `boot_slot` — boot.json parse, A/B verification, bundle apply (host seam)
-- `security` — Sprint 12:
-  - Ed25519: RFC 8032 vector + sign/verify roundtrip + tamper rejection
-  - Landlock: allowlist honored, default-deny enforced (temp dirs)
-  - seccomp: **SKIPs on this build host** (outer sandbox refuses
-    `prctl(PR_SET_SECCOMP)` with `EACCES`) — the filter must be exercised
-    on-device/in QEMU
-  - manifest verify: missing / malformed / invalid signature return codes
-
-## Typical verify workflow for a C change
-
-```sh
-cd <repo> && cmake -B build && cmake --build build -j$(nproc) && ctest --test-dir build --output-on-failure
-```
-
-Then, if the change is consumed by the OS image, bump `versions.lock` (edit
-directly — the `scripts/update-versions.sh` helper referenced in its header
-does not exist yet):
-
-```sh
-cd playos-refdistro
-$EDITOR versions.lock   # set PLAYOS_<COMPONENT>_COMMIT=<sha>
-git commit -m "versions.lock: bump <component> to <sha>" versions.lock
-```
-
-and finally `make qemu-build` (or `ally-build`) to validate the integrated image.
+Hardware acceptance is never implied by a green host build —
+[`RECIPES/05-verify-on-ally.md`](RECIPES/05-verify-on-ally.md).

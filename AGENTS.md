@@ -1,0 +1,105 @@
+# AGENTS.md — playos-memorymap
+
+> **scope** entry point and routing rules for the PlayOS memory map ·
+> **last-verified** 2026-11-12 · **source of truth** `playos-spec/` (what), `versions.lock` (which commits), this repo (where + state + how) ·
+> **cost** ~2k tokens
+
+This file exists so that a question costs **two reads** (this file + one target) and under
+~3k tokens; a symptom question costs three — router → `INTENTS.md` → entry — and ~3.7k. If you
+find yourself reading four files to answer one question, the routing table is wrong — fix it
+here.
+
+## 1. Precedence when anything disagrees
+
+1. `playos-spec/src/**` — what the system must do
+2. `playos-refdistro/versions.lock` — which commits the image actually contains
+3. the code — what it actually does
+4. this map — where things live, what state they are in, how to run them
+5. `<repo>/AGENTS.md` — repo-local rules (several are stale; see §7)
+
+Rank 4 disagreeing with 1–3 means the map is wrong. Fix it in the same change set; do not
+annotate the wrong claim.
+
+## 2. Route by task
+
+| You are asked to… | Read | Then |
+|---|---|---|
+| learn what is done / what is next / what is parked | [`STATUS.md`](STATUS.md) ~1k | [`05-sprint-status.md`](05-sprint-status.md) for one sprint's evidence |
+| find "why is it like this" for an architecture decision | [`ADRS.md`](ADRS.md) ~1k | the ADR in `playos-spec/src/adr/` |
+| run tests / build an image / flash a device / bump pins | [`RECIPES/`](RECIPES/README.md) | the one recipe |
+| work out why something is broken or behaves oddly | [`INTENTS.md`](INTENTS.md) ~1k | the `G-###` entry in [`08-gotchas.md`](08-gotchas.md) |
+| find which repo/path owns a feature | [`03-repositories.md`](03-repositories.md) ~1k | the repo's own `AGENTS.md` |
+| change boot, mounts, IPC, supervision, sandbox | [`02-architecture.md`](02-architecture.md) ~1.5k | `playos-init/src/`, `playos-spec/src/security-model.md` |
+| change rendering, input intercept, OSK | [`02-architecture.md`](02-architecture.md) | `playos-compositor/src/`, ADR-0004/0013 |
+| change the game-facing API | [`RECIPES/08-add-public-api-symbol.md`](RECIPES/08-add-public-api-symbol.md) | `playos-platform-api/include/playos/` |
+| change the OS image, packages, kernel, defconfigs | [`10-build-system.md`](10-build-system.md) ~3k | `playos-refdistro/br2-external/` |
+| onboard a human, or get the 10-minute version | [`README.md`](README.md) | [`ONBOARDING.md`](ONBOARDING.md) |
+| resume autonomous work after a break | [`STATUS.md`](STATUS.md) §Next | [`09-next-steps.md`](09-next-steps.md) |
+
+Never read `05-sprint-status.md` or `08-gotchas.md` end to end (9.6k and 11.3k tokens). Grep
+for the sprint number or the `G-###` from `INTENTS.md`.
+
+## 3. What is in here
+
+| File | Holds | Cost | Last verified |
+|---|---|---|---|
+| `AGENTS.md` | routing, rules, freshness contract | ~2k | 2026-11-12 |
+| `README.md` | human door: what PlayOS is, how to use this map | ~1k | 2026-11-12 |
+| `STATUS.md` | **the only status**: sprints, pins drifts, parked checks, next | ~1.5k | 2026-11-12 |
+| `INTENTS.md` | symptom / question → destination | ~1.5k | 2026-11-12 |
+| `ADRS.md` | 13 decisions, what each one forbids you | ~1k | 2026-11-12 |
+| `RECIPES/` | trigger-driven procedures, six fixed fields each | ~0.5k each | 2026-11-12 |
+| `01-overview.md` | what PlayOS is, hardware, glossary | ~1k | 2026-11-12 |
+| `02-architecture.md` | boot, process tree, IPC, storage, sandbox | ~1.5k | 2026-11-12 |
+| `03-repositories.md` | the 14 repos and which one owns what | ~1k | 2026-11-12 |
+| `04-build-and-test.md` | command quick reference (detail lives in recipes) | ~1k | 2026-11-12 |
+| `05-sprint-status.md` | **chronological sprint log** — evidence, not current state | ~10k | 2026-09-25 |
+| `06-conventions.md` | C99, naming, state, commits | ~1k | 2026-11-12 |
+| `07-security.md` | trust zones, sandbox, Landlock/seccomp, IPC boundary | ~1.5k | 2026-11-12 |
+| `08-gotchas.md` | `G-001`… traps, indexed by symptom | ~13k | 2026-11-12 |
+| `09-next-steps.md` | parked checks, open follow-ups, validation loop | ~3k | 2026-11-12 |
+| `10-build-system.md` | Stage A/B/C image build internals | ~3k | 2026-11-12 |
+| `tools/check-map.sh` | acceptance harness for this repo | — | 2026-11-12 |
+
+## 4. The freshness contract
+
+Every file in this repo starts with:
+
+```markdown
+> **scope** … · **last-verified** YYYY-MM-DD · **source of truth** … · **cost** ~Nk tokens
+```
+
+- **`last-verified`** means someone checked the claims against code/spec/`versions.lock` on
+  that date. Editing prose without checking facts does not bump it; checking does.
+- **`cost`** is measured (`wc -c` ÷ 4), not guessed. Keep the heaviest files out of the
+  default path.
+- After any change: `tools/check-map.sh`.
+
+## 5. Rules for editing this repo
+
+1. **No spec duplication.** State *where* and *how*, never *what the system must do*. Link.
+2. **`STATUS.md` is the only status.** `05-sprint-status.md` is an append-only log. Never
+   add "current state" prose to the log, and never let `STATUS.md` grow a narrative.
+3. **A new gotcha gets a `G-###`** — next free number, symptom-first title, one row in the
+   index at the top of `08-gotchas.md`, and an `INTENTS.md` entry if it is greppable by symptom.
+   Recipe: [`RECIPES/10-add-gotcha.md`](RECIPES/10-add-gotcha.md).
+4. **A new procedure gets a recipe**, not a paragraph in `04` or `10`.
+5. **Deleting a stale claim beats annotating it.** History lives in git.
+6. **Fix the map when it lies to you**, in the same commit as the discovery.
+
+## 6. Verify the map
+
+```sh
+tools/check-map.sh          # headers, dates, links, STATUS table, recipe fields, G-ID uniqueness
+tools/token-audit.sh        # real per-file cost; paste the table into §3 if it moved
+```
+
+## 7. Known limits (read before trusting a pointer)
+
+- The agent memory store (namespace `playos`) is **not** authoritative: 20 "Sprint Status"
+  entries, latest from 2026-08-24. `STATUS.md` is the status.
+- Several repo `AGENTS.md` files predate September 2026 and overstate/understate state
+  (`playos-samples` says no samples exist; `playos-runtime` says protocol-only;
+  `playos-compositor` describes Sprint 7). The root `/home/nikmes/playos/AGENTS.md` is
+  newer but not verified — it says `WAYLAND_DISPLAY=wayland-0` where the code uses `playos-0`.
+- `10-build-system.md` is partly historical: `make help` and the Makefile win.

@@ -1,12 +1,18 @@
-# 06 — Coding Conventions
+# 06 — Coding conventions
 
-> Last updated: 2026-08-22. These rules apply to **all C repos**.
+> **scope** the cross-repo C rules; repo-local rules live in each repo's `AGENTS.md` ·
+> **last-verified** 2026-11-12 · **source of truth** the code + root `AGENTS.md` ·
+> **cost** ~1k tokens
+
+These apply to every C repository. Where a repo's `AGENTS.md` adds rules, both apply; where
+they conflict, the stricter one applies and the other should be fixed.
 
 ## Language
 
-- **C99 only.** No C11 atomics, no VLAs, no `//`-only files with mixed styles is fine but be consistent per file.
-- `-Wall -Wextra` (plus `-Wpedantic` in playos-init). Zero new warnings.
-- musl-compatible; `playos-init` is **static** (no shared libs, no NSS, no `getgrnam`).
+- **C99 only.** No C11 atomics, no VLAs. Comment style may vary between files but must be
+  consistent inside a file.
+- `-Wall -Wextra` everywhere, `-Wpedantic` in `playos-init`. **Zero new warnings.**
+- musl-compatible. `playos-init` is **static** (no shared libs, no NSS, no `getgrnam`).
 
 ## Naming
 
@@ -16,54 +22,55 @@
 | Internal symbols | `playos__` double underscore | `playos__backend_open()` |
 | IPC symbols | `playos_ipc_` prefix | `playos_ipc_send()` |
 | Shell screens | `screen_NAME_enter/update/draw()` | `screen_home_draw()` |
-| Constants/macros | `PLAYOS_` UPPER_SNAKE | `PLAYOS_API_VERSION` |
+| Constants / macros | `PLAYOS_` UPPER_SNAKE | `PLAYOS_API_VERSION` |
 
-## State & memory
+## State and memory
 
 - **One global mutable state struct per process** (`struct playos_init_state g_state`,
-  `struct playos_compositor c`, etc.). No other global mutable variables.
+  `struct playos_compositor c`, …). No other global mutable variables.
 - **No dynamic allocation in hot paths** (input polling, audio write, render loop).
-- Manifest/update parsing allocates sparingly and always frees.
-- No `exit()`/`abort()` except on unrecoverable init failure. Games/shell get
-  killed by the supervisor, not by self-destructing.
+  Manifest/update parsing may allocate, but must free.
+- No `exit()`/`abort()` except on unrecoverable init failure. Games and the shell are killed
+  by the supervisor, not by self-destructing.
 
 ## Process rules
 
-- `playos-init` is PID 1: it must never exit on child failure; supervise + restart.
-- Drop privileges **before exec, not after** (Sprint 12 sandbox ordering).
-- Log via `playos_ipc_log()`/`playos_log_write()` — not `fprintf` to stdout in
-  components that have the logging API.
+- `playos-init` is PID 1: never exits on child failure; supervise and restart.
+- Drop privileges **before `exec`**, never after (sandbox ordering, `07-security.md`).
+- Log through `playos_ipc_log()` / `playos_log_write()` / the component's logging API — not
+  `fprintf(stdout)` in supervised components. Keep child stderr line-buffered.
 
 ## UI rules
 
-- Shell UI dimensions are **fractions of screen size**, never hardcoded pixels.
-- Colors/fonts follow the existing `render_util.c` helpers.
+- All dimensions are **fractions of screen size**, never hardcoded pixels.
+- Controller-only navigation: B is always back, A is select.
+- LVGL is a widget layer rendered into a raylib texture; it is **BGR in memory** while raylib's
+  RGB888 is RGB (see `08-gotchas.md` before touching pixel uploads).
 
-## Spec-first workflow
+## Workflow
 
-1. Read the relevant sprint in `playos-spec/src/sprints/`.
-2. Change the spec first (task grid, acceptance criteria).
-3. Implement code.
-4. Add host tests where feasible.
-5. Build + `ctest`.
-6. Commit per repo with `subsystem: summary`; push to `main`.
-7. If consumed by the distro, bump `versions.lock` (edit directly — no helper script yet).
+1. Read the sprint in `playos-spec/src/sprints/` and the relevant ADR (`ADRS.md`).
+2. Change the spec in the same change set (task grid, acceptance criteria).
+3. Implement; add host tests where feasible.
+4. Build + `ctest` ([`RECIPES/01`](RECIPES/01-run-host-tests.md)); zero new warnings.
+5. Bump `versions.lock` if the image consumes it ([`RECIPES/06`](RECIPES/06-bump-versions-lock.md)).
+6. Commit **per repository**, push to `main`.
 
 ## Commit style
 
 ```
-<repo or subsystem>: <imperative summary>
+<subsystem>: <imperative summary>
 
-- bullet points of what/why (optional for small changes)
+- what / why, when not obvious (optional)
 ```
 
-Examples: `init: Sprint 12 game sandbox (T1-T4, T8)`, `spec: Sprint 12 status + security-model updates`,
-`compositor: full reserved-button intercept (S12-T5)`.
+Examples: `init: sandbox game launch (S12)`, `compositor: intercept reserved buttons`,
+`spec: Sprint 18 status`, `map: G-014 LVGL BGR upload`.
 
 ## Security rules
 
 - Never commit production secrets. Dev keys only under `playos-refdistro/keys/dev/`.
-- Games are untrusted: anything a game can touch must be validated (manifest fields,
-  game_id strings, save paths).
-- New sandbox paths go through the data-driven path construction in
-  `playos-init/src/security/landlock.c` (Sprint 21 will extend it for profiles).
+- Anything a game can influence is untrusted input: manifest fields, `game_id`, save paths,
+  profile ids. Validate before building a filesystem path from it.
+- New sandbox paths go through the data-driven construction in
+  `playos-init/src/security/landlock.c`; adding one requires a spec update and a host test.

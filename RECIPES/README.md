@@ -1,0 +1,35 @@
+# Recipes
+
+> **scope** runnable procedures for PlayOS · **last-verified** 2026-11-12 ·
+> **source of truth** the scripts and Makefile they call · **cost** ~0.5k per recipe
+
+A recipe is a procedure an agent can execute without thinking, not an explanation. Every
+recipe has the same six fields, in this order:
+
+```
+Trigger        when to pick this recipe (the phrasing a user would use)
+Preconditions  what must already be true
+Steps          copy-pasteable, no placeholders except named arguments
+Success signal the exact output that means it worked
+Known failures what goes wrong, and what it means
+Evidence       what to record (commit message, sprint doc, STATUS.md)
+```
+
+If you cannot run a step (needs hardware, needs root, destructive), the recipe says so
+explicitly. Never leave a step that silently needs `sudo` or a ROG Ally.
+
+| # | Recipe | Trigger |
+|---|---|---|
+| 01 | [Run host tests](01-run-host-tests.md) | "does it still build", "run the tests", before any commit |
+| 02 | [Build the compositor on this host](02-build-compositor-host.md) | touching `playos-compositor`, wlroots errors |
+| 03 | [Build and boot a QEMU image](03-build-qemu-image.md) | "build the image", "boot test", A/B pivot check |
+| 04 | [Build and flash ROG Ally media](04-build-and-flash-ally.md) | "flash the device" — **destructive**, needs authorization |
+| 05 | [Verify a change on the Ally](05-verify-on-ally.md) | "is it actually on the device", sprint acceptance |
+| 06 | [Bump `versions.lock` pins](06-bump-versions-lock.md) | a component commit must reach the image |
+| 07 | [Rebuild one stale package](07-rebuild-stale-package.md) | "I changed it and the image did not" |
+| 08 | [Add a public API symbol](08-add-public-api-symbol.md) | extending `libplayos` |
+| 09 | [Debug a black screen](09-debug-black-screen.md) | "screen is black", "game does not show" |
+| 10 | [Add a gotcha entry](10-add-gotcha.md) | you burned an hour on something |
+
+Adding a recipe: copy the six-field shape, verify the commands by running them, add the row
+above, and bump this file's `last-verified`.

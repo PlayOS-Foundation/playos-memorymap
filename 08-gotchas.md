@@ -1,9 +1,53 @@
 # 08 — Gotchas & Lessons Learned
 
-> Last updated: 2026-09-12. These are the things that have already bitten
-> someone on this project. Read before debugging.
+> **scope** accumulated traps and lessons, one entry per symptom ·
+> **last-verified** 2026-11-12 · **source of truth** observed behaviour on QEMU/Ally ·
+> **cost** ~13k tokens — index only
 
-## Wayland
+These are things that have already cost someone an hour on this project. Do not read the file
+top to bottom: scan the index, find your symptom, jump to the `G-###` entry.
+
+## Index
+
+| ID | Symptom you can grep for | Keywords | Destination |
+|---|---|---|---|
+| G-001 | "blue screen" after a shell abort; NULL listener slot | wl_shm byte order `B,G,R`; "shell role already taken"; append-only logs; "Suspended" still reads input; USB boots installed system | G-001 |
+| G-002 | recovery / no-GPU boot → blue screen; compositor crash-loop | `playos.renderer=pixman`, `playos.noshell=1`; GL client can't run on pixman; SimplEDRM; headless backend needs renderer; cmdline read before `/proc`; "rendering and recovery" | G-002 |
+| G-003 | crash log stops before the crash; compositor "stopped after DRM modeset" | child stderr block-buffered; LD_PRELOAD fault-logger; `rip=0x0` NULL fn pointer | G-003 |
+| G-004 | boot from USB boots the installed system; live USB not live | `EFI/playos/live-usb` marker; `BootCurrent` unusable; efivarfs not auto-mounted; live boot reads installed boot.json | G-004 |
+| G-005 | device never idles; analog sticks never quiet | raw evdev is not an activity signal; skipping a frame skips raylib pacing | G-005 |
+| G-006 | code change has no effect on device; stale binary in image | `<pkg>-rebuild`; linux-firmware needs `-rebuild` not `-reinstall`; new Kconfig pulls OpenSSL | G-006 |
+| G-007 | installer can't release /EFI; mkfs.fat "failed" | `nvme0n1p1` vs `nvme0n1`; mkfs refuses mounted device; keep tools' stderr | G-007 |
+| G-008 | installer handoff stalls 2 s then aborts; "shell role already taken" | ack before teardown; role freed on socket close; do not tear session down to install | G-008 |
+| G-009 | installer screen drawn over Settings; previous frame visible | render_begin_frame; layout conventions in playos-shell-spec | G-009 |
+| G-010 | reserved button hold never fires; no hold gesture | momentary pulse (KEY_F16 / KEY_PROG1); log lines come from query not event | G-010 |
+| G-011 | USB stack gone after Kconfig edit; ESP not found at first scan | silent dependency drop; `/data` mounts wrong partition; squashfs read-only; `/tmp` must be tmpfs | G-011 |
+| G-012 | black screen after launch | wlroots 0.20 from /opt/playos-deps; wayland-protocols >= 1.47; compositor-ready | G-012 |
+| G-013 | no audio in game; silent game | ALSA card 0 HDMI vs card 1 speakers; one PCM owner; `pcmC1D0p`; ADR-0007 | G-013 |
+| G-014 | game exec fails; sandbox denies launch | Sprint 12; no_new_privs → Landlock → setuid → seccomp → exec; /etc/group overlay; dynamic games need /lib | G-014 |
+| G-015 | edit has no effect / wrong repo edited | refdistro src symlinks; local packages rsync once; versions.lock pins; control.sock perms | G-015 |
+| G-016 | test_security hangs or aborts; compositor ctest "has no tests" | exit codes not assert(); mdbook broken link fails | G-016 |
+| G-017 | QEMU/host passing is not done | hardware validation gate; MVP smoke test; Sprint 14 | G-017 |
+| G-018 | installer worker never starts; mount EINVAL | S14.5; name lookup ambiguous; device paths not normalised; mountpoints are preconditions | G-018 |
+| G-019 | autostarted game never shown; "unclaimed surface" | S15-T7; compositor running ≠ session ready; empty logs in killed QEMU; two GPUs; no evdev | G-019 |
+| G-020 | Wi-Fi "scan failed" though the request succeeded | `playos_trusted_*` returns 0 = success, -1 = error; standalone probe | G-020 |
+| G-021 | redaction leaks first letter of every SSID | assert on pixels, not by eye; measure text start | G-021 |
+| G-022 | layout bugs invisible in code — screenshot the UI | type size, signal bars, passphrase mask, hint line | G-022 |
+| G-023 | touchscreen driver=NONE; menuconfig "enabled" but driver off | minimal full config hides Kconfig defaults; read the driver symbol, not the menuconfig | G-023 |
+| G-024 | no input in game; compositor gets zero input devices | `WLR_BACKENDS=drm` replaces auto-detection → no libinput; emulator receives nothing | G-024 |
+| G-025 | wlr_scene hit-test finds nothing; toplevels=0 while rendering | clients are not Wayland surfaces; input via evdev, not wl_touch | G-025 |
+| G-026 | deploy silently didn't happen; old binary still running | pkill -f matches own cmdline; background process dies with the call; compare hashes | G-026 |
+| G-027 | black screen, hung session after a game fails to start | game-foreground with no surface; killing the game does not recover; reboot recovery | G-027 |
+| G-028 | overlay button stops working after restarting the compositor | reboot, don't restart the compositor; overlay never re-registers | G-028 |
+| G-029 | `reboot` reports success and does nothing | busybox reboot returns immediately; `reboot -f` works | G-029 |
+| G-030 | raylib change has no effect; game runs but never sees input | `/usr/lib/libraylib.so` from playos-raylib, not the shell; `playos-raylib-rebuild` | G-030 |
+| G-031 | freshly installed device unreachable over Ethernet | dhcpcd `-Z en* -Z eth*` blocked the wired lease; metric 2000 | G-031 |
+| G-032 | LVGL build fails; red/blue come out swapped | env_support must stay; lv_conf.h location; LV_USE_DRAW_SW_ASM; RGB888 is BGR | G-032 |
+| G-033 | button presses dropped at random; focus does not move | edge vs level; use shell_input_button_held for periodic reads | G-033 |
+| G-034 | undefined references / syntax errors from a truncated commit | 87%-smaller file; check-large-deletions.sh; detached HEAD via symlink | G-034 |
+| G-035 | OSK text entry does nothing, no error | S17 OSK; weak symbol resolved to NULL; C_VISIBILITY_PRESET hidden; wayland-scanner `since` ordering | G-035 |
+
+## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
 - **A NULL listener slot aborts the process.** libwayland-client prints
   `listener function for opcode N of <interface> is NULL` and then calls
@@ -56,7 +100,7 @@
   `mkdir("/mnt/...")`, which fails with EROFS when the root is the installed
   squashfs — mount check points under `/run`.
 
-## Rendering and recovery
+## G-002 — Recovery / no-GPU path → blue screen and crash loop
 
 - **A boot decision that reads `/proc/cmdline` must run after
   `playos_mount_virtual()`.** `playos.recovery` was checked before `/proc`
@@ -85,7 +129,6 @@
   (`scripts/qemu-recovery-check.sh`). Guest logs come off `output/qemu/images/data.img`
   with `mount -o ro,noload` (the killed QEMU leaves the ext4 dirty).
 
-## Rendering and recovery
 
 - **A GL client cannot run on a software-rendered compositor.** Forcing
   `WLR_RENDERER=pixman` for recovery starts the compositor but Raylib's EGL then
@@ -97,7 +140,6 @@
   ships no `/usr/lib/dri` software rasteriser, so `LIBGL_ALWAYS_SOFTWARE=1`
   cannot rescue it either.
 
-## Rendering and recovery
 
 - **A GL client cannot run on a software-rendered compositor, so recovery needs a
   GL-free UI.** Forcing `WLR_RENDERER=pixman` starts the compositor but Raylib's
@@ -113,7 +155,7 @@
   (the shell fails on purpose). Both are kernel-cmdline options honoured by init;
   used by `scripts/qemu-recovery-check.sh` (F3_APPEND).
 
-## Debugging a crash
+## G-003 — Crash invisible: child stderr block-buffered loses the last lines
 
 - **A crash can be invisible because the child's stderr is block-buffered.**
   `child_log_redirect()` points stderr at a file, so stdio buffers it and a
@@ -133,7 +175,7 @@
   Wayland code that is almost always a `wl_listener` whose `notify` was never
   set, or an init function that was never called. Check both.
 
-## Boot medium, A/B slots and the live image
+## G-004 — Boot from USB silently boots the installed system
 
 - **The live USB image is live-only, by an explicit switch.** A stick's ESP
   carries `EFI/playos/live-usb` (the medium marker) and `EFI/playos/live-boot`
@@ -165,7 +207,7 @@
 - **efivarfs is not auto-mounted** (no systemd), and `playos_booted_from_usb()`
   needs it; init mounts it best-effort in `playos_mount_virtual()`.
 
-## Power and idle behaviour
+## G-005 — Device never idles: analog stick drift reads as activity
 
 - **Analog axes are never quiet.** The Ally's right stick rests with a +/-128
   oscillation on `ABS_RY` (measured: 511 <-> 767, ~65 events/s with nobody
@@ -179,7 +221,7 @@
   latency in single-digit ms). Related: a screen whose *purpose* is watching
   analog values (the Live Input Test) must ask for full frame rate explicitly.
 
-## Build system
+## G-006 — Code change has no effect on the image (stale Buildroot package)
 
 - **Buildroot does not reliably rebuild a `local`-site package when its source
   changes.** Editing `src/playos-recovery/main.c` and running `make ally-dev-usb-image`
@@ -204,7 +246,7 @@
   and ~3 MB to the image. Expected (SAE needs a real crypto backend), but it is
   worth knowing before wondering why the build suddenly compiles OpenSSL.
 
-## Partition and filesystem work
+## G-007 — Installer can't release /EFI — parsing a partition name wrong
 
 - **Never parse a partition out of a device name — ask sysfs.**
   `nvme0n1` *is* a disk that ends in a digit, so "strip the trailing number"
@@ -224,7 +266,7 @@
   now captures (and drains) the child's output into the error string, which the
   installer logs and shows on screen.
 
-## Installer handoff
+## G-008 — Installer handoff stalls: shell role already taken
 
 - **Ack a synchronous IPC request before you start tearing the caller down.**
   `playos_trusted_start_installer_target()` is a `send_and_recv()`, so the shell
@@ -254,7 +296,7 @@
 - The installer must **look like the shell** (same Silkscreen font, navy
   palette, 15% column) — otherwise the handoff reads as a different app.
 
-## Shell rendering
+## G-009 — Installer screen drawn on top of Settings (frame not cleared)
 
 - **Every screen must clear the frame first** (`render_begin_frame()`), because
   the renderer keeps the previous frame's pixels. A screen that forgets is drawn
@@ -269,7 +311,7 @@
   inventing per-screen spacing; the settings screen had drifted (16*scale info
   rows, a tab strip inset from the column, a half-empty selection bar).
 
-## Input / reserved buttons
+## G-010 — Reserved buttons never fire a hold (momentary pulse, no gesture)
 
 - **The Ally's reserved buttons are momentary pulses — no hold gestures.** A raw
   evdev trace (2026-09-12) shows the Command Center button emitting `KEY_F16`
@@ -289,7 +331,7 @@
 - Reserved vendor keys are opened by the shell as *roles* (`asus`, `vendor`,
   `power`); the raw-debug lines print the role, not the device name.
 
-## Boot / init
+## G-011 — USB stack gone after a kernel config edit (deps dropped silently)
 
 - **Kernel config drops dependencies silently.** The Ally kernel once lost its
   entire USB stack because a Kconfig edit dropped deps (fixed `9aed2a4`). When
@@ -305,7 +347,7 @@
 - **`/tmp` must be tmpfs** on the squashfs root (`9fb5a49`), or tools that
   mktemp in `/tmp` fail.
 
-## Compositor / graphics
+## G-012 — Black screen after launch (render loop + configure ordering)
 
 - Compositor builds need wlroots 0.20 from `/opt/playos-deps`:
   `PKG_CONFIG_PATH=/opt/playos-deps/lib/x86_64-linux-gnu/pkgconfig:/opt/playos-deps/share/pkgconfig`.
@@ -314,7 +356,7 @@
 - Black-screen root causes were render loop + initial configure ordering
   (`99309817`). The compositor readiness file is `/run/playos/compositor-ready`.
 
-## Audio
+## G-013 — Game has no audio (PCM held by shell / wrong ALSA card)
 
 - **ALSA card routing:** Ally card 0 is the GPU's HDMI audio; the internal
   speakers are card 1 (ALC294 → CS35L41). `etc/asound.conf` sets
@@ -339,7 +381,7 @@
   → 637 (shell, `audio device ready`). Volume keys still work in-game because
   they use the *mixer* (`controlC1`), which the game does not hold.
 
-## Security / sandbox (Sprint 12)
+## G-014 — Game exec fails under the sandbox (Landlock/seccomp order)
 
 - **Sandbox order is fixed:** `no_new_privs → Landlock → setuid → seccomp → exec`.
   Landlock's `restrict_self` needs `no_new_privs`; seccomp denies `setuid`, so
@@ -361,7 +403,7 @@
 - **Ed25519 verify uses point `pack`, not raw field `pack25519`** for the R
   comparison — mixing them up silently fails verification.
 
-## IPC / distro
+## G-015 — Edit the component repo, not the refdistro symlink
 
 - **The component repos are symlinked, not copied.** `playos-refdistro/src/playos-*`
   are symlinks to the sibling repos (`../../playos-init`, etc.), so
@@ -378,7 +420,7 @@
 - Control socket is `0660 root:1000`; peer check accepts gid 1000 **or uid 0**.
   The shell/overlay currently pass via uid 0 (they still run as root).
 
-## Tests
+## G-016 — test_security reports via exit codes, not assert()
 
 - `test_security` runs Landlock/seccomp in forked children and reports via exit
   codes — don't call `assert()` in those children.
@@ -386,14 +428,14 @@
   compilation.
 - Spec repo builds with `mdbook build`; a broken link or table fails it.
 
-## Hardware validation is its own gate
+## G-017 — QEMU/host passing is not done (hardware validation gate)
 
 QEMU/host passing ≠ done. Sprints 11.5–13.7 are on-device validated on the ROG
 Ally and ZenBook. The remaining hardware gate is Sprint 14: the 19-criterion
 MVP smoke test, the performance baseline, and SimpleDRM/low-graphics recovery
 validation. See [`09-next-steps.md`](09-next-steps.md).
 
-## When two callers share code, every implicit assumption surfaces (S14.5)
+## G-018 — Installer worker never starts after sharing code (S14.5)
 
 Extracting the install engine into `libplayos-install` so the standalone installer
 and the screen-less `playos-install-worker` could share it was right, but the
@@ -421,7 +463,7 @@ run - only on the device:
   happened. When you replace a mechanism, grep for what the *old* mechanism was
   responsible for, not just the call you removed.
 
-## Emulator / headless QEMU (S15-T7)
+## G-019 — Autostarted game runs but is never shown (unclaimed surface)
 
 - **"The compositor is running" is not "the session can accept a game."**
   Autostart fired as soon as `compositor_state == COMPOSITOR_RUNNING`, but the
@@ -455,7 +497,7 @@ run - only on the device:
   rendered. A blank compositor log with those lines present means a policy/role
   problem, not a graphics problem.
 
-## `playos_trusted_*` return 0 on success — they are not length-returning
+## G-020 — "scan failed" though the request succeeded (0 = success)
 
 `libplayos-trusted` follows `playos_trusted_query_status()`: **0 = success**,
 with the reply JSON copied (NUL-terminated) into the caller's buffer; **-1 =
@@ -473,7 +515,7 @@ Two habits that stop this class of bug:
   failure is diagnosable from `shell-stderr.log` rather than only from a message
   on screen.
 
-## Verify a redaction by assertion, not by eye
+## G-021 — Screenshot redaction leaks the first letter
 
 Redacting a screenshot for publication, the first pass left the **first letter of
 every SSID** visible (the blocks started one character too late). A model asked to
@@ -486,7 +528,7 @@ pixels in the redacted regions and fail loudly. Measuring the text's true start
 guessing an offset. Proof the right file shipped: the served image was 24 KB, not
 the 100 KB original.
 
-## Screenshot the UI — it catches what reasoning does not
+## G-022 — Screenshot the UI — catches layout bugs reasoning misses
 
 Five layout bugs in the Wi-Fi screen were found by having screenshots read back
 rather than by reading code: type smaller than the surrounding chrome, signal bars
@@ -495,7 +537,7 @@ overwriting its own label, and a hint line clipped mid-glyph past the scissor. E
 had a plausible-looking line of code behind it. If a display is available, look at
 the thing.
 
-## A "minimal full config" hides defaults: the menuconfig was on, the driver was off
+## G-023 — Touchscreen driver=NONE while the menuconfig says enabled
 
 `board/ally/linux.config` is applied as the complete kernel `.config`
 (`BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE`), and it is minimal — anything it does not
@@ -510,7 +552,7 @@ built `vmlinux`), never the menuconfig. The panel was identified by its ACPI
 companion id in the i2c client's modalias (`acpi:NVTK0603:PNP0C50:`) — `PNP0C50`
 is the HID-over-I2C marker and is what `i2c-hid-acpi`'s match table carries.
 
-## WLR_BACKENDS replaces auto-detection — `drm` alone means no libinput
+## G-024 — No input at all: WLR_BACKENDS=drm drops libinput
 
 `playos-compositor/src/drm_backend.c` set `WLR_BACKENDS=drm` to avoid a nested or
 headless backend being picked. But that variable *replaces* wlroots'
@@ -532,7 +574,7 @@ other, and wlr_log output does not reach the serial console — the compositor's
 is `/data/log/compositor-stderr.log` in the data image, read with `debugfs` after
 replaying the journal on a copy.
 
-## A compositor's scene is not necessarily where its content lives
+## G-025 — Scene shows toplevels=0 while the shell renders
 
 Designing touch input, the assumption was that client surfaces are `wlr_scene` nodes and can be
 hit-tested with `wlr_scene_node_at`. Measurement said otherwise on the Ally: the scene held only
@@ -548,7 +590,7 @@ tracked-clients list took one build and settled it. Related: `WLR_BACKENDS=drm` 
 libinput backend for every target since the beginning, which is why *no* input device ever
 reached the compositor until it was found.
 
-## Three ways a deploy silently doesn't happen
+## G-026 — Deploy silently didn't happen (old binary still running)
 
 Verifying touch on the Ally cost four attempts, and every failure was a *deploy* failure that
 looked like a code failure. All three are now checks, not hopes:
@@ -566,7 +608,7 @@ looked like a code failure. All three are now checks, not hopes:
    for a running process) is the only proof that the bytes you built are the bytes running. Two
    of the four attempts would have been caught instantly by this one line.
 
-## A game that dies before it presents hangs the session
+## G-027 — Game dies before presenting → black screen, hung session
 
 Measured: a game window that fails on startup left the compositor in game-foreground with no
 surface and no crash event to observe, so the shell stayed suppressed and the screen showed the
@@ -586,7 +628,7 @@ the spawn and whatever the launcher made of it.
 The lesson that did hold: verify a claim before writing it down. This entry was first committed
 asserting the static/dynamic cause, which the very next command disproved.
 
-## Recovering a broken session: reboot, don't restart the compositor
+## G-028 — After restarting the compositor the overlay button stops working — reboot
 
 Restarting the compositor (and then the shell, which survives a dead connection holding its old
 pid) does bring the shell back from a stuck game-foreground state - but it leaves the trusted
@@ -594,7 +636,7 @@ session broken: the overlay process never re-registers, so the Armoury button st
 menu and its press reaches the game instead. The designed ordering (init -> compositor -> shell
 -> overlay) only happens at boot. **Reboot instead**; it takes about a minute.
 
-## On this image, plain `reboot` does not reboot
+## G-029 — Plain `reboot` reports success and does nothing (use -f)
 
 `/sbin/reboot` (busybox) returns immediately and leaves the uptime unchanged - the shutdown
 handshake appears to hang. **`reboot -f` works.** Two attempts with plain `reboot` were made
@@ -602,7 +644,7 @@ before this was noticed, and both *looked* successful (the command returned clea
 stayed reachable), which is exactly the failure mode this file exists to catch: a command that
 reports success and changes nothing.
 
-## `/usr/lib/libraylib.so` comes from `playos-raylib`, not from the shell's vendored copy
+## G-030 — Raylib change has no effect: game runs but never sees input
 
 Changing `playos-shell/external/raylib` and rebuilding `playos-shell` updates the *shell's*
 private build only. The library that games and the shell load at runtime is installed by the
@@ -612,7 +654,7 @@ and simply never sees input - the mapping it depends on is not in the library it
 reading `readelf -d` on the test binary and the shipped game (identical NEEDED lists, so the
 difference was the library's *age*, not its name) and `ls -l` on the installed file.
 
-## A hardening flag that disabled a documented workflow
+## G-031 — Freshly installed device unreachable over Ethernet (dhcpcd hardened)
 
 Sprint 16's Wi-Fi work hardened dhcpcd with `-Z en* -Z eth*` plus a single-interface
 invocation, commented as "dhcpcd may not touch a wired NIC at all - it is the developer's link to
@@ -630,7 +672,7 @@ The lesson is narrower than "test more": when a change's *comment* states an int
 it. Both this and the `WLR_BACKENDS` line failed the same way - one line whose stated purpose and
 actual effect were opposites.
 
-## LVGL: three ways the build fights you, and one about colours
+## G-032 — LVGL build fails, or red/blue come out swapped
 
 Found while vendoring LVGL v9.5.0 for the shell spike. All cost a build cycle each:
 
@@ -653,7 +695,7 @@ And the colour one, which no build flag fixes:
    texture makes the fourth byte come from the next pixel's red, which for a dark UI is ~0 - a fully
    transparent sprite, i.e. nothing on screen at all rather than anything obviously wrong.
 
-## A periodic timer sampling an edge misses taps
+## G-033 — Button presses dropped at random (edge fed to a level reader)
 
 The shell's `shell_input_button_pressed()` is an edge that is true for a single shell frame; LVGL's
 keypad device expects a *level* ("pressed while held"). Feeding an edge to a device that reads on a
@@ -672,7 +714,7 @@ image. What failed was my staging of them, twice, in the same way - which is the
 lesson: a package's value is in the image, and hand-staging a package's output is exactly
 where this kind of mistake lives.
 
-## A file can be committed 87% smaller and still look fine
+## G-034 — Undefined references / syntax errors from a truncated commit
 
 `playos-init/src/supervisor.c` was committed as a 278-line fragment instead of 2174
 lines. The errors that followed pointed everywhere except at the cause: first a syntax
@@ -699,7 +741,7 @@ Two related traps from the same incident, both worth remembering:
   `output/<target>/build/<pkg>-*` is what finally re-extracted it - the build had been
   compiling a stale 285-line copy while the source said 2174.
 
-## A weak hook is invisible when the provider hides its symbols (S17 OSK)
+## G-035 — OSK text entry silently does nothing (hidden symbols)
 
 `libplayos` exposes `playos_input_request_text()`/`poll_text()` and reaches the Wayland transport
 through weak references (`playos__platform_text_*`), which the raylib PlayOS backend defines. This

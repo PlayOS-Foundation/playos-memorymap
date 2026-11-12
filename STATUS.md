@@ -1,0 +1,78 @@
+# STATUS
+
+> **scope** the only current-state document in this map ·
+> **last-verified** 2026-11-12 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
+> **cost** ~1.5k tokens
+>
+> States: `done` · `progress` · `spec` (specified, no code) · `parked` (code done, verification open).
+> Evidence: `device` (ROG Ally) · `qemu` · `zenbook` · `host` (ctest) · `none`.
+
+## Sprints
+
+| Sprint | State | Evidence | Note |
+|---|---|---|---|
+| 0–12 | done | device (2: host/nested) | boot, init, compositor, shell, storage, launch, audio, power, installer, A/B, sandbox |
+| 9.5 / 13 / 13.6 / 13.7 / 14.5 | parked | device | implemented; only device-verification closes remain (see §Parked) |
+| 14 | done | device | production readiness, signed preview release |
+| 15 | parked | host + emulator | SDK done; one check open — desktop windowed run |
+| 16 | done | device | `playos-net` Wi-Fi, verified on the Ally 2026-09-24 |
+| 17 | done | device | touch + OSK (input transport corrected by ADR-0013) |
+| **18** | **progress** | device | LVGL shell UI — most tasks landed (core, themes, Home/Library/Detail/Settings/Network/Recovery/installer, L1/R1 tabs); open list lives in `Sprint-18.md` |
+| 19 | done | none | marketplace assessment only, by design |
+| 20 | spec | — | media/browser strategy; not started |
+| 21 | spec | — | local user profiles; foundation for S25 |
+| 22 | parked | device | LVGL spike, go/no-go confirmed 2026-09-26; partial-upload rendering unexercised |
+| 23–27 | spec | — | internet updates, marketplace v1, accounts, website, identity backbone |
+
+Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
+(A = shell modernization, currently S18; B = identity S27→S25/S26; C = profiles/updates/store).
+
+## Pins vs HEAD (drift = image does not contain local work)
+
+| Component | Pin | HEAD | Drift |
+|---|---|---|---|
+| spec | `45dc008` | `45dc008` | — |
+| init | `6a4425c` | `6a4425c` | — |
+| compositor | `ac09ca2` | `ac09ca2` | — |
+| runtime | `0325763` | `0325763` | — |
+| platform-api | `f0a2dc3` | `f0a2dc3` | — |
+| shell | `dd99eff` | `4ac9d70` | **behind** — S18 work not in a pinned image |
+| samples | `e709f74` | `e709f74` | — |
+| raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
+
+Kernel `6.12.103`. `versions.lock` is the contract for fresh clones and CI; the workspace
+builds the working tree because `src/playos-*` are symlinks to the sibling repos.
+
+## Parked checks (code done, proof missing)
+
+1. **S18 open tasks** — see `playos-spec/src/sprints/Sprint-18.md`.
+2. **S22 partial-upload rendering** — `LV_DISPLAY_RENDER_MODE_PARTIAL` + `glTexSubImage2D`; the spike's static screen flushed once.
+3. **S15 desktop windowed run** — `sdk/scripts/build-desktop.sh playos-samples/sdk-reference`, run `build-desktop/bin/game`; repro in `Sprint-15.md`.
+4. **S14.5 forced failure** — kill `playos-install-worker` mid-install; expect the error card, not a stalled bar.
+5. **S14.5 standalone installer rerun** — `PLAYOS_INSTALL_TARGET=… playos-installer`.
+6. **Live-path boot 5.63 s** vs the <5 s target — device-bound (dock USB hub); installed path is 3.28 s and meets it.
+7. **T9 CI release run** — `release.yml` signing verified by hand; one green CI run remains.
+8. **F3 no-DRM case** — recovery needs no GL, but a machine with no DRM device still needs a console text UI.
+9. **Pins + flash when convenient** — shell pin above; wired-DHCP fix (`init df4d843`) not in an installed image.
+
+## Next up
+
+1. Finish S18 tasks from `Sprint-18.md`.
+2. **The OSK** (S17's remaining half) — overlay-rendered, LVGL keyboard/textarea, driven by a PlayOS text-entry API.
+3. **S21 local profiles** — unblocks S25's `linked_account_id`.
+4. **S23 internet updates**, then **S24 marketplace v1**.
+
+## Settled — do not re-investigate
+
+- Shell's ~8 fps idle rate is the **idle policy**, not a defect; animated UI must mark itself busy.
+- Samples do not ack `BACKGROUND`; init `SIGSTOP`s them. Known, cosmetic.
+- `03-repositories.md`-era claims that Wi-Fi/installer/recovery are unbuilt are obsolete.
+- 2026-09-12 / 09-13 fixes (RollbackSlot `boot.json`, 4 s recovery watch, hidden-overlay input,
+  Ally d-pad, screencopy SIGABRT, overlay first-show dismiss, F3) are closed — details in `09-next-steps.md`.
+
+## Open follow-ups (not sprint work)
+
+- Installer `wipefs`-on-reinstall symptom never re-tested since the mount-release change.
+- Internal install runs the **old** kernel: the A/B payload is rootfs only.
+- QEMU guest `compositor-stderr.log` showed stale lines once; dev tooling only.
+- Spec `testing.md` gaps: P5 hostname identity, P6 missing dev tools, P7 `playos-ctl` unimplemented.

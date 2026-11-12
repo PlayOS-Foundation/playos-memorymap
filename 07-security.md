@@ -1,109 +1,110 @@
-# 07 — Security Model (Sprint 12)
+# 07 — Security model
 
-> Last updated: 2026-08-24. Canonical doc: `playos-spec/src/security-model.md`.
-> Implementation: `playos-init/src/security/`.
+> **scope** trust zones, game sandbox, IPC boundary, signing ·
+> **last-verified** 2026-11-12 · **source of truth** `playos-spec/src/security-model.md` ·
+> **implementation** `playos-init/src/security/`, `playos-compositor/src/text_input.c` ·
+> **cost** ~1.5k tokens
 
 ## Trust zones
 
 | Zone | Members | Trust |
 |---|---|---|
-| Trusted | `playos-init`, compositor, shell, overlay, installer | root, full capabilities (component-level drop deferred) |
-| Untrusted | games | `playos-game` (uid 1001, gid 1001), no capabilities, sandboxed |
+| Trusted | `playos-init`, compositor, shell, overlay, `playos-net`, recovery, installer | root, full capabilities (component-level drop deferred) |
+| Untrusted | games | `playos-game` 1001:1001, no capabilities, sandboxed |
+| Untrusted input | anything a game or the network can influence: manifest fields, `game_id`, save/profile paths, Wi-Fi SSIDs | validate before use |
 
-Games may only use the public `libplayos` API (`playos-platform-api`) and the
-Wayland seat. Direct control sockets, other games' data, and the primary DRM
-node are denied by OS enforcement, not convention.
+Games may use only the public `libplayos` API and the Wayland seat. Direct control sockets,
+other games' data, and the DRM **primary** node are denied by OS enforcement, not convention:
+games reach render nodes only.
 
-## Game sandbox — applied in the child before exec (order matters)
+## Game sandbox — applied in the child before `exec` (order matters)
 
 ```
-1. prctl(PR_SET_NO_NEW_PRIVS, 1)      # no setuid/file-cap gain ever
-2. Landlock default-deny allowlist      # while still root (needs no_new_privs)
-3. capability drop + setgroups(3)       # drop caps; set groups {render, audio, input}
-   + setgid(1001) + setuid(1001)
-4. seccomp-BPF deny-list                # after setuid — filter denies setuid/setgid
+1. prctl(PR_SET_NO_NEW_PRIVS, 1)        # no setuid / file-capability gain
+2. Landlock default-deny allowlist      # while still root
+3. capability drop + setgroups(3)       # {render, audio, input}
+   + setgid(1001) + setuid(1001)        # hard-fails the launch (_exit(126))
+4. seccomp-BPF deny-list                # after setuid, so it can deny setuid
 5. chdir(game_dir) + exec
 ```
 
-If Landlock is unsupported (kernel < 5.13) or seccomp install fails, the
-launch continues with a loud warning — but the **credential drop always
-hard-fails the launch** (`_exit(126)`) if it cannot be performed.
+Landlock unsupported (kernel < 5.13) or a seccomp install failure **warns and continues**.
+Do not weaken either further, and do not make the credential drop optional.
 
 ## Landlock allowlist (default-deny)
 
 | Path | Access |
 |---|---|
 | `/data/games/<id>/` | read + execute |
-| `/data/saves/<id>/`, `/data/cache/<id>/` | read + write + create + remove + truncate (dirs pre-created `0700 playos-game`) |
-| `/tmp` | read + write + create + remove |
-| `/run/playos/` | read + execute (Wayland socket path) |
-| `/lib`, `/usr/lib` | read + execute (musl loader + shared libs — games are dynamically linked) |
+| `/data/saves/<id>/`, `/data/cache/<id>/` | read/write/create/remove/truncate (pre-created `0700 playos-game`) |
+| `/tmp` | read/write/create/remove |
+| `/run/playos/` | read + execute (Wayland socket path only) |
+| `/lib`, `/usr/lib` | read + execute (musl loader, shared libs — games are dynamically linked) |
 | `/dev/snd` | read + write (ALSA) |
-| `/dev/input` | read (event devices — optional) |
-| `/dev/dri` | read + write (render node only — optional) |
-| `/dev` | listable (device-dir enumeration for opendir — optional) |
-| `/dev/shm` | read + write + create + remove (wl_shm fallback) |
-| `/sys` | read (libdrm/Mesa resolve render nodes — optional) |
-| `/etc/asound.conf` | read (optional single-file rule) |
+| `/dev/input` | read (optional) |
+| `/dev/dri` | read + write (**render node only**) |
+| `/dev`, `/sys` | directory-level listable/readable (enumeration only) |
+| `/dev/shm` | read/write/create/remove (`wl_shm` fallback) |
+| `/etc/asound.conf` | read (single-file rule) |
 
-Everything else is denied — notably `/data/config`, other games' dirs,
-`/proc`, `/dev/dri/card*` (the primary node, via the `drm` group), and the
-control sockets. `/dev`, `/sys`, `/dev/input`, and the `/dev/dri` directory are
-granted at the directory level only (listable/readable), not as full read-write.
+Denied, notably: `/data/config`, other games' directories, `/proc`, `/dev/dri/card*`, and the
+control sockets. `/dev`, `/sys`, `/dev/input` and `/dev/dri` are granted at directory level
+only, not read-write.
 
 ## seccomp deny-list (default-allow, curated denies)
 
-Denies the privileged/credential syscalls: `mount`, `umount2`, `pivot_root`,
-`chroot`, `acct`, `swapon`, `swapoff`, `quotactl`, module load, `setuid`/
-`setgid` family, `capset`, `ptrace`, `process_vm_*`, `reboot`, `kexec_*`,
-clock/time/domain setters, `iopl`/`ioperm`, `personality`, `vhangup`, `mknod`,
-`unshare`, `setns`, `seccomp`, `bpf`, `perf_event_open`, `userfaultfd`,
-keyring, `open_by_handle_at`, and **`prctl(PR_SET_SECCOMP)`** (arg-checked).
+Denies privileged/credential syscalls: `mount`, `umount2`, `pivot_root`, `chroot`, `acct`,
+`swapon`, `swapoff`, `quotactl`, module load, the `setuid`/`setgid` family, `capset`, `ptrace`,
+`process_vm_*`, `reboot`, `kexec_*`, clock/time/domain setters, `iopl`/`ioperm`,
+`personality`, `vhangup`, `mknod`, `unshare`, `setns`, `seccomp`, `bpf`, `perf_event_open`,
+`userfaultfd`, keyring, `open_by_handle_at`, and `prctl(PR_SET_SECCOMP)` (argument-checked).
 
-A full syscall *allowlist* is deliberately deferred: games are dynamically
-linked (musl + raylib + libplayos) and a hand-maintained allowlist is too
-regression-prone for the MVP. Landlock default-deny is the path boundary;
-the seccomp deny-list blocks the privileged syscalls Landlock can't reach.
+A syscall **allowlist** is deliberately deferred: games are dynamically linked and a
+hand-maintained allowlist is too regression-prone for the MVP. Landlock is the path boundary;
+seccomp blocks the privileged syscalls Landlock cannot reach.
 
 ## Input boundary
 
-- Compositor consumes reserved buttons at the seat layer:
-  SYSTEM = `BTN_MODE`/`KEY_PROG1`/`BTN_TRIGGER_HAPPY1`;
-  QUICK_MENU = `KEY_PROG2`/`BTN_TRIGGER_HAPPY2`.
-- Games **are** in the `input` group and `/dev/input` is granted read-only, so
-  the boundary is the combination of: (a) `libplayos` bitmask stripping of
-  reserved buttons, and (b) the compositor's seat-level intercept — not raw
-  path denial.
-- The ASUS EC device `0b05:1abe` is moved to `root:root 0600` by the
-  `99-playos-input.rules` udev rule so games can't read it even with `input`
-  group membership.
+- The compositor consumes reserved buttons at the seat layer: SYSTEM =
+  `BTN_MODE`/`KEY_PROG1`/`BTN_TRIGGER_HAPPY1`; QUICK_MENU = `KEY_PROG2`/`BTN_TRIGGER_HAPPY2`.
+- Games **are** in the `input` group and `/dev/input` is readable, so the boundary is
+  (a) `libplayos` bitmask stripping plus (b) the compositor intercept — not path denial.
+  Any new reserved button must be stripped in both places.
+- The ASUS EC device `0b05:1abe` is forced to `root:root 0600` by
+  `99-playos-input.rules`, so `input` membership does not expose it.
+- On the Ally the reserved buttons are **momentary pulses only**; tap semantics belong to the
+  overlay, not to hold detection.
+
+## Text input / OSK boundary (S17, ADR-0013)
+
+Text entry does **not** use `zwp_text_input_v3` and the overlay surface is a stub: the
+compositor brokers text through `playos_text_v1`, and the overlay renders the OSK. Trusted
+clients only — a game cannot open a text session directly, and must go through `libplayos`.
 
 ## IPC boundary
 
-- `/run/playos/control.sock` and `compositor.sock`: `root:playos-trusted` `0660`.
-- Peer check (`SO_PEERCRED`): accept gid 1000 or uid 0; everyone else rejected.
-- Games run as uid/gid 1001 with no `playos-trusted` membership → cannot connect.
+- `/run/playos/control.sock` and `compositor.sock`: `root:playos-trusted`, `0660`.
+- `SO_PEERCRED` check: accept gid 1000 or uid 0; reject everything else.
+- `/run/playos/bridge.sock` (`playos-net`): same policy; a uid 1001 probe gets `EACCES`.
+- Games run as 1001 with no `playos-trusted` membership, so they cannot connect at all.
 
-## Identity & groups (refdistro)
+## Identity and groups (refdistro)
 
-- `playos-game` user/group: uid/gid **1001** (`board/ally/users-table.txt`).
-- `/etc/group` overlay adds `playos-game:x:1001:` and the supplementary groups:
-  `audio:x:29:playos-game`, `render:x:108:playos-game`,
-  `input:x:102:playos-game`.
-  ⚠️ The overlay **replaces** the generated `/etc/group` — edit the overlay file,
-  not the Buildroot users table, for group memberships.
-- `playos-trusted` group: gid **1000** (shell/overlay accepted via uid 0 for now).
+- `playos-game` uid/gid **1001** (`board/ally/users-table.txt`).
+- The `/etc/group` overlay adds `playos-game:x:1001:` plus supplementary groups
+  `audio:29`, `render:108`, `input:102`. ⚠️ The overlay **replaces** the generated file —
+  edit the overlay, not the Buildroot users table, for memberships.
+- `playos-trusted` is gid **1000** (trusted clients currently connect as uid 0).
 
-## Manifest signing (warn-only)
+## Signing
 
-- `manifest.json.sig` = raw 64-byte Ed25519 detached signature over `manifest.json`.
-- Public key embedded in `playos-init/src/security/game_key.h`
-  (dev key: `keys/dev/manifest-key.pub` in refdistro).
-- Verify is **warn-only**: invalid/missing signatures log a warning; launch proceeds.
-- Sign with `playos-refdistro/scripts/sign-manifest.sh`.
-
-## Secure Boot (foundations)
-
-- Target chain: UEFI Secure Boot → `BOOTX64.EFI` → kernel → dm-verity/IMA rootfs → signed `.playosb`.
-- Dev keys: `playos-refdistro/keys/dev/{efi-signing-key.pem,efi-signing-cert.pem}`,
-  sign via `scripts/sign-efi.sh` (`sbsign`). Production = HSM, post-MVP.
+- **Manifests (warn-only):** `manifest.json.sig` is a raw 64-byte Ed25519 detached signature
+  over `manifest.json`; the dev public key is embedded in
+  `playos-init/src/security/game_key.h`. Invalid/missing signatures **warn and launch anyway** —
+  never present this as a guarantee. Sign with `scripts/sign-manifest.sh`.
+- **Updates (dev HMAC):** `.playosb` = `[PBS1][LE32 header][JSON][squashfs][LE32 sig][hex
+  HMAC-SHA256]`, verified by `playos-init` before any partition write. Production key
+  management (HSM) is post-MVP.
+- **Secure Boot (foundations only):** target chain UEFI SB → `BOOTX64.EFI` → kernel →
+  dm-verity/IMA rootfs → signed `.playosb`. Dev keys under `playos-refdistro/keys/dev/`
+  (`efi-signing-key.pem`, `efi-signing-cert.pem`, `scripts/sign-efi.sh`).

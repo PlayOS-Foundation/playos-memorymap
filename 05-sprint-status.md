@@ -1,7 +1,21 @@
-# 05 — Sprint Status
+# 05 — Sprint log (chronological)
 
-> **Last updated: 2026-09-22** — Sprints 11.5, 11.6, 12, 13, 13.6, 13.7, 14, and 14.5 are closed (validated on-device; 14.5 has two parked verification checks). **Sprint 15 (Game Developer SDK): done** — T1–T7 verified; T8 verified for `device` + `emulator` with one parked check (the desktop windowed run, no display in the session). **Sprint 16 (`playos-net`/Wi-Fi): not started — reviewed and realigned 2026-09-22** (ADR-0012; on-device acceptance is hardware-gated).
-> Specs live in `playos-spec/src/sprints/`; this file summarizes state and evidence. Head SHAs are as of 2026-09-22.
+> **scope** append-only record of how each sprint was closed, with its evidence ·
+> **last-verified** 2026-11-12 (banner added; entries below are historical) ·
+> **source of truth** `playos-spec/src/sprints/` for what a sprint required ·
+> **cost** ~10k tokens — do not read end to end
+>
+> **This is not the status.** Current state, parked checks and next work live in
+> [`STATUS.md`](STATUS.md). Open this file only for one sprint's evidence:
+> `grep -n "^## Sprint 16" 05-sprint-status.md`.
+>
+> **Why it was restructured:** the original 2026-09-22 header claimed Sprint 16 was "not
+> started", while the 2026-09-24 entry at the end of the same file records it complete. Both
+> statements were true on different days; a status file must not be able to say both. Historical
+> entries are kept as written — that is what `STATUS.md` exists to prevent.
+>
+> SHA tables below are snapshots of the day they were written; current pins are in
+> [`STATUS.md`](STATUS.md) §Pins.
 
 ## Head SHAs (all repos clean on `main`)
 

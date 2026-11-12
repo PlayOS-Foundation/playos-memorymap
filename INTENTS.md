@@ -1,0 +1,69 @@
+# INTENTS — symptom or question → where the answer is
+
+> **scope** the lookup table an agent uses when the task is stated as a symptom, not a file ·
+> **last-verified** 2026-11-12 · **source of truth** the destinations it points at ·
+> **cost** ~1.5k tokens
+
+Use this when you know *what you observe* but not *which document owns it*. Grep the Keyword
+column if the table is not enough; `08-gotchas.md` has its own index keyed the same way.
+
+## Task-shaped asks
+
+| I am asked to… | Destination |
+|---|---|
+| run the tests / check it still builds | [`RECIPES/01-run-host-tests.md`](RECIPES/01-run-host-tests.md) |
+| build the compositor here | [`RECIPES/02-build-compositor-host.md`](RECIPES/02-build-compositor-host.md) |
+| build/boot an image in QEMU | [`RECIPES/03-build-qemu-image.md`](RECIPES/03-build-qemu-image.md) |
+| put an image on the Ally | [`RECIPES/04-build-and-flash-ally.md`](RECIPES/04-build-and-flash-ally.md) — destructive, needs authorization |
+| prove a change is on the device | [`RECIPES/05-verify-on-ally.md`](RECIPES/05-verify-on-ally.md) |
+| get a commit into the image | [`RECIPES/06-bump-versions-lock.md`](RECIPES/06-bump-versions-lock.md) |
+| extend `libplayos` | [`RECIPES/08-add-public-api-symbol.md`](RECIPES/08-add-public-api-symbol.md) |
+| write down a trap I just hit | [`RECIPES/10-add-gotcha.md`](RECIPES/10-add-gotcha.md) |
+| know what is done / next / parked | [`STATUS.md`](STATUS.md) |
+| know which commits the image contains | [`STATUS.md`](STATUS.md) §Pins vs HEAD, then `versions.lock` |
+| know why an architecture choice exists | [`ADRS.md`](ADRS.md) |
+| know where a feature lives | [`03-repositories.md`](03-repositories.md) |
+| know how to phrase a commit | [`06-conventions.md`](06-conventions.md) |
+| bootstrap a human | [`ONBOARDING.md`](ONBOARDING.md) |
+
+## Symptom-shaped asks
+
+| Symptom / question | Keyword | First stop | Gotchas |
+|---|---|---|---|
+| screen is black, game never shows | black screen, first frame | [`RECIPES/09-debug-black-screen.md`](RECIPES/09-debug-black-screen.md) | G-012, G-027 |
+| the UI vanished after a transition | overlay, handoff, foreground | `08-gotchas.md` | G-008, G-027 |
+| colours are wrong, red and blue swapped | BGR, XBGR8888, wl_shm | `08-gotchas.md` | G-001, G-032 |
+| an LVGL screen draws nothing | texture, RGBA, hidden visibility | `08-gotchas.md` | G-032, G-035 |
+| no input reaches the game | input, libinput, seat | [`07-security.md`](07-security.md) | G-024, G-025, G-033 |
+| d-pad or buttons map wrongly on the Ally | ABS_HAT, hid-asus, mapping | ADR-0009 + `09-next-steps.md` | G-033 |
+| a held button never fires | momentary pulse, KEY_PROG1 | `08-gotchas.md` | G-010 |
+| B does not quit / pause menu misbehaves | overlay, hold-A, focus list | `08-gotchas.md` | G-010, G-033 |
+| audio silent, or the device is busy | ALSA, PCM, card order | ADR-0007 | G-013 |
+| Wi-Fi does not come up at boot | mt7921e, mt7922, race | ADR-0012 + `09-next-steps.md` | G-020 |
+| Wi-Fi scan "failed" though the call returned 0 | `playos_trusted_*` return codes | `08-gotchas.md` | G-020 |
+| freshly installed device has no wired network | dhcpcd, metric, `-Z en*` | `08-gotchas.md` | G-031 |
+| shell sits at ~8 fps | idle, damage, pacing | [`STATUS.md`](STATUS.md) §Settled — idle policy, not a bug | — |
+| code change has no effect on the device | stale image, rebuild, symlink | [`RECIPES/07-rebuild-stale-package.md`](RECIPES/07-rebuild-stale-package.md) | G-006, G-015, G-030 |
+| the game never gets the foreground | first frame, state machine | `08-gotchas.md` | G-019, G-027 |
+| the session hangs after a crash | supervisor, restart | `08-gotchas.md` | G-027, G-028 |
+| `reboot` reports success and does nothing | busybox, `reboot -f` | `08-gotchas.md` | G-029 |
+| recovery screen appears | rollback, boot.json, strikes | ADR-0011 | G-002 |
+| install fails or stalls | installer, worker, payload | ADR-0010 | G-007, G-008, G-018 |
+| boot got slower | boot timeline, initramfs | `09-next-steps.md` §Residuals + `scripts/boot-timeline.sh` | G-004 |
+| touchscreen absent though the driver looks enabled | Kconfig default, driver=NONE | `08-gotchas.md` | G-023 |
+| a file in a commit is 87 % smaller than it should be | truncation, guard script | `08-gotchas.md` | G-034 |
+| OSK text entry does nothing, no error | weak symbol, wayland-scanner | `08-gotchas.md` | G-035 |
+| a deploy "succeeded" but the old binary runs | pkill, background process | `08-gotchas.md` | G-026 |
+| host/QEMU green treated as "done" | hardware gate | `09-next-steps.md` | G-017 |
+| sandbox seems inactive | Landlock, seccomp, peercred | [`07-security.md`](07-security.md) + `RECIPES/05` log signals | G-014 |
+| a game can read something it should not | allowlist, Landlock | `07-security.md` — never add a path without a spec update + test | — |
+| "why not PipeWire / RAUC / D-Bus / SDL" | ADR | [`ADRS.md`](ADRS.md) | — |
+| two protocol XML copies differ | mirror, sync | `03-repositories.md` §Two shared wire contracts | — |
+| a repo `AGENTS.md` contradicts the code | stale status header | [`AGENTS.md`](AGENTS.md) §7, then fix that repo's file | — |
+
+## When nothing here fits
+
+1. Grep the gotcha index: `sed -n '1,60p' 08-gotchas.md`.
+2. Grep the sprint log for the feature: `grep -n "<feature>" 05-sprint-status.md`.
+3. Grep the spec: `grep -rn "<term>" playos-spec/src/`.
+4. Then **add the row you needed** here — the next agent will ask the same thing.
