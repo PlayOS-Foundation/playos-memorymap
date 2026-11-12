@@ -13,14 +13,14 @@
 
 | Module | Installs | One line |
 |---|---|---|
-| [init](init/) | `/init` | static musl PID 1: mounts, A/B pivot, IPC servers, supervision, sandbox |
-| [compositor](compositor/) | `playos-compositor` | wlroots 0.20 Wayland session, DRM/KMS, foreground state machine |
-| [shell](shell/) | `playos-shell` | controller-first UI (raylib + LVGL layer), survives game transitions |
-| [platform-api](platform-api/) | `libplayos.so.0` | the only C ABI games may use |
-| [runtime](runtime/) | `libplayos-trusted.a` + protocol XML | canonical Wayland XML, trusted control client |
-| [refdistro](refdistro/) | the image | Buildroot tree, packages, disk images, pins; also hosts overlay/installer/recovery/net |
-| [samples](samples/) | nothing | 15 reference games that define "correct API usage" |
-| [tools](tools/) | nothing | SDK build profiles, protocol-mirror sync, deletion guard |
+| [init](init/index.md) | `/init` | static musl PID 1: mounts, A/B pivot, IPC servers, supervision, sandbox |
+| [compositor](compositor/index.md) | `playos-compositor` | wlroots 0.20 Wayland session, DRM/KMS, foreground state machine |
+| [shell](shell/index.md) | `playos-shell` | controller-first UI (raylib + LVGL layer), survives game transitions |
+| [platform-api](platform-api/index.md) | `libplayos.so.0` | the only C ABI games may use |
+| [runtime](runtime/index.md) | `libplayos-trusted.a` + protocol XML | canonical Wayland XML, trusted control client |
+| [refdistro](refdistro/index.md) | the image | Buildroot tree, packages, disk images, pins; also hosts overlay/installer/recovery/net |
+| [samples](samples/index.md) | nothing | 15 reference games that define "correct API usage" |
+| [tools](tools/index.md) | nothing | SDK build profiles, protocol-mirror sync, deletion guard |
 
 **Not modules** (no runtime code): `playos-spec` (contracts), `playos-memorymap` (this map),
 `playos-reference-devices` (hardware notes), `playos-cloud` / `playos-marketplace` (spec and

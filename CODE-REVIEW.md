@@ -13,14 +13,14 @@ re-read in the source myself; **⚠** are reviewer judgement I did not independe
 
 | Module | Struct | Read | Errors | Resources | Conventions | Tests | Docs | Overall |
 |---|---|---|---|---|---|---|---|---|
-| [init](MODULES/init/) | C | B | C | B | B− | B− | B | **B−** |
-| [compositor](MODULES/compositor/) | B | B | C+ | B− | C+ | C− | B | **B−** |
-| [shell](MODULES/shell/) | B | B | B− | C | C | D | B | **C+** |
-| [platform-api](MODULES/platform-api/) | C | B | C | B− | D | C | B | **C+** |
-| [runtime](MODULES/runtime/) | B | B | C | C | C | D | C | **C** |
-| [refdistro](MODULES/refdistro/) | B+ | A− | B+ | B+ | C+ | C | A− | **B** |
-| [samples](MODULES/samples/) | B | B+ | C | A− | C | D | B | **B−** |
-| [tools](MODULES/tools/) | B | A | B | A | C | D | B | **B** |
+| [init](MODULES/init/index.md) | C | B | C | B | B− | B− | B | **B−** |
+| [compositor](MODULES/compositor/index.md) | B | B | C+ | B− | C+ | C− | B | **B−** |
+| [shell](MODULES/shell/index.md) | B | B | B− | C | C | D | B | **C+** |
+| [platform-api](MODULES/platform-api/index.md) | C | B | C | B− | D | C | B | **C+** |
+| [runtime](MODULES/runtime/index.md) | B | B | C | C | C | D | C | **C** |
+| [refdistro](MODULES/refdistro/index.md) | B+ | A− | B+ | B+ | C+ | C | A− | **B** |
+| [samples](MODULES/samples/index.md) | B | B+ | C | A− | C | D | B | **B−** |
+| [tools](MODULES/tools/index.md) | B | A | B | A | C | D | B | **B** |
 
 The shape is consistent across the workspace: **readable, well-commented code with disciplined
 resource handling, undermined by conventions that the build does not enforce and by copy-paste

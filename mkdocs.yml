@@ -68,13 +68,12 @@ exclude_docs: |
   /tools/
   /site/
 
-# Links that point outside this repo (playos-spec/, playos-refdistro/) cannot resolve in a
-# site built from one repository. They ARE checked — by tools/check-map.sh, which resolves
-# them on disk. So the site build reports them at info level instead of warning on every run;
-# do not read that as "the links are fine".
+# Cross-repo references are absolute GitHub URLs (see AGENTS.md §5), never repo-relative
+# links, so every link MkDocs sees should resolve. Keep this at warn: a not-found target is
+# a real bug in the site, not noise to be suppressed.
 validation:
   links:
-    not_found: info
+    not_found: warn
 
 nav:
   - Home: README.md

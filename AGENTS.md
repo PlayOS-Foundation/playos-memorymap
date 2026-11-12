@@ -92,6 +92,10 @@ Every file in this repo starts with:
 4. **A new procedure gets a recipe**, not a paragraph in `04` or `10`.
 5. **Deleting a stale claim beats annotating it.** History lives in git.
 6. **Fix the map when it lies to you**, in the same commit as the discovery.
+7. **Cross-repo references are absolute GitHub URLs** (`https://github.com/PlayOS-Foundation/playos-spec/blob/main/...`),
+   or plain code paths in backticks. Never a repo-relative link like `../playos-spec/x.md`:
+   it resolves on disk and in a checkout, but the rendered site serves one repository, so the
+   link 404s and the build warns on every run.
 
 ## 6. Verify the map
 

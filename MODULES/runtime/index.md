@@ -95,7 +95,7 @@ Stateless per call — no global state in this repo.
   build standalone.
 - Most operations ignore their `fd` argument and open a fresh connection; only the listener
   functions use it. Opening a second connection before `QueryStatus` deadlocks the shell (see
-  [`shell.md`](../shell/)).
+  [`shell.md`](../shell/index.md)).
 - After editing the XML: `playos-tools/tools/sync-playos-protocol.sh`, then `--check`
   (`G-015`).
 

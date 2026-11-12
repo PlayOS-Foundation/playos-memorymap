@@ -102,5 +102,5 @@ owned by libplayos; the sample only reads/writes files under `playos_storage_get
 
 ## Read next
 
-[`index.md`](index.md) · [`../platform-api/`](../platform-api/) · [`../tools/`](../tools/) ·
+[`index.md`](index.md) · [`../platform-api/`](../platform-api/index.md) · [`../tools/`](../tools/index.md) ·
 [`../../CODE-REVIEW.md`](../../CODE-REVIEW.md)
