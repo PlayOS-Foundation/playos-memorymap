@@ -28,6 +28,14 @@ case "${1:-serve}" in
     ;;
   *)
     addr=${1:-127.0.0.1:8765}
-    exec mkdocs serve --dev-addr "$addr"
+    # mkdocs serve watches the staged copy, not the originals. Keep the copy in sync so an
+    # edit to the root *.md shows up in the browser without restarting the server.
+    ( while sleep 2; do
+        cp -- *.md "$stage"/ 2>/dev/null
+        cp -r RECIPES "$stage"/ 2>/dev/null
+      done ) &
+    sync_pid=$!
+    trap 'kill "$sync_pid" 2>/dev/null' EXIT INT TERM
+    mkdocs serve --dev-addr "$addr"
     ;;
 esac
