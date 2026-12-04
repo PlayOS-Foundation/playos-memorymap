@@ -26,7 +26,7 @@
 | **29** | **parked** | device screenshots | Media Bar completion — four columns, five-tab Settings, theme, rail-less recovery/installer; input matrix/frame timings parked |
 | 30 | done | device + qemu | Dev companion — protocol, CLI/MCP, init auto-spawn and production exclusion verified; Ally auto-spawn path parked |
 | 31 | spec | — | network A/B update via dev companion (dev-only); rootfs-only, kernel/EFI stay on USB |
-| 32 | spec | — | interaction & feedback: toasts/thumbnails, focus, reduce motion, UI sounds (default on) |
+| 32 | parked | device screenshots | interaction & feedback: toast/thumbnail, focus helpers, reduce motion, UI sounds; tone feel/smoothness pending a human check |
 | 33 | spec | — | information surfaces: status bar modes, About, playtime/last-played/size |
 | 34 | spec | — | robust flows: empty/error states, installer and recovery polish |
 | 35 | spec | — | library groups (favorites/recent) and OSK search |
@@ -42,12 +42,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `4f142bd` | `4f142bd` | — |
+| spec | `342efda` | `342efda` | — |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `dc9d714` | `ca11034` | status bar toggle not in the installed image |
+| shell | `2ea419e` | `2ea419e` | — |
 | samples | `e709f74` | `e709f74` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
@@ -56,7 +56,8 @@ builds the working tree because `src/playos-*` are symlinks to the sibling repos
 
 ## Parked checks (code done, proof missing)
 
-1. **S28/S29 input matrix on the Ally** — controller routing across four columns, Settings panels, theme switch, OSK connect, launch/return, touch, per-screen frame times and the 12 ms budget. Every panel was captured via the dev debug selector; input could not be injected (no `/dev/uinput`).
+1. **S32 tone feel and motion** — tone levels/click-free envelope, focus glow aesthetics, reduce-motion smoothness; needs a human ear/eye.
+2. **S28/S29 input matrix on the Ally** — controller routing across four columns, Settings panels, theme switch, OSK connect, launch/return, touch, per-screen frame times and the 12 ms budget. Every panel was captured via the dev debug selector; input could not be injected (no `/dev/uinput`).
 2. **S22 partial-upload rendering** — `LV_DISPLAY_RENDER_MODE_PARTIAL` + `glTexSubImage2D`; the spike's static screen flushed once.
 3. **S15 desktop windowed run** — `sdk/scripts/build-desktop.sh playos-samples/sdk-reference`, run `build-desktop/bin/game`; repro in `Sprint-15.md`.
 4. **S14.5 forced failure** — kill `playos-install-worker` mid-install; expect the error card, not a stalled bar.
