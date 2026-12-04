@@ -34,7 +34,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `4e9b418` | `4e9b418` | — |
+| spec | `a1dbdef` | `a1dbdef` | — |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
