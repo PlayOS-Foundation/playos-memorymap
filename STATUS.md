@@ -22,24 +22,24 @@
 | 20 | spec | — | media/browser strategy; not started |
 | 21 | spec | — | local user profiles; foundation for S25 |
 | 22 | parked | device | LVGL spike, go/no-go confirmed 2026-09-26; partial-upload rendering unexercised |
-| **28** | **progress** | host + qemu + device | Media Bar core + Games — T1–T5 landed; QEMU + Ally screenshot evidence captured; controller routing/frame/touch parked |
-| 29 | spec | — | Media Bar completion: Settings/Network/System/Recovery/Installer |
+| **28** | **parked** | device screenshots | Media Bar core + Games — delivered; S29 completed the surface; controller routing/frame/touch parked |
+| **29** | **parked** | device screenshots | Media Bar completion — four columns, five-tab Settings, theme, rail-less recovery/installer; input matrix/frame timings parked |
 | 30 | done | device + qemu | Dev companion — protocol, CLI/MCP, init auto-spawn and production exclusion verified; Ally auto-spawn path parked |
 | 23–27 | spec | — | internet updates, marketplace v1, accounts, website, identity backbone |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
-(A = shell modernization, currently S28; B = identity S27→S25/S26; C = profiles/updates/store).
+(A = shell modernization, complete through S29; B = identity S27→S25/S26; C = profiles/updates/store).
 
 ## Pins vs HEAD (drift = image does not contain local work)
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `a1dbdef` | `a1dbdef` | — |
+| spec | `0d78a09` | `0d78a09` | — |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `f62d63f` | `f62d63f` | — |
+| shell | `dc9d714` | `dc9d714` | — |
 | samples | `e709f74` | `e709f74` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
@@ -48,7 +48,7 @@ builds the working tree because `src/playos-*` are symlinks to the sibling repos
 
 ## Parked checks (code done, proof missing)
 
-1. **S28-T6 on the Ally** — controller routing, Settings-tab dispatch, launch/return, 12 ms budget and touch; QEMU and Ally screenshot evidence are captured.
+1. **S28/S29 input matrix on the Ally** — controller routing across four columns, Settings panels, theme switch, OSK connect, launch/return, touch, per-screen frame times and the 12 ms budget. Every panel was captured via the dev debug selector; input could not be injected (no `/dev/uinput`).
 2. **S22 partial-upload rendering** — `LV_DISPLAY_RENDER_MODE_PARTIAL` + `glTexSubImage2D`; the spike's static screen flushed once.
 3. **S15 desktop windowed run** — `sdk/scripts/build-desktop.sh playos-samples/sdk-reference`, run `build-desktop/bin/game`; repro in `Sprint-15.md`.
 4. **S14.5 forced failure** — kill `playos-install-worker` mid-install; expect the error card, not a stalled bar.
@@ -56,11 +56,11 @@ builds the working tree because `src/playos-*` are symlinks to the sibling repos
 6. **Live-path boot 5.63 s** vs the <5 s target — device-bound (dock USB hub); installed path is 3.28 s and meets it.
 7. **T9 CI release run** — `release.yml` signing verified by hand; one green CI run remains.
 8. **F3 no-DRM case** — recovery needs no GL, but a machine with no DRM device still needs a console text UI.
-9. **Pins + flash when convenient** — shell pin above; wired-DHCP fix (`init df4d843`) not in an installed image.
+9. **Flash the new image** — `make ally-dev-usb-image` output now carries S29 + the devd fd fix; the wired-DHCP init change stays out by user decision. A fresh install still needs Wi-Fi-first for LAN.
 
 ## Next up
 
-1. Close S28-T6 on the Ally, then start Sprint 29.
+1. Validate the S29 input matrix and per-screen frame times on the Ally (S28/S29 parked checks).
 2. **The OSK** (S17's remaining half) — overlay-rendered, LVGL keyboard/textarea, driven by a PlayOS text-entry API.
 3. **S21 local profiles** — unblocks S25's `linked_account_id`.
 4. **S23 internet updates**, then **S24 marketplace v1**.
