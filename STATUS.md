@@ -22,7 +22,7 @@
 | 20 | spec | — | media/browser strategy; not started |
 | 21 | spec | — | local user profiles; foundation for S25 |
 | 22 | parked | device | LVGL spike, go/no-go confirmed 2026-09-26; partial-upload rendering unexercised |
-| **28** | **progress** | host | Media Bar core + Games — T1 LVGL removal landed; core not started |
+| **28** | **progress** | host | Media Bar core + Games — T1–T5 landed (rail, wave, routing, Games, detail); T6/device checks pending |
 | 29 | spec | — | Media Bar completion: Settings/Network/System/Recovery/Installer |
 | 23–27 | spec | — | internet updates, marketplace v1, accounts, website, identity backbone |
 
@@ -47,7 +47,7 @@ builds the working tree because `src/playos-*` are symlinks to the sibling repos
 
 ## Parked checks (code done, proof missing)
 
-1. **S28 core/Games (T2–T6), then S29 completion** — see `Sprint-28.md` and `Sprint-29.md`.
+1. **S28-T6 evidence** — QEMU/Ally routing, frame budget and launch checks; then S29. See `Sprint-28.md`.
 2. **S22 partial-upload rendering** — `LV_DISPLAY_RENDER_MODE_PARTIAL` + `glTexSubImage2D`; the spike's static screen flushed once.
 3. **S15 desktop windowed run** — `sdk/scripts/build-desktop.sh playos-samples/sdk-reference`, run `build-desktop/bin/game`; repro in `Sprint-15.md`.
 4. **S14.5 forced failure** — kill `playos-install-worker` mid-install; expect the error card, not a stalled bar.
@@ -59,7 +59,7 @@ builds the working tree because `src/playos-*` are symlinks to the sibling repos
 
 ## Next up
 
-1. Build Sprint 28: Media Bar core (T2–T3), the root/Games slice (T4–T5), then Sprint 29.
+1. Close S28-T6 (QEMU/Ally evidence), then start Sprint 29.
 2. **The OSK** (S17's remaining half) — overlay-rendered, LVGL keyboard/textarea, driven by a PlayOS text-entry API.
 3. **S21 local profiles** — unblocks S25's `linked_account_id`.
 4. **S23 internet updates**, then **S24 marketplace v1**.
