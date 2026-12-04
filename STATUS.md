@@ -22,7 +22,7 @@
 | 20 | spec | — | media/browser strategy; not started |
 | 21 | spec | — | local user profiles; foundation for S25 |
 | 22 | parked | device | LVGL spike, go/no-go confirmed 2026-09-26; partial-upload rendering unexercised |
-| **28** | **progress** | host + qemu | Media Bar core + Games — T1–T5 landed; QEMU render evidence captured; Ally routing/frame/touch checks parked |
+| **28** | **progress** | host + qemu + device | Media Bar core + Games — T1–T5 landed; QEMU + Ally screenshot evidence captured; controller routing/frame/touch parked |
 | 29 | spec | — | Media Bar completion: Settings/Network/System/Recovery/Installer |
 | 23–27 | spec | — | internet updates, marketplace v1, accounts, website, identity backbone |
 
@@ -33,12 +33,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `514ab5e` | `514ab5e` | — |
+| spec | `f4a5782` | `f4a5782` | — |
 | init | `6a4425c` | `6a4425c` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `7b488ee` | `7b488ee` | — |
+| shell | `f62d63f` | `f62d63f` | — |
 | samples | `e709f74` | `e709f74` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
@@ -47,7 +47,7 @@ builds the working tree because `src/playos-*` are symlinks to the sibling repos
 
 ## Parked checks (code done, proof missing)
 
-1. **S28-T6 on the Ally** — controller routing, Settings-tab dispatch, launch/return, 12 ms budget and touch; QEMU first-frame evidence is captured.
+1. **S28-T6 on the Ally** — controller routing, Settings-tab dispatch, launch/return, 12 ms budget and touch; QEMU and Ally screenshot evidence are captured.
 2. **S22 partial-upload rendering** — `LV_DISPLAY_RENDER_MODE_PARTIAL` + `glTexSubImage2D`; the spike's static screen flushed once.
 3. **S15 desktop windowed run** — `sdk/scripts/build-desktop.sh playos-samples/sdk-reference`, run `build-desktop/bin/game`; repro in `Sprint-15.md`.
 4. **S14.5 forced failure** — kill `playos-install-worker` mid-install; expect the error card, not a stalled bar.
