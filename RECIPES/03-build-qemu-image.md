@@ -44,6 +44,9 @@ CI does not run on push; to reproduce this in Actions, start `qemu-build.yml` ma
 - OVMF not found → install `ovmf`; the boot script expects `OVMF_CODE`/`OVMF_VARS` under
   `/usr/share/OVMF`.
 - Kernel firmware changes need `<pkg>-rebuild`, not `-reinstall`.
+- **Black screendump although the shell booted:** default stdvga `Virtual-1` can fail
+  `Atomic commit failed: Out of memory`. Capture with
+  `-vga none -device virtio-gpu-pci` (G-037).
 
 **Evidence** — QEMU results go in the sprint doc as *QEMU evidence*, never as device
 acceptance. Say which image directory and commit produced it.

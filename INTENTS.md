@@ -31,7 +31,7 @@ column if the table is not enough; `08-gotchas.md` has its own index keyed the s
 
 | Symptom / question | Keyword | First stop | Gotchas |
 |---|---|---|---|
-| screen is black, game never shows | black screen, first frame | [`RECIPES/09-debug-black-screen.md`](RECIPES/09-debug-black-screen.md) | G-012, G-027 |
+| screen is black, game never shows | black screen, first frame | [`RECIPES/09-debug-black-screen.md`](RECIPES/09-debug-black-screen.md) | G-012, G-027, G-037 |
 | the UI vanished after a transition | overlay, handoff, foreground | `08-gotchas.md` | G-008, G-027 |
 | colours are wrong, red and blue swapped | BGR, XBGR8888, wl_shm | `08-gotchas.md` | G-001, G-032 |
 | an LVGL screen draws nothing | texture, RGBA, hidden visibility | `08-gotchas.md` | G-032, G-035 |

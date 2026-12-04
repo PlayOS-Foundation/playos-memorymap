@@ -47,6 +47,7 @@ top to bottom: scan the index, find your symptom, jump to the `G-###` entry.
 | G-034 | undefined references / syntax errors from a truncated commit | 87%-smaller file; check-large-deletions.sh; detached HEAD via symlink | G-034 |
 | G-035 | OSK text entry does nothing, no error | S17 OSK; weak symbol resolved to NULL; C_VISIBILITY_PRESET hidden; wayland-scanner `since` ordering | G-035 |
 | G-036 | any client can claim the shell/overlay role; only "role already taken" is checked | `playos_manager_v1` bind, `SO_PEERCRED`, socket `0666`, uid 1001 | G-036 |
+| G-037 | QEMU framebuffer is black although the shell booted | default stdvga Virtual-1; `Atomic commit failed: Out of memory`; `present zero-copy=0`; use virtio-gpu | G-037 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -784,3 +785,24 @@ non-decreasing in document order, so v2 messages must be declared *after* all v1
   Then the claim refuses a game instead of merely logging it.
 - Until that exists, do not describe the Wayland role boundary as enforced — `07-security.md` and
   the spec previously implied it was.
+
+## G-037 — QEMU framebuffer is black although the shell booted
+
+Symptom: the QEMU boot reaches the shell (`ShellReady` is registered, guest logs show the
+new scene) but `screendump`/VNC is entirely black.
+
+Cause: the default QEMU stdvga exposes `Virtual-1`. wlroots' DRM atomic commit fails with
+`Atomic commit failed: Out of memory`, and the compositor reports `present zero-copy=0`.
+The shell is running; the scanout never lands, so the framebuffer stays black.
+
+Fix: boot with virtio-gpu and capture from the QEMU monitor:
+
+```sh
+qemu-system-x86_64 ... -vga none -device virtio-gpu-pci \
+  -display none -monitor unix:/tmp/playos-monitor.sock,server,nowait
+printf 'screendump /tmp/playos.ppm\n' | nc -w 2 -U /tmp/playos-monitor.sock
+```
+
+Guest logs under `/data/log/*` remain the primary evidence when a visual capture is
+unavailable. Seen in S28-T6 (2026-12-04): the virtio-gpu capture OCR-read
+`PlayOS / GAMES SETTINGS NETWORK SYSTEM / NAVIGATE A: SELECT / ROTATING SQUARES`.
