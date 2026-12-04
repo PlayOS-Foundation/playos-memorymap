@@ -32,6 +32,7 @@ explicitly. Never leave a step that silently needs `sudo` or a ROG Ally.
 | 10 | [Add a gotcha entry](10-add-gotcha.md) | you burned an hour on something |
 | 11 | [Write a sprint](11-write-a-sprint.md) | "spec a new sprint", "what shape is a sprint doc" |
 | 12 | [Run a tag-driven release build](12-tag-driven-release.md) | "release a build", "tag a release", "why didn't CI build?" |
+| 13 | [Use the dev companion](13-dev-companion.md) | "playos-dev", "hot-swap over SSH", "deploy to the Ally" |
 
 Adding a recipe: copy the six-field shape, verify the commands by running them, add the row
 above, and bump this file's `last-verified`.
