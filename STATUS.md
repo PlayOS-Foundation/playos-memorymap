@@ -1,7 +1,7 @@
 # STATUS
 
 > **scope** the only current-state document in this map ·
-> **last-verified** 2026-11-12 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
+> **last-verified** 2026-12-04 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
 > **cost** ~1.5k tokens
 >
 > States: `done` · `progress` · `spec` (specified, no code) · `parked` (code done, verification open).
@@ -17,26 +17,27 @@
 | 15 | parked | host + emulator | SDK done; one check open — desktop windowed run |
 | 16 | done | device | `playos-net` Wi-Fi, verified on the Ally 2026-09-24 |
 | 17 | done | device | touch + OSK (input transport corrected by ADR-0013) |
-| **18** | **progress** | device | LVGL shell UI — most tasks landed (core, themes, Home/Library/Detail/Settings/Network/Recovery/installer, L1/R1 tabs); open list lives in `Sprint-18.md` |
+| 18 | superseded | — | LVGL shell port T1–T10 retired by S28; T11/T12 cancelled (ADR-0014) |
 | 19 | done | none | marketplace assessment only, by design |
 | 20 | spec | — | media/browser strategy; not started |
 | 21 | spec | — | local user profiles; foundation for S25 |
 | 22 | parked | device | LVGL spike, go/no-go confirmed 2026-09-26; partial-upload rendering unexercised |
+| **28** | **progress** | host | Media Bar (XMB-style raylib UI) — ADR-0014 + Sprint 28 + LVGL removal landed; UI implementation not started |
 | 23–27 | spec | — | internet updates, marketplace v1, accounts, website, identity backbone |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
-(A = shell modernization, currently S18; B = identity S27→S25/S26; C = profiles/updates/store).
+(A = shell modernization, currently S28; B = identity S27→S25/S26; C = profiles/updates/store).
 
 ## Pins vs HEAD (drift = image does not contain local work)
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `cdb8fd6` | `cdb8fd6` | — |
+| spec | `b20d705` | `b20d705` | — |
 | init | `6a4425c` | `6a4425c` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `dd99eff` | `4ac9d70` | **behind** — S18 work not in a pinned image |
+| shell | `eb0381e` | `eb0381e` | — |
 | samples | `e709f74` | `e709f74` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
@@ -45,7 +46,7 @@ builds the working tree because `src/playos-*` are symlinks to the sibling repos
 
 ## Parked checks (code done, proof missing)
 
-1. **S18 open tasks** — see `playos-spec/src/sprints/Sprint-18.md`.
+1. **S28 implementation** — Media Bar tasks T2–T12; see `playos-spec/src/sprints/Sprint-28.md`.
 2. **S22 partial-upload rendering** — `LV_DISPLAY_RENDER_MODE_PARTIAL` + `glTexSubImage2D`; the spike's static screen flushed once.
 3. **S15 desktop windowed run** — `sdk/scripts/build-desktop.sh playos-samples/sdk-reference`, run `build-desktop/bin/game`; repro in `Sprint-15.md`.
 4. **S14.5 forced failure** — kill `playos-install-worker` mid-install; expect the error card, not a stalled bar.
@@ -57,7 +58,7 @@ builds the working tree because `src/playos-*` are symlinks to the sibling repos
 
 ## Next up
 
-1. Finish S18 tasks from `Sprint-18.md`.
+1. Build Sprint 28: Media Bar core (T2–T3), then the root/Games slice (T4–T5).
 2. **The OSK** (S17's remaining half) — overlay-rendered, LVGL keyboard/textarea, driven by a PlayOS text-entry API.
 3. **S21 local profiles** — unblocks S25's `linked_account_id`.
 4. **S23 internet updates**, then **S24 marketplace v1**.
@@ -66,6 +67,7 @@ builds the working tree because `src/playos-*` are symlinks to the sibling repos
 
 - Shell's ~8 fps idle rate is the **idle policy**, not a defect; animated UI must mark itself busy.
 - Samples do not ack `BACKGROUND`; init `SIGSTOP`s them. Known, cosmetic.
+- The LVGL shell is retired (ADR-0014); `playos-lvgl` remains only for the overlay OSK.
 - `03-repositories.md`-era claims that Wi-Fi/installer/recovery are unbuilt are obsolete.
 - 2026-09-12 / 09-13 fixes (RollbackSlot `boot.json`, 4 s recovery watch, hidden-overlay input,
   Ally d-pad, screencopy SIGABRT, overlay first-show dismiss, F3) are closed — details in `09-next-steps.md`.

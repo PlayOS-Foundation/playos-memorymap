@@ -112,5 +112,5 @@ tools/serve-map.sh          # render the map in a browser (mkdocs, 127.0.0.1:876
 - Several repo `AGENTS.md` files predate September 2026 and overstate/understate state
   (`playos-samples` says no samples exist; `playos-runtime` says protocol-only;
   `playos-compositor` describes Sprint 7). The root `/home/nikmes/playos/AGENTS.md` is
-  newer but not verified — it says `WAYLAND_DISPLAY=wayland-0` where the code uses `playos-0`.
+  workspace-level and is not a repository; verify its claims against the repos.
 - `10-build-system.md` is partly historical: `make help` and the Makefile win.
