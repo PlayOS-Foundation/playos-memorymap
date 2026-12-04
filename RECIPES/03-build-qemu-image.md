@@ -1,7 +1,7 @@
 # 03 — Build and boot a QEMU image
 
 > **trigger** "build the image", "boot it in QEMU", A/B rollback check ·
-> **last-verified** 2026-11-12 (targets read from the Makefile) · **danger** none
+> **last-verified** 2026-12-04 (targets read from the Makefile) · **danger** none
 > (writes only `playos-refdistro/output/qemu`)
 
 **Preconditions** — `git`, `make`, ~30 GB free disk, and on Ubuntu:
@@ -23,6 +23,9 @@ make qemu-pivot-check           # A/B slot pivot + forced rollback
 The build is three stages (Buildroot rootfs → GPT image scripts → run/flash): see
 [`../10-build-system.md`](../10-build-system.md). Under the hood `qemu-build` reconfigures the
 defconfig, `-dirclean`s every local PlayOS package, then runs the build.
+
+CI does not run on push; to reproduce this in Actions, start `qemu-build.yml` manually
+([`12-tag-driven-release.md`](12-tag-driven-release.md)).
 
 **Success signal**
 

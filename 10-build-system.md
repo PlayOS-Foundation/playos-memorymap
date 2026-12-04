@@ -1,7 +1,7 @@
 # 10 — Build system: how images are produced
 
 > **scope** Stage A/B/C internals of the image build ·
-> **last-verified** 2026-11-12 (targets, defconfigs, packages and partition layout re-read from the Makefile and `scripts/`) ·
+> **last-verified** 2026-12-04 (targets, defconfigs, packages and partition layout re-read from the Makefile and `scripts/`; CI triggers from `.github/workflows/`) ·
 > **source of truth** `playos-refdistro/Makefile` + `scripts/` + `br2-external/`; `make help` wins ·
 > **cost** ~2k tokens
 >
@@ -157,7 +157,29 @@ vs `output/qemu` are different builds.
 - A stale `output/<target>` answers nothing about today's source; compare timestamps before
   debugging behaviour.
 
-## 10. Reproduce an image from scratch
+## 10. CI and image builds
+
+GitHub Actions do **not** build the OS on every push. The three image workflows are
+manual-only (`workflow_dispatch`):
+
+| Workflow | Covers |
+|---|---|
+| `qemu-build.yml` | QEMU build + boot check |
+| `intel-build.yml` | Intel cross-build |
+| `production-build.yml` | production Ally image + debug-free assertions |
+
+Release artifacts are tag-driven:
+
+| Workflow | Trigger |
+|---|---|
+| `release.yml` | tags `v*` |
+| `dev-release.yml` | tags `dev-v*` (also manual dispatch) |
+
+Start an image build from **Actions → workflow → Run workflow**, or
+`gh workflow run qemu-build.yml`. Local `make` targets are unchanged. Procedure:
+[`RECIPES/12`](RECIPES/12-tag-driven-release.md).
+
+## 11. Reproduce an image from scratch
 
 ```sh
 cd playos-refdistro

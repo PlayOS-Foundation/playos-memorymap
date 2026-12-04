@@ -1,7 +1,7 @@
 # 04 — Build and test quick reference
 
 > **scope** the fastest correct command for each repo; procedures live in `RECIPES/` ·
-> **last-verified** 2026-11-12 (commands run or read from the Makefile) ·
+> **last-verified** 2026-12-04 (commands run or read from the Makefile; CI triggers from `.github/workflows/`) ·
 > **source of truth** the repos' `CMakeLists.txt` and `playos-refdistro/Makefile` ·
 > **cost** ~1k tokens
 
@@ -54,6 +54,10 @@ make update-bundle          # dev-signed .playosb
 are **no installer build targets** — the live USB is the installer (ADR-0010). Procedures:
 [`RECIPES/03-build-qemu-image.md`](RECIPES/03-build-qemu-image.md),
 [`RECIPES/04-build-and-flash-ally.md`](RECIPES/04-build-and-flash-ally.md).
+
+CI does not build images on push: `qemu-build.yml`, `intel-build.yml` and
+`production-build.yml` are manual (`workflow_dispatch`). Release images are tag-driven
+(`v*`, `dev-v*`); see [`RECIPES/12`](RECIPES/12-tag-driven-release.md).
 
 Internals (Stage A Buildroot → B image scripts → C run/flash):
 [`10-build-system.md`](10-build-system.md).

@@ -69,6 +69,7 @@ builds the working tree because `src/playos-*` are symlinks to the sibling repos
 - Shell's ~8 fps idle rate is the **idle policy**, not a defect; animated UI must mark itself busy.
 - Samples do not ack `BACKGROUND`; init `SIGSTOP`s them. Known, cosmetic.
 - The LVGL shell is retired (ADR-0014); `playos-lvgl` remains only for the overlay OSK.
+- Image CI is manual-only (`qemu-build`, `intel-build`, `production-build`); releases are tag-driven (`v*`, `dev-v*`) — see `RECIPES/12`.
 - `03-repositories.md`-era claims that Wi-Fi/installer/recovery are unbuilt are obsolete.
 - 2026-09-12 / 09-13 fixes (RollbackSlot `boot.json`, 4 s recovery watch, hidden-overlay input,
   Ally d-pad, screencopy SIGABRT, overlay first-show dismiss, F3) are closed — details in `09-next-steps.md`.

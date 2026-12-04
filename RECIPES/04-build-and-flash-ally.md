@@ -1,7 +1,7 @@
 # 04 — Build and flash ROG Ally media
 
 > **trigger** "flash the device", "put it on the Ally" ·
-> **last-verified** 2026-11-12 (targets read from the Makefile) ·
+> **last-verified** 2026-12-04 (targets read from the Makefile; CI triggers from `.github/workflows/`) ·
 > **danger** **DESTRUCTIVE** — overwrites a removable disk. Requires explicit human
 > authorization per device and `sudo`.
 
@@ -31,6 +31,10 @@ sudo make ally-prod-flash
 `ally-usb-image` / `ally-flash` are legacy aliases kept for old notes; prefer the
 `-dev-`/`-prod-` pair. The same USB boots **live** and installs to the internal disk through
 Settings → Install PlayOS (ADR-0010).
+
+CI image builds are manual-only; tagged releases (`v*`, `dev-v*`) are the only automatic
+builds. The local targets above are unchanged
+([`12-tag-driven-release.md`](12-tag-driven-release.md)).
 
 **Success signal**
 
