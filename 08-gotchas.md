@@ -48,6 +48,7 @@ top to bottom: scan the index, find your symptom, jump to the `G-###` entry.
 | G-035 | OSK text entry does nothing, no error | S17 OSK; weak symbol resolved to NULL; C_VISIBILITY_PRESET hidden; wayland-scanner `since` ordering | G-035 |
 | G-036 | any client can claim the shell/overlay role; only "role already taken" is checked | `playos_manager_v1` bind, `SO_PEERCRED`, socket `0666`, uid 1001 | G-036 |
 | G-037 | QEMU framebuffer is black although the shell booted | default stdvga Virtual-1; `Atomic commit failed: Out of memory`; `present zero-copy=0`; use virtio-gpu | G-037 |
+| G-038 | devd accepts TCP but never answers when init-spawned | empty client slot fd 0 = `/dev/console`; initialize fds to -1; retry TCP after lo | G-038 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -806,3 +807,18 @@ printf 'screendump /tmp/playos.ppm\n' | nc -w 2 -U /tmp/playos-monitor.sock
 Guest logs under `/data/log/*` remain the primary evidence when a visual capture is
 unavailable. Seen in S28-T6 (2026-12-04): the virtio-gpu capture OCR-read
 `PlayOS / GAMES SETTINGS NETWORK SYSTEM / NAVIGATE A: SELECT / ROTATING SQUARES`.
+
+## G-038 — devd accepts connections but never answers (init-spawned)
+
+Symptom: `playos-devd` logs `tcp listener 127.0.0.1:7788 ready`, the port accepts connections,
+but no `hello` response arrives; the CLI times out. Manual launches work.
+
+Cause: the static `g_clients[]` array is zero-initialized, so every empty slot had `fd = 0`.
+When init runs devd, fd 0 is `/dev/console`; the poll loop treated it as a client and blocked
+reading the console. A manual `nohup` launch has `/dev/null` as stdin, which returns EOF and
+hides the bug.
+
+Fix: initialize every client slot to `fd = -1` (and `stream_fd = -1`) before the loop.
+Belt-and-braces: spawn the service with stdin redirected to `/dev/null`. Also retry the TCP
+bind after loopback appears; binding 127.0.0.1 while `lo` is down returns `EADDRNOTAVAIL`.
+Seen in Sprint 30 post-close (2026-12-04), fixed in `playos-refdistro` `779c472`.

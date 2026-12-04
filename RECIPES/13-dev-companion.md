@@ -46,6 +46,8 @@ dimensions are 1920×1080; `bench` returns a non-zero FPS.
   `/data/devd/`.
 - `denied` on assets — the tar is not strict ustar, or contains a symlink/hardlink/device/`..`.
 - `bench: no FPS line` — the shell is still starting; retry after a 5 s log line.
+- **TCP accepts but no hello response** — devd is blocked on fd 0 (`/dev/console`) from a
+  zero-initialized client slot; see G-038. The fixed binary initializes slots to -1.
 - Production image — devd is intentionally absent; use a dev image.
 
 **Evidence** — record the old/new PID, binary SHA, screenshot path/hash and the deploy result.
