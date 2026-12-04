@@ -26,7 +26,7 @@
 | **29** | **parked** | device screenshots | Media Bar completion — four columns, five-tab Settings, theme, rail-less recovery/installer; input matrix/frame timings parked |
 | 30 | done | device + qemu | Dev companion — protocol, CLI/MCP, init auto-spawn and production exclusion verified; Ally auto-spawn path parked |
 | 31 | spec | — | network A/B update via dev companion (dev-only); rootfs-only, kernel/EFI stay on USB |
-| 32 | spec | — | interaction & feedback: toasts/thumbnails, focus, reduce motion, UI sounds |
+| 32 | spec | — | interaction & feedback: toasts/thumbnails, focus, reduce motion, UI sounds (default on) |
 | 33 | spec | — | information surfaces: status bar modes, About, playtime/last-played/size |
 | 34 | spec | — | robust flows: empty/error states, installer and recovery polish |
 | 35 | spec | — | library groups (favorites/recent) and OSK search |
@@ -42,7 +42,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `1637724` | `1637724` | — |
+| spec | `4f142bd` | `4f142bd` | — |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
