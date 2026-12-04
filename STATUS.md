@@ -25,6 +25,7 @@
 | **28** | **parked** | device screenshots | Media Bar core + Games — delivered; S29 completed the surface; controller routing/frame/touch parked |
 | **29** | **parked** | device screenshots | Media Bar completion — four columns, five-tab Settings, theme, rail-less recovery/installer; input matrix/frame timings parked |
 | 30 | done | device + qemu | Dev companion — protocol, CLI/MCP, init auto-spawn and production exclusion verified; Ally auto-spawn path parked |
+| 31 | spec | — | network A/B update via dev companion (dev-only); rootfs-only, kernel/EFI stay on USB |
 | 23–27 | spec | — | internet updates, marketplace v1, accounts, website, identity backbone |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
