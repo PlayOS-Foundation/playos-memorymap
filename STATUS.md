@@ -24,6 +24,7 @@
 | 22 | parked | device | LVGL spike, go/no-go confirmed 2026-09-26; partial-upload rendering unexercised |
 | **28** | **progress** | host + qemu + device | Media Bar core + Games — T1–T5 landed; QEMU + Ally screenshot evidence captured; controller routing/frame/touch parked |
 | 29 | spec | — | Media Bar completion: Settings/Network/System/Recovery/Installer |
+| 30 | spec | — | dev companion (dev-only): ADR-0015 + protocol + Sprint 30 written |
 | 23–27 | spec | — | internet updates, marketplace v1, accounts, website, identity backbone |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
@@ -33,7 +34,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `f4a5782` | `f4a5782` | — |
+| spec | `fdf0006` | `fdf0006` | — |
 | init | `6a4425c` | `6a4425c` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
@@ -63,6 +64,7 @@ builds the working tree because `src/playos-*` are symlinks to the sibling repos
 2. **The OSK** (S17's remaining half) — overlay-rendered, LVGL keyboard/textarea, driven by a PlayOS text-entry API.
 3. **S21 local profiles** — unblocks S25's `linked_account_id`.
 4. **S23 internet updates**, then **S24 marketplace v1**.
+5. **Sprint 30 dev companion** — parallel tooling; ADR-0015 + protocol + sprint written.
 
 ## Settled — do not re-investigate
 

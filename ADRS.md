@@ -1,7 +1,7 @@
 # ADRs — what is already decided
 
-> **scope** index of the 13 architecture decisions ·
-> **last-verified** 2026-11-12 · **source of truth** `playos-spec/src/adr/` ·
+> **scope** index of the 15 architecture decisions ·
+> **last-verified** 2026-12-04 · **source of truth** `playos-spec/src/adr/` ·
 > **cost** ~1k tokens
 
 Read the ADR before proposing a change that contradicts it; re-opening a decision needs a new
@@ -22,6 +22,8 @@ superseding ADR, not a commit. The "constrains you" column is the part that save
 | [0011](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0011-recovery-ui.md) | Recovery is a shell mode (`SCREEN_RECOVERY`, `PLAYOS_RECOVERY=1`) | Recovery must stay GL-free and run on the software compositor |
 | [0012](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0012-wifi-stack.md) | `wpa_supplicant` + `dhcpcd` + `playos-net` bridge, no D-Bus | Network work goes through `control.sock`; do not add a network daemon with its own bus |
 | [0013](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0013-input-delivery.md) | Input is evdev/seat-level; overlay surface is a stub | Touch/text does not travel as `wl_touch`/`zwp_text_input_v3` — check this before writing a client |
+| [0014](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0014-shell-ui-media-bar.md) | Raylib cross-media-bar shell; LVGL shell withdrawn | No LVGL in the shell; overlay OSK only. Third-party icons need a permissive licence + notice (Lucide ISC) |
+| [0015](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0015-dev-companion.md) | Dev-only companion channel, typed ops, loopback + token | No dev verbs on `control.sock`; no generic exec; production must not ship the service, marker or CLI |
 
 ## Open questions the ADRs do not settle
 
