@@ -33,7 +33,7 @@
 | 36 | parked | device screenshots | five palettes, accents, sparkles, rail 0.34, crisp typography, license, tests; perceptual checks parked |
 | 37 | spec | — | versioned settings store with migration |
 | 38 | spec | — | screenshot gallery |
-| 23–27 | spec | — | internet updates, marketplace v1; S25 phases gated on S27/S21/S23; website; identity backbone |
+| 23–27 | spec | — | internet updates, marketplace v1; S25 gated; website; S27 identity backbone reviewed ready |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S29; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -42,7 +42,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `fe2149a` | `fe2149a` | — |
+| spec | `fe2149a` | `2bd634f` | S27 readiness; docs only |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
