@@ -30,7 +30,7 @@
 | 33 | spec | — | information surfaces: status bar modes (+S32 migration), About, playtime/last-played/size; reviewed ready |
 | 34 | spec | — | robust flows: empty/error states, installer and recovery polish |
 | 35 | spec | — | library groups (favorites/recent) and OSK search |
-| 36 | spec | — | theme palettes and per-category accents |
+| 36 | spec | — | palettes incl. midnight, per-category accents, sparkles, rail composition |
 | 37 | spec | — | versioned settings store with migration |
 | 38 | spec | — | screenshot gallery |
 | 23–27 | spec | — | internet updates, marketplace v1, accounts, website, identity backbone |
