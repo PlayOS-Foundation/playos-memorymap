@@ -34,7 +34,7 @@
 | 37 | parked | host tests | versioned settings store, migration, backup; on-device migration parked (Ally offline) |
 | 38 | parked | host tests | screenshot gallery: scan tests pass; device grid/viewer/delete/memory parked |
 | 23–27 | spec | — | internet updates, marketplace v1; S25 gated; website; S27 identity backbone reviewed ready |
-| 39 | parked | device | local-only Galaga PSP port: musl+glibc builds, install, launch, 3x letterbox, 120 Hz render/60 Hz logic; controller/audio human check parked |
+| 39 | parked | device | local-only Galaga PSP port: musl+glibc builds, install, launch, 4× fill (1920×1088, 8 px overscan), 120 Hz render/60 Hz logic; controller/audio human check parked |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S29; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -67,7 +67,7 @@ builds the working tree because `src/playos-*` are symlinks to the sibling repos
 7. **T9 CI release run** — `release.yml` signing verified by hand; one green CI run remains.
 8. **F3 no-DRM case** — recovery needs no GL, but a machine with no DRM device still needs a console text UI.
 9. **Flash the new image** — `make ally-dev-usb-image` output now carries S29 + the devd fd fix; the wired-DHCP init change stays out by user decision. A fresh install still needs Wi-Fi-first for LAN.
-10. **S39 controller/audio/suspend** — the local Galaga port renders, letterboxes, runs ≥60 fps and exits cleanly under scripted play; physical D-pad/stick/A/B feel, audio output and the real overlay suspend/resume path need a human. Input cannot be injected (no `/dev/uinput`).
+10. **S39 controller/audio/suspend** — the local Galaga port renders at 4× fill, runs ≥60 fps and exits cleanly under scripted play; physical D-pad/stick/A/B feel, audio output and the real overlay suspend/resume path need a human. Input cannot be injected (no `/dev/uinput`).
 
 ## Next up
 
