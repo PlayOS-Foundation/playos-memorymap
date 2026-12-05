@@ -1,6 +1,7 @@
 # 13 — Use the dev companion (playos-devd)
 
-> **trigger** "hot-swap the shell", "playos-dev", "why is devd not running?", "deploy over SSH" ·
+> **trigger** "hot-swap the shell", "playos-dev", "why is devd not running?", "deploy over SSH",
+> "update the rootfs without USB" ·
 > **last-verified** 2026-12-04 (service + CLI exercised on the Ally and in QEMU) · **danger** none;
 > flashing is a different recipe
 
@@ -27,6 +28,27 @@ python3 playos_dev.py --host <ally> logs shell -f
 python3 playos_dev.py --host <ally> bench 6
 python3 playos_dev.py --host <ally> rollback
 ```
+
+**Rootfs over the network (S31, dev images)**
+
+```sh
+# build a bundle from the current ally rootfs, deliver it, reboot into it
+python3 playos_dev.py --host <ally> update --from-squashfs \
+  --version dev-$(date -u +%Y%m%d-%H%M) --reboot
+
+# or deliver an existing bundle
+python3 playos_dev.py --host <ally> update \
+  ../../../playos-refdistro/output/images/playos-0.3.0.playosb
+```
+
+- Scope is the **rootfs only**. Kernel, `BOOTX64.EFI`, initramfs and partition changes still
+  need the USB installer.
+- Success is `accepted:true` with the active slot flipped and `health:"pending"`; the next
+  boot marks it good and the 3-strike rollback protects a bad image.
+- `apply_failed` leaves the active slot untouched; the reason is the last
+  `ApplyUpdate failed` line in `/data/log/init.log`.
+- devd is single-threaded while init applies; don't run `status`/`doctor` concurrently.
+- `--from-squashfs` uses the **new** version (`--version`), never the device's current build.
 
 If the device was reflashed and its SSH host key changed, pass the known-hosts file you use for
 that device:
