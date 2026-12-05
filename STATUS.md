@@ -42,7 +42,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `81fb425` | `81fb425` | — |
+| spec | `81fb425` | `bb2e1dd` | S33 final review; docs only, not in the installed image |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
