@@ -28,7 +28,7 @@
 | 31 | spec | — | network A/B update via dev companion (dev-only); rootfs-only, kernel/EFI stay on USB |
 | 32 | parked | device screenshots | interaction & feedback: toast/thumbnail, focus helpers, reduce motion, UI sounds; tone feel/smoothness pending a human check |
 | 33 | parked | device screenshots | information surfaces: status modes (1/0 migrated), About, playtime/last-played/size; a real playtime session parked |
-| 34 | spec | — | robust flows: empty/error states, installer and recovery polish; Wi-Fi connect-failure hotfix already landed |
+| 34 | spec | — | robust flows: empty/error states, installer and recovery polish; Wi-Fi hotfix landed; reviewed ready |
 | 35 | spec | — | library groups (favorites/recent) and OSK search |
 | 36 | spec | — | palettes incl. midnight, per-category accents, sparkles, rail composition |
 | 37 | spec | — | versioned settings store with migration |
@@ -42,7 +42,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `ddeb2a7` | `ddeb2a7` | — |
+| spec | `ddeb2a7` | `27a7085` | S34 readiness review; docs only |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
