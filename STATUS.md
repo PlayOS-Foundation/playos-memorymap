@@ -32,7 +32,7 @@
 | 35 | parked | device screenshots | library groups, favorites, recent, filter/no-match, view tests; OSK typing/Y toggle/touch parked |
 | 36 | parked | device screenshots | five palettes, accents, sparkles, rail 0.34, crisp typography, license, tests; perceptual checks parked |
 | 37 | parked | host tests | versioned settings store, migration, backup; on-device migration parked (Ally offline) |
-| 38 | spec | — | screenshot gallery |
+| 38 | spec | — | screenshot gallery; reviewed ready |
 | 23–27 | spec | — | internet updates, marketplace v1; S25 gated; website; S27 identity backbone reviewed ready |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
@@ -42,7 +42,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `5f463c1` | `5f463c1` | — |
+| spec | `5f463c1` | `706606e` | S38 review; docs only |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
