@@ -47,7 +47,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `54541b7` | `54541b7` | — |
+| shell | `55ebe39` | `55ebe39` | — |
 | samples | `e709f74` | `e709f74` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
