@@ -31,7 +31,7 @@
 | 34 | parked | device screenshots | robust flows: empty states, network line, live update reason, installer summary, recovery hold/log metadata; no-radio + destructive hold parked |
 | 35 | parked | device screenshots | library groups, favorites, recent, filter/no-match, view tests; OSK typing/Y toggle/touch parked |
 | 36 | parked | device screenshots | five palettes, accents, sparkles, rail 0.34, crisp typography, license, tests; perceptual checks parked |
-| 37 | spec | — | versioned settings store with migration; reviewed ready |
+| 37 | parked | host tests | versioned settings store, migration, backup; on-device migration parked (Ally offline) |
 | 38 | spec | — | screenshot gallery |
 | 23–27 | spec | — | internet updates, marketplace v1; S25 gated; website; S27 identity backbone reviewed ready |
 
@@ -42,12 +42,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `fe2149a` | `bb73163` | S27/S37 reviews; docs only |
+| spec | `5f463c1` | `5f463c1` | — |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `a649bd7` | `a649bd7` | — |
+| shell | `d99cc7b` | `d99cc7b` | — |
 | samples | `e709f74` | `e709f74` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
