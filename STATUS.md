@@ -28,7 +28,7 @@
 | 31 | spec | — | network A/B update via dev companion (dev-only); rootfs-only, kernel/EFI stay on USB |
 | 32 | parked | device screenshots | interaction & feedback: toast/thumbnail, focus helpers, reduce motion, UI sounds; tone feel/smoothness pending a human check |
 | 33 | spec | — | information surfaces: status bar modes (+S32 migration), About, playtime/last-played/size; reviewed ready |
-| 34 | spec | — | robust flows: empty/error states, installer and recovery polish |
+| 34 | spec | — | robust flows: empty/error states, installer and recovery polish; Wi-Fi connect-failure hotfix already landed |
 | 35 | spec | — | library groups (favorites/recent) and OSK search |
 | 36 | spec | — | palettes incl. midnight, per-category accents, sparkles, rail composition |
 | 37 | spec | — | versioned settings store with migration |
@@ -42,12 +42,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `015f411` | `8d6a64f` | S33/S36 reference folds; docs only |
+| spec | `81fb425` | `81fb425` | — |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `07dcdfc` | `47cb54d` | AGENTS note only; binary matches the image |
+| shell | `87331ed` | `87331ed` | — |
 | samples | `e709f74` | `e709f74` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
