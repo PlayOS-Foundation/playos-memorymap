@@ -29,7 +29,7 @@
 | 32 | parked | device screenshots | interaction & feedback: toast/thumbnail, focus helpers, reduce motion, UI sounds; tone feel/smoothness pending a human check |
 | 33 | parked | device screenshots | information surfaces: status modes (1/0 migrated), About, playtime/last-played/size; a real playtime session parked |
 | 34 | parked | device screenshots | robust flows: empty states, network line, live update reason, installer summary, recovery hold/log metadata; no-radio + destructive hold parked |
-| 35 | spec | — | library groups + OSK search; reviewed ready |
+| 35 | parked | device screenshots | library groups, favorites, recent, filter/no-match, view tests; OSK typing/Y toggle/touch parked |
 | 36 | spec | — | palettes incl. midnight, per-category accents, sparkles, rail composition |
 | 37 | spec | — | versioned settings store with migration |
 | 38 | spec | — | screenshot gallery |
@@ -42,12 +42,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `115537d` | `3265fbb` | S25/S35 reviews; docs only |
+| spec | `d2a8534` | `d2a8534` | — |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `55ebe39` | `55ebe39` | — |
+| shell | `391d73c` | `391d73c` | — |
 | samples | `e709f74` | `e709f74` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
