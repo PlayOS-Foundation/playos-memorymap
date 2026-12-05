@@ -30,7 +30,7 @@
 | 33 | parked | device screenshots | information surfaces: status modes (1/0 migrated), About, playtime/last-played/size; a real playtime session parked |
 | 34 | parked | device screenshots | robust flows: empty states, network line, live update reason, installer summary, recovery hold/log metadata; no-radio + destructive hold parked |
 | 35 | parked | device screenshots | library groups, favorites, recent, filter/no-match, view tests; OSK typing/Y toggle/touch parked |
-| 36 | spec | — | palettes incl. midnight, per-category accents, sparkles, rail composition |
+| 36 | spec | — | palettes incl. midnight, accents, sparkles, rail composition, crisp typography; ready |
 | 37 | spec | — | versioned settings store with migration |
 | 38 | spec | — | screenshot gallery |
 | 23–27 | spec | — | internet updates, marketplace v1; S25 phases gated on S27/S21/S23; website; identity backbone |
@@ -42,7 +42,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `d2a8534` | `d2a8534` | — |
+| spec | `d2a8534` | `7b7cd2c` | S36 typography; docs only |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
