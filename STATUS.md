@@ -42,12 +42,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `015f411` | `015f411` | — |
+| spec | `015f411` | `8d6a64f` | S33/S36 reference folds; docs only |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `07dcdfc` | `07dcdfc` | — |
+| shell | `07dcdfc` | `47cb54d` | AGENTS note only; binary matches the image |
 | samples | `e709f74` | `e709f74` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
