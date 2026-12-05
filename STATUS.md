@@ -35,6 +35,7 @@
 | 38 | parked | host tests | screenshot gallery: scan tests pass; device grid/viewer/delete/memory parked |
 | 23–27 | spec | — | internet updates, marketplace v1; S25 gated; website; S27 identity backbone reviewed ready |
 | 39 | parked | device | local-only Galaga PSP port: musl+glibc builds, install, launch, 4× fill with a widened 480 px field and 20-column/80-enemy formation, uncapped per-press fire, smooth ship movement, bullet shimmer + exhaust trails + acceleration, 99 lives + dual start (1920×1088, 8 px overscan), 120 Hz render/60 Hz logic; controller/audio human check parked |
+| 40 | done | device (user) | HDMI hotplug fix (per-output listeners/addons) + Mirror / Only External policy + Display row; runtime bind-mount/devd deploy, user-confirmed with 4K monitor |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S29; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -43,12 +44,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `89ebbb1` | `a5b34f9` | S36/S39 docs |
+| spec | `89ebbb1` | `7b74623` | S36/S39/S40 docs |
 | init | `82feaeb` | `82feaeb` | — |
-| compositor | `ac09ca2` | `ac09ca2` | — |
+| compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
 | runtime | `0325763` | `0325763` | — |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `c3e87c5` | `13393d9` | clean gradient background (dev hot-swap) |
+| shell | `c3e87c5` | `d8fc0b5` | clean gradient + HDMI output row (dev hot-swap) |
 | samples | `e709f74` | `a9cbd87` | ignore-only (`galaga-psp/`) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
