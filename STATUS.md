@@ -27,7 +27,7 @@
 | 30 | done | device + qemu | Dev companion — protocol, CLI/MCP, init auto-spawn and production exclusion verified; Ally auto-spawn path parked |
 | 31 | spec | — | network A/B update via dev companion (dev-only); rootfs-only, kernel/EFI stay on USB |
 | 32 | parked | device screenshots | interaction & feedback: toast/thumbnail, focus helpers, reduce motion, UI sounds; tone feel/smoothness pending a human check |
-| 33 | spec | — | information surfaces: status bar modes, About, playtime/last-played/size |
+| 33 | spec | — | information surfaces: status bar modes (+S32 migration), About, playtime/last-played/size; reviewed ready |
 | 34 | spec | — | robust flows: empty/error states, installer and recovery polish |
 | 35 | spec | — | library groups (favorites/recent) and OSK search |
 | 36 | spec | — | theme palettes and per-category accents |
@@ -42,7 +42,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `342efda` | `342efda` | — |
+| spec | `5ec0d2a` | `5ec0d2a` | — |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
