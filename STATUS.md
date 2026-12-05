@@ -31,7 +31,7 @@
 | 34 | parked | device screenshots | robust flows: empty states, network line, live update reason, installer summary, recovery hold/log metadata; no-radio + destructive hold parked |
 | 35 | parked | device screenshots | library groups, favorites, recent, filter/no-match, view tests; OSK typing/Y toggle/touch parked |
 | 36 | parked | device screenshots | five palettes, accents, sparkles, rail 0.34, crisp typography, license, tests; perceptual checks parked |
-| 37 | spec | — | versioned settings store with migration |
+| 37 | spec | — | versioned settings store with migration; reviewed ready |
 | 38 | spec | — | screenshot gallery |
 | 23–27 | spec | — | internet updates, marketplace v1; S25 gated; website; S27 identity backbone reviewed ready |
 
@@ -42,7 +42,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `fe2149a` | `2bd634f` | S27 readiness; docs only |
+| spec | `fe2149a` | `bb73163` | S27/S37 reviews; docs only |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
