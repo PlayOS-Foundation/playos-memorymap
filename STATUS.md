@@ -27,7 +27,7 @@
 | 30 | done | device + qemu | Dev companion — protocol, CLI/MCP, init auto-spawn and production exclusion verified; Ally auto-spawn path parked |
 | 31 | spec | — | network A/B update via dev companion (dev-only); rootfs-only, kernel/EFI stay on USB |
 | 32 | parked | device screenshots | interaction & feedback: toast/thumbnail, focus helpers, reduce motion, UI sounds; tone feel/smoothness pending a human check |
-| 33 | spec | — | information surfaces: status bar modes (+S32 migration), About, playtime/last-played/size; reviewed ready |
+| 33 | parked | device screenshots | information surfaces: status modes (1/0 migrated), About, playtime/last-played/size; a real playtime session parked |
 | 34 | spec | — | robust flows: empty/error states, installer and recovery polish; Wi-Fi connect-failure hotfix already landed |
 | 35 | spec | — | library groups (favorites/recent) and OSK search |
 | 36 | spec | — | palettes incl. midnight, per-category accents, sparkles, rail composition |
@@ -42,12 +42,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `81fb425` | `bb2e1dd` | S33 final review; docs only, not in the installed image |
+| spec | `ddeb2a7` | `ddeb2a7` | — |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `87331ed` | `87331ed` | — |
+| shell | `eda9923` | `eda9923` | — |
 | samples | `e709f74` | `e709f74` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
