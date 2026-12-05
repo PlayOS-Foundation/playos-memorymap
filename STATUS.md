@@ -33,7 +33,7 @@
 | 36 | spec | — | palettes incl. midnight, per-category accents, sparkles, rail composition |
 | 37 | spec | — | versioned settings store with migration |
 | 38 | spec | — | screenshot gallery |
-| 23–27 | spec | — | internet updates, marketplace v1, accounts, website, identity backbone |
+| 23–27 | spec | — | internet updates, marketplace v1; S25 phases gated on S27/S21/S23; website; identity backbone |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S29; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -42,7 +42,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `115537d` | `115537d` | — |
+| spec | `115537d` | `6be6b62` | S25 readiness; docs only |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
