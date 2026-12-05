@@ -28,7 +28,7 @@
 | 31 | spec | — | network A/B update via dev companion (dev-only); rootfs-only, kernel/EFI stay on USB |
 | 32 | parked | device screenshots | interaction & feedback: toast/thumbnail, focus helpers, reduce motion, UI sounds; tone feel/smoothness pending a human check |
 | 33 | parked | device screenshots | information surfaces: status modes (1/0 migrated), About, playtime/last-played/size; a real playtime session parked |
-| 34 | spec | — | robust flows: empty/error states, installer and recovery polish; Wi-Fi hotfix landed; reviewed ready |
+| 34 | parked | device screenshots | robust flows: empty states, network status line, update reasons, installer summary, recovery hold/log metadata |
 | 35 | spec | — | library groups (favorites/recent) and OSK search |
 | 36 | spec | — | palettes incl. midnight, per-category accents, sparkles, rail composition |
 | 37 | spec | — | versioned settings store with migration |
@@ -42,12 +42,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `ddeb2a7` | `27a7085` | S34 readiness review; docs only |
+| spec | `115537d` | `115537d` | — |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `eda9923` | `eda9923` | — |
+| shell | `54541b7` | `54541b7` | — |
 | samples | `e709f74` | `e709f74` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
