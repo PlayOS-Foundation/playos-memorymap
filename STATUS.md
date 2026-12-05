@@ -30,7 +30,7 @@
 | 33 | parked | device screenshots | information surfaces: status modes (1/0 migrated), About, playtime/last-played/size; a real playtime session parked |
 | 34 | parked | device screenshots | robust flows: empty states, network line, live update reason, installer summary, recovery hold/log metadata; no-radio + destructive hold parked |
 | 35 | parked | device screenshots | library groups, favorites, recent, filter/no-match, view tests; OSK typing/Y toggle/touch parked |
-| 36 | parked | device screenshots | five palettes, accents, sparkles, rail 0.34, crisp typography, license, tests; perceptual checks parked |
+| 36 | parked | device screenshots | five palettes, accents, clean gradient background (waves/sparkles removed), rail 0.34, crisp typography, license, tests; perceptual checks parked |
 | 37 | parked | host tests | versioned settings store, migration, backup; on-device migration parked (Ally offline) |
 | 38 | parked | host tests | screenshot gallery: scan tests pass; device grid/viewer/delete/memory parked |
 | 23–27 | spec | — | internet updates, marketplace v1; S25 gated; website; S27 identity backbone reviewed ready |
@@ -43,12 +43,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `89ebbb1` | `633f3a8` | S39 docs only |
+| spec | `89ebbb1` | `a5b34f9` | S36/S39 docs |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `ac09ca2` | — |
 | runtime | `0325763` | `0325763` | — |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `c3e87c5` | `c3e87c5` | — |
+| shell | `c3e87c5` | `13393d9` | clean gradient background (dev hot-swap) |
 | samples | `e709f74` | `a9cbd87` | ignore-only (`galaga-psp/`) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
