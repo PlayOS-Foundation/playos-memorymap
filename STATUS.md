@@ -53,12 +53,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `953afbe` | `953afbe` | — (S47 pinned) |
-| init | `629492e` | `629492e` | — (S47 pinned) |
+| spec | see HEAD | `HEAD` | docs only — S48 sprint + review |
+| init | `81f48fd` | `81f48fd` | — (S48 pinned) |
 | compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
-| runtime | `a633a82` | `a633a82` | — (S47 pinned) |
+| runtime | `2e2c8b5` | `2e2c8b5` | — (S48 pinned) |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `8976842` | `8976842` | — (S47 pinned) |
+| shell | `787c64f` | `787c64f` | — (S48 pinned) |
 | samples | `a9cbd87` | `a9cbd87` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
