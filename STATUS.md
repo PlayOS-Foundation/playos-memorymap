@@ -43,7 +43,7 @@
 | 44 | done | device | observability/transport: crash triage, perf percentiles, raw/resumable push, screen stream; shell+devd hot-swapped, image rebuild for persistence |
 | 45 | done | device + CI | device farm: stable ids/caps, registry, flock (`device_busy`), `test --all`, aggregate report, scanner + self-hosted workflow; runner green, image rebuilt |
 | 46 | done | device + qemu | boot-chain A/B: manager, installer layout, bundle v2, init selector/attempts, CLI `update --boot`; Ally verified update, tamper rejection, rollback and v1 rejection |
-| 47 | implemented | image + host + device | system time: SNTP in init, floor preference over a wrong firmware clock, status contract; first install proved sync + manual set, second image carries the three device fixes — status file/reboot/suspend/UI verification parked |
+| 47 | done | host + live NTP + device | system time: SNTP in init, floor beats a wrong firmware clock, `/run/playos/time/status`; clean reboot proved `using floor … over firmware …` at 2.9 s; System/Power split verified. Parked: suspend wake test, Wi-Fi profile persistence (S16 defect) |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S29; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -85,6 +85,8 @@ shell and devd bind-mounted at runtime — an image rebuild is needed for persis
 ## Next up
 
 1. **S46 is done**; the Ally now boots through the PlayOS manager and accepts v2 updates.
+2. **S47 is done.** Next in the content lane: S21 profiles → S23 internet updates (its clock
+   precondition is now real).
 2. **S45 close-out** — install the rebuilt dev image so the farm tooling persists without
    runtime bind-mounts (parked check 9).
 3. **S47 (system time) gates the content lane** — S23/S24/S25 all need a plausible clock for
