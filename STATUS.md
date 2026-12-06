@@ -50,7 +50,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `89ebbb1` | `5910c26` | S31/S36/S39/S40 + S41–S46 specs; S41–S45 done; ADR-0016 proposed |
+| spec | `89ebbb1` | `03b7048` | S31/S36/S39/S40 + S41–S46 specs; S41–S45 done; ADR-0016 proposed (reviewed) |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
 | runtime | `0325763` | `0325763` | — |
