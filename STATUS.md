@@ -43,7 +43,7 @@
 | 44 | done | device | observability/transport: crash triage, perf percentiles, raw/resumable push, screen stream; shell+devd hot-swapped, image rebuild for persistence |
 | 45 | done | device + CI | device farm: stable ids/caps, registry, flock (`device_busy`), `test --all`, aggregate report, scanner + self-hosted workflow; runner green, image rebuilt |
 | 46 | done | device + qemu | boot-chain A/B: manager, installer layout, bundle v2, init selector/attempts, CLI `update --boot`; Ally verified update, tamper rejection, rollback and v1 rejection |
-| 47 | implemented | image + host + live NTP | system time: non-blocking SNTP in init, `/data/system/clock` floor, `/run/playos/time/status` contract; host tests + live-server sync + image contents verified, device boot/suspend/UI parked |
+| 47 | implemented | image + host + device | system time: SNTP in init, floor preference over a wrong firmware clock, status contract; first install proved sync + manual set, second image carries the three device fixes — status file/reboot/suspend/UI verification parked |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S29; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -52,12 +52,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `f647db8` | `f647db8` | — (S47 pinned) |
-| init | `da61a62` | `da61a62` | — (S47 pinned) |
+| spec | `f647db8` | `1fbed21` | docs only — S47 result/evidence |
+| init | `788d2bf` | `788d2bf` | — (S47 pinned) |
 | compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
 | runtime | `a633a82` | `a633a82` | — (S47 pinned) |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `ca632fc` | `ca632fc` | — (S47 pinned) |
+| shell | `b2ddd58` | `b2ddd58` | — (S47 pinned) |
 | samples | `a9cbd87` | `a9cbd87` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
