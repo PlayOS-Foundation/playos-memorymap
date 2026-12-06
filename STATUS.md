@@ -44,7 +44,7 @@
 | 45 | done | device + CI | device farm: stable ids/caps, registry, flock (`device_busy`), `test --all`, aggregate report, scanner + self-hosted workflow; runner green, image rebuilt |
 | 46 | done | device + qemu | boot-chain A/B: manager, installer layout, bundle v2, init selector/attempts, CLI `update --boot`; Ally verified update, tamper rejection, rollback and v1 rejection |
 | 47 | done | host + live NTP + device | system time: SNTP in init, floor beats a wrong firmware clock, `/run/playos/time/status`; clean reboot proved `using floor … over firmware …` at 2.9 s; System/Power split verified. Parked: suspend wake test, Wi-Fi profile persistence (S16 defect) |
-| 48 | spec | — | Wi-Fi profiles: stored key reused on reconnect and boot, auto-connect retries instead of one-shot, scan `saved` flag, `ForgetNetwork`; removes the passphrase prompt from the dev loop |
+| 48 | implemented | host tests | Wi-Fi profiles: stored key reused on reconnect and boot, auto-connect retries, `saved` flag, two-press Forget, devd `wifi`; device checks + the T1 log read parked on LAN access |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S29; B = identity S27→S25/S26; C = profiles/updates/store).
