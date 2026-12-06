@@ -41,7 +41,7 @@
 | 43 | done | device | virtual gamepad/keyboard + suite runner; display/game suites pass; one-time USB image for UINPUT |
 | 44 | done | device | observability/transport: crash triage, perf percentiles, raw/resumable push, screen stream; shell+devd hot-swapped, image rebuild for persistence |
 | 45 | done | device + CI | device farm: stable ids/caps, registry, flock (`device_busy`), `test --all`, aggregate report, scanner + self-hosted workflow; runner green, image rebuilt |
-| 46 | progress | — | boot-chain A/B: manager + bundle v2 + selector/attempts; ADR-0016 accepted, T2 onward |
+| 46 | progress | host | boot-chain A/B: manager, installer layout, bundle v2, init selector/attempts/v2 apply, CLI `update --boot`; QEMU proof + Ally rollout open |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S29; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -50,7 +50,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `89ebbb1` | `03b7048` | S31/S36/S39/S40 + S41–S46 specs; S41–S45 done; ADR-0016 proposed (reviewed) |
+| spec | `89ebbb1` | `307269a` | S31/S36/S39/S40 + S41–S46 specs; S41–S45 done; ADR-0016 accepted, S46 T2–T6 landed |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
 | runtime | `0325763` | `0325763` | — |
@@ -87,8 +87,9 @@ shell and devd bind-mounted at runtime — an image rebuild is needed for persis
 3. **S21 local profiles** — unblocks S25's `linked_account_id`.
 4. **S23 internet updates**, then **S24 marketplace v1**.
 5. **Sprint 30 dev companion** — done; recipe 13 documents the SSH hot-swap loop.
-6. **S46 in progress** — ADR-0016 accepted. Next: boot manager + ESP layout (T2/T3), bundle
-   v2 + init writer (T4/T5), then QEMU proof before the Ally.
+6. **S46 in progress** — ADR-0016 accepted; T2–T6 landed and host-tested. Next: make the
+   QEMU manager harness drive OVMF reliably, then the full update/tamper/rollback proof;
+   the Ally rollout (T8) only after that, with USB recovery ready.
 
 ## Settled — do not re-investigate
 
