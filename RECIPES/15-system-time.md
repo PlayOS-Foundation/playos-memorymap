@@ -46,11 +46,10 @@ plausible year and a truthful `synced` value. Reboot and expect the value to per
 - The clock is right at boot but hours behind after a suspend → that is *not* expected; the
   kernel steps the clock from the persistent clock on resume. If you see it, capture `dmesg | grep
   -i time` and treat it as a regression, not as G-039.
-- `date` or `hwclock` behaving inconsistently between images → the rootfs busybox applet set is
-  not reproducible: `playos_ally_defconfig` names the 24-line initramfs config, but a stale
-  `output/<target>/build/busybox-*/.config` survives `make oldconfig`, and the built image ends
-  up with 891 `=y` symbols (including `ntpd`) that a clean build would not have. Compare
-  `busybox --list` inside the squashfs before trusting either.
+- `date` missing, or `hwclock`/`ntpd` present → the rootfs busybox config names only a few
+  options; everything else takes busybox's `default y` (`coreutils/Config.in`, `networking/`,
+  `util-linux/`). Sprint 47 pins `date=y`, `NTPD=n`, `HWCLOCK=n`; if you see otherwise, the
+  package was not rebuilt — run `busybox-rebuild` and check `busybox --list` inside the squashfs.
 - `date` plausible but `"synced":false` → you are reading the floor file, not a verified time.
   Do not treat it as authoritative in a test result.
 - `date` correct but HTTPS still fails → check `ca-certificates` and the URL, not the clock.
