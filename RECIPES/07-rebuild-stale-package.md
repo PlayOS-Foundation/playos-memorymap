@@ -38,6 +38,14 @@ nothing about content.)
 
 **Known failures**
 
+- The package is not in `PLAYOS_LOCAL_PACKAGES` (refdistro `Makefile`), so no target ever
+  dircleans it and Buildroot keeps re-installing the old artifact. Symptom: `-rebuild` works but
+  the next `make ally-dev-usb-image` silently restores the stale binary. Every package with
+  `SITE_METHOD = local` must be listed — `playos-net` was missing and shipped a morning-old build
+  through three image builds (S48). Check with
+  `grep -h SITE_METHOD br2-external/package/*/*.mk`.
+
+
 - Rebuilt the wrong output: `output/ally` vs `output/ally-production` vs `output/qemu`. The
   device runs one of them; check which image you actually flashed.
 - Kernel-level firmware selections need `linux-firmware-rebuild`, not `-reinstall`.
