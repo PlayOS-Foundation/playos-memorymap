@@ -20,6 +20,9 @@ ssh root@<ally> 'dmesg | grep -i rtc; hwclock -r 2>&1'
 # 3. is the floor file present and sane? (Sprint 47+)
 ssh root@<ally> 'cat /data/system/clock 2>&1; stat -c %y /data/system/clock 2>&1'
 
+# 3b. the display zone (Sprint 49): stored in the settings file, not in init
+ssh root@<ally> 'grep -o "\"time_zone\":\"[^\"]*\"" /data/config/settings.json'
+
 # 4. force a sync (Sprint 47+); playos-dev is the CLI, playos-devd the daemon
 ssh root@<ally> 'playos-dev time sync && playos-dev time status'
 
@@ -37,6 +40,10 @@ plausible year and a truthful `synced` value. Reboot and expect the value to per
 60 s (RTC or floor).
 
 **Known failures**
+
+- The clock is right but the displayed time is an hour off → the **zone**, not the clock. Check
+  `time_zone` in `/data/config/settings.json`; `date -u` on the device is the source of truth and
+  is always UTC (ADR-0019).
 
 - `/dev/rtc0` missing and `dmesg` has no RTC line → `CONFIG_RTC_CLASS` is off. That is
   deliberate and harmless: the x86 platform clock still seeds time at boot and corrects it on
