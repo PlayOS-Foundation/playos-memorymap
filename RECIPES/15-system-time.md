@@ -20,11 +20,11 @@ ssh root@<ally> 'dmesg | grep -i rtc; hwclock -r 2>&1'
 # 3. is the floor file present and sane? (Sprint 47+)
 ssh root@<ally> 'cat /data/system/clock 2>&1; stat -c %y /data/system/clock 2>&1'
 
-# 4. force a sync (Sprint 47+)
-ssh root@<ally> 'playos-devd time sync && playos-devd time status'
+# 4. force a sync (Sprint 47+); playos-dev is the CLI, playos-devd the daemon
+ssh root@<ally> 'playos-dev time sync && playos-dev time status'
 
 # 5. set it by hand when NTP is unreachable (Sprint 47+)
-ssh root@<ally> "playos-devd time set $(date -u +%s)"
+ssh root@<ally> "playos-dev time set $(date -u +%s)"
 ```
 
 Before Sprint 47 lands, the only way to set the clock is `date -u -s @<epoch>` over SSH — and it
@@ -55,7 +55,8 @@ plausible year and a truthful `synced` value. Reboot and expect the value to per
 - `date` correct but HTTPS still fails → check `ca-certificates` and the URL, not the clock.
 - A clock that is right at boot and hours behind after a suspend → sleep time was not accounted
   for; that is the missing RTC again, not the network.
-- `playos-devd time` missing → the devd on the device predates Sprint 47; hot-swap it or use
+- `playos-dev time` missing → the devd or CLI on the device predates Sprint 47; deploy both
+  (`playos-dev deploy --all`) or use
   the manual `date` set above.
 
 **Evidence** — record `date -u` output, the status JSON, `ls -l /dev/rtc0`, and the value
