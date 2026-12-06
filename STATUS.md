@@ -33,7 +33,7 @@
 | 36 | parked | device screenshots | five palettes, accents, clean gradient background (waves/sparkles removed), rail 0.34, crisp typography, license, tests; perceptual checks parked |
 | 37 | parked | host tests | versioned settings store, migration, backup; on-device migration parked (Ally offline) |
 | 38 | parked | host tests | screenshot gallery: scan tests pass; device grid/viewer/delete/memory parked |
-| 23 | in progress | host tests | internet updates, split: **23.1 done** (playosb-3 + update key + verifier, 8/8 tests, writer↔reader selftest); 23.2 release artifacts, 23.3 fetch/staging, 23.4 shell + E2E pending |
+| 23 | in progress | host + local dry run | internet updates, split: **23.1 done** (playosb-3 + key + verifier), **23.2 done** (manifest + sig + `playos-update-verify`, channel in build-info for every image, dry-run workflow); 23.3 fetch/staging and 23.4 shell/E2E pending |
 | 24–27 | spec | — | marketplace v1; S25 gated; website; S27 identity backbone reviewed ready |
 | 39 | parked | device | local-only Galaga PSP port: musl+glibc builds, install, launch, 4× fill with a widened 480 px field and 20-column/80-enemy formation, uncapped per-press fire, smooth ship movement, bullet shimmer + exhaust trails + acceleration, 99 lives + dual start (1920×1088, 8 px overscan), 120 Hz render/60 Hz logic; controller/audio human check parked |
 | 40 | done | device (user) | HDMI hotplug fix (per-output listeners/addons) + Mirror / Only External policy + Display row; runtime bind-mount/devd deploy, user-confirmed with 4K monitor |
