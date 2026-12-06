@@ -50,13 +50,13 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `89ebbb1` | `28a25ba` | S31/S36/S39/S40 + S41–S46 specs; S41–S46 done; ADR-0016 accepted |
-| init | `82feaeb` | `82feaeb` | — |
+| spec | `27fe21a` | `27fe21a` | — (S46 pinned) |
+| init | `f3ec467` | `f3ec467` | — (S46 pinned) |
 | compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
 | runtime | `0325763` | `0325763` | — |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `c3e87c5` | `958a22e` | gradient + HDMI row + virtual-pad preference (S43) + perf percentiles (S44) |
-| samples | `e709f74` | `a9cbd87` | ignore-only (`galaga-psp/`) |
+| shell | `958a22e` | `958a22e` | — (S44 pinned) |
+| samples | `a9cbd87` | `a9cbd87` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
 Kernel `6.12.103`. `versions.lock` is the contract for fresh clones and CI; the workspace
