@@ -33,7 +33,7 @@
 | 36 | parked | device screenshots | five palettes, accents, clean gradient background (waves/sparkles removed), rail 0.34, crisp typography, license, tests; perceptual checks parked |
 | 37 | parked | host tests | versioned settings store, migration, backup; on-device migration parked (Ally offline) |
 | 38 | parked | host tests | screenshot gallery: scan tests pass; device grid/viewer/delete/memory parked |
-| 23 | spec | — | internet updates — **reviewed ready** (2026-12-06); PBS3 bundle, separate update key, clock/NTP preflight, fetch helper outside PID 1 |
+| 23 | split | — | internet updates split (2026-12-06) into 23.1 bundle v3 + update key → 23.2 release artifacts + signed manifest → 23.3 fetch/preflight/staging → 23.4 shell + E2E; umbrella holds the 12 locked decisions |
 | 24–27 | spec | — | marketplace v1; S25 gated; website; S27 identity backbone reviewed ready |
 | 39 | parked | device | local-only Galaga PSP port: musl+glibc builds, install, launch, 4× fill with a widened 480 px field and 20-column/80-enemy formation, uncapped per-press fire, smooth ship movement, bullet shimmer + exhaust trails + acceleration, 99 lives + dual start (1920×1088, 8 px overscan), 120 Hz render/60 Hz logic; controller/audio human check parked |
 | 40 | done | device (user) | HDMI hotplug fix (per-output listeners/addons) + Mirror / Only External policy + Display row; runtime bind-mount/devd deploy, user-confirmed with 4K monitor |
@@ -86,8 +86,8 @@ shell and devd bind-mounted at runtime — an image rebuild is needed for persis
 
 ## Next up
 
-1. **S23 internet updates** is next and unblocked. Its clock precondition landed with S47, and it
-   is the last thing between the current USB install loop and a device that updates itself.
+1. **S23.1 — bundle v3 and the update key** is next: the only sub-sprint with no network and no
+   device dependency, and everything else in the update lane builds on its format.
 2. **Then the content lane:** S24 marketplace (needs S23 and the Store screen). S21 profiles is
    small but gates S25's linked accounts — do it before S25, not before S23.
 3. **Identity lane:** S27 backbone → S25 linking → S26 website backend.
