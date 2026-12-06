@@ -48,7 +48,7 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-036 | any client can claim the shell/overlay role; only "role already taken" is checked | `playos_manager_v1` bind, `SO_PEERCRED`, socket `0666`, uid 1001 | G-036 |
 | G-037 | QEMU framebuffer is black although the shell booted | default stdvga Virtual-1; `Atomic commit failed: Out of memory`; `present zero-copy=0`; use virtio-gpu | G-037 |
 | G-038 | devd accepts TCP but never answers when init-spawned | empty client slot fd 0 = `/dev/console`; initialize fds to -1; retry TCP after lo | G-038 |
-| G-039 | clock wrong or jumps after suspend | date, RTC, NTP | G-039 |
+| G-039 | clock shows a wrong year | date, RTC, NTP | G-039 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -823,8 +823,8 @@ Belt-and-braces: spawn the service with stdin redirected to `/dev/null`. Also re
 bind after loopback appears; binding 127.0.0.1 while `lo` is down returns `EADDRNOTAVAIL`.
 Seen in Sprint 30 post-close (2026-12-04), fixed in `playos-refdistro` `779c472`.
 
-## G-039 — clock is wrong, or jumps after suspend
+## G-039 — clock shows a wrong year
 
-`date` shows a past year, the status-bar clock is missing, the clock drops behind after a
-suspend, and HTTPS says a certificate is invalid. Cause: no `RTC_CLASS` in the kernel.
-Fix: `Sprint-47`, `ADR-0017`; see [recipe 15](RECIPES/15-system-time.md).
+`date` shows a past year, the status-bar clock is hidden, HTTPS calls a certificate invalid.
+Cause: the firmware clock is wrong and nothing corrects it. The kernel already reads a persistent
+clock, so do not add `RTC_CLASS`. Fix: `Sprint-47`, [recipe 15](RECIPES/15-system-time.md).

@@ -27,8 +27,9 @@ ssh root@<ally> 'playos-devd time sync && playos-devd time status'
 ssh root@<ally> "playos-devd time set $(date -u +%s)"
 ```
 
-Before Sprint 47 lands, the only way to set the clock is `date -u -s @<epoch>` over SSH — and
-it is lost on the next reboot because there is no RTC and nothing persists it.
+Before Sprint 47 lands, the only way to set the clock is `date -u -s @<epoch>` over SSH — and it
+is lost on the next reboot because nothing persists it (no floor file, and the kernel does not
+rewrite the CMOS without NTP discipline).
 
 **Success signal** — `date -u` is within 2 s of the host; `/run/playos/time/status` reports
 `"synced":true,"source":"ntp"` after a network sync, or `source:"floor"`/`"manual"` with a
@@ -37,8 +38,14 @@ plausible year and a truthful `synced` value. Reboot and expect the value to per
 
 **Known failures**
 
-- `/dev/rtc0` missing and `dmesg` has no RTC line → the kernel has no `RTC_CLASS`; the clock
-  will not survive reboot or suspend. This is G-039, fixed by Sprint 47.
+- `/dev/rtc0` missing and `dmesg` has no RTC line → `CONFIG_RTC_CLASS` is off. That is
+  deliberate and harmless: the x86 platform clock still seeds time at boot and corrects it on
+  resume. Do **not** enable the class driver to "fix" a wrong clock — the wrong value comes from
+  the firmware, and fixing it is Sprint 47's job. Before Sprint 47, a corrected clock is lost on
+  reboot because a `settimeofday` step does not rewrite the CMOS.
+- The clock is right at boot but hours behind after a suspend → that is *not* expected; the
+  kernel steps the clock from the persistent clock on resume. If you see it, capture `dmesg | grep
+  -i time` and treat it as a regression, not as G-039.
 - `date` or `hwclock` behaving inconsistently between images → the rootfs busybox applet set is
   not reproducible: `playos_ally_defconfig` names the 24-line initramfs config, but a stale
   `output/<target>/build/busybox-*/.config` survives `make oldconfig`, and the built image ends
