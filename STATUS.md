@@ -88,9 +88,9 @@ shell and devd bind-mounted at runtime — an image rebuild is needed for persis
 
 1. **S23 internet updates** is next and unblocked. Its clock precondition landed with S47, and it
    is the last thing between the current USB install loop and a device that updates itself.
-3. **Then the content lane:** S24 marketplace (needs S23 and the Store screen). S21 profiles is
+2. **Then the content lane:** S24 marketplace (needs S23 and the Store screen). S21 profiles is
    small but gates S25's linked accounts — do it before S25, not before S23.
-4. **Identity lane:** S27 backbone → S25 linking → S26 website backend.
+3. **Identity lane:** S27 backbone → S25 linking → S26 website backend.
 
 ## Settled — do not re-investigate
 
