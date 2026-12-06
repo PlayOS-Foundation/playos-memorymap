@@ -52,7 +52,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `27fe21a` | `402c7ea` | S23 review + S47/ADR-0017 — docs, no image impact |
+| spec | `27fe21a` | `c529c99` | S23 review + S47/ADR-0017 — docs, no image impact |
 | init | `f3ec467` | `f3ec467` | — (S46 pinned) |
 | compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
 | runtime | `0325763` | `0325763` | — |
