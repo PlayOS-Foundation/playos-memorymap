@@ -38,7 +38,7 @@
 | 40 | done | device (user) | HDMI hotplug fix (per-output listeners/addons) + Mirror / Only External policy + Display row; runtime bind-mount/devd deploy, user-confirmed with 4K monitor |
 | 41 | done | device | devd display/config/games/slots/log filters; rollback parked (destructive); devd hot-swapped, image rebuild for persistence |
 | 42 | done | device | service hotswap/deploy --all, UDP discovery + cache, screenshot burst/region/baseline/diff; devd hot-swapped, image rebuild for persistence |
-| 43 | progress | — | input injection + suite runner coded; awaits one USB image install for UINPUT/device tests |
+| 43 | done | device | virtual gamepad/keyboard + suite runner; display/game suites pass; one-time USB image for UINPUT |
 | 44 | spec | — | observability/transport: crash triage, perf, raw/resumable uploads, screen stream |
 | 45 | spec | — | device farm/CI: targets/locks, test --all, self-hosted runner |
 | 46 | spec | — | network kernel/EFI updates (ADR-gated; QEMU first) |
@@ -50,7 +50,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `89ebbb1` | `41a11f3` | S31/S36/S39/S40 + S41–S46 specs; S41/S42 done, S43 in progress |
+| spec | `89ebbb1` | `afacfd8` | S31/S36/S39/S40 + S41–S46 specs; S41–S43 done |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
 | runtime | `0325763` | `0325763` | — |
@@ -83,7 +83,7 @@ builds the working tree because `src/playos-*` are symlinks to the sibling repos
 3. **S21 local profiles** — unblocks S25's `linked_account_id`.
 4. **S23 internet updates**, then **S24 marketplace v1**.
 5. **Sprint 30 dev companion** — done; recipe 13 documents the SSH hot-swap loop.
-6. **Dev companion v2** — S41/S42 done; next S43 (input injection/harness; needs one USB kernel image for UINPUT), then S44, S45; S46 is ADR-gated.
+6. **Dev companion v2** — S41–S43 done; next S44 (observability/transport), then S45; S46 is ADR-gated.
 
 ## Settled — do not re-investigate
 

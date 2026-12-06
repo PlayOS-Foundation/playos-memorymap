@@ -66,6 +66,8 @@ python3 playos_dev.py --host <ally> test --suite suites/display.json
 - `suites/` ships `display`, `game` and `smoke`; reports/artifacts go to
   `output/tests/<timestamp>/<host>/`.
 - The first image with UINPUT needs USB; afterwards rootfs updates cover shell/devd.
+- Media Bar axes: left/right changes the category, up/down moves the item (the display
+  suite navigates Settings with right, then down to the HDMI row).
 
 **Deploy all, discover and visual checks (S42)**
 
