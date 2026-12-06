@@ -41,7 +41,7 @@
 | 43 | done | device | virtual gamepad/keyboard + suite runner; display/game suites pass; one-time USB image for UINPUT |
 | 44 | done | device | observability/transport: crash triage, perf percentiles, raw/resumable push, screen stream; shell+devd hot-swapped, image rebuild for persistence |
 | 45 | done | device + CI | device farm: stable ids/caps, registry, flock (`device_busy`), `test --all`, aggregate report, scanner + self-hosted workflow; runner green, image rebuilt |
-| 46 | spec | — | network kernel/EFI updates; ADR-0016 proposed, acceptance gates code |
+| 46 | progress | — | boot-chain A/B: manager + bundle v2 + selector/attempts; ADR-0016 accepted, T2 onward |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S29; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -87,9 +87,8 @@ shell and devd bind-mounted at runtime — an image rebuild is needed for persis
 3. **S21 local profiles** — unblocks S25's `linked_account_id`.
 4. **S23 internet updates**, then **S24 marketplace v1**.
 5. **Sprint 30 dev companion** — done; recipe 13 documents the SSH hot-swap loop.
-6. **S46 network kernel/EFI updates** — **ADR-0016 is proposed** (2026-12-06); accept it,
-   then implement T2–T7 with QEMU proving update/tamper/rollback before the Ally. No
-   boot-chain code before acceptance.
+6. **S46 in progress** — ADR-0016 accepted. Next: boot manager + ESP layout (T2/T3), bundle
+   v2 + init writer (T4/T5), then QEMU proof before the Ally.
 
 ## Settled — do not re-investigate
 

@@ -24,7 +24,7 @@ superseding ADR, not a commit. The "constrains you" column is the part that save
 | [0013](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0013-input-delivery.md) | Input is evdev/seat-level; overlay surface is a stub | Touch/text does not travel as `wl_touch`/`zwp_text_input_v3` — check this before writing a client |
 | [0014](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0014-shell-ui-media-bar.md) | Raylib cross-media-bar shell; LVGL shell withdrawn | No LVGL in the shell; overlay OSK only. Third-party icons need a permissive licence + notice (Lucide ISC) |
 | [0015](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0015-dev-companion.md) | Dev-only companion channel, typed ops, loopback + token | No dev verbs on `control.sock`; no generic exec; production must not ship the service, marker or CLI |
-| [0016](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0016-boot-chain-ab.md) | **Proposed** — boot-chain A/B via a frozen PlayOS boot manager, selector + attempt counter | No boot-chain code before acceptance; never overwrite an installed manager over the network; QEMU proves rollback first |
+| [0016](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0016-boot-chain-ab.md) | Boot-chain A/B via a frozen PlayOS boot manager, selector + attempt counter | Never overwrite an installed manager over the network; selector and rootfs move together; QEMU proves rollback first |
 
 ## Open questions the ADRs do not settle
 
