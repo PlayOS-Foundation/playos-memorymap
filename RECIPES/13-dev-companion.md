@@ -1,9 +1,10 @@
 # 13 — Use the dev companion (playos-devd)
 
 > **trigger** "hot-swap the shell", "playos-dev", "why is devd not running?", "deploy over SSH",
-> "update the rootfs without USB" ·
-> **last-verified** 2026-12-04 (service + CLI exercised on the Ally and in QEMU) · **danger** none;
-> flashing is a different recipe
+> "update the rootfs without USB", "resume a dropped upload", "crash triage", "frame times",
+> "stream the screen" ·
+> **last-verified** 2026-12-06 (S44 crash/perf/stream/raw-upload exercised on the Ally) ·
+> **danger** none; flashing is a different recipe
 
 **Preconditions** — a **dev** image (production has no `playos-devd`), SSH reachable (USB-C
 Ethernet is the reliable path), and the host has Python 3. `playos-dev` lives in
@@ -49,6 +50,33 @@ python3 playos_dev.py --host <ally> update \
   `ApplyUpdate failed` line in `/data/log/init.log`.
 - devd is single-threaded while init applies; don't run `status`/`doctor` concurrently.
 - `--from-squashfs` uses the **new** version (`--version`), never the device's current build.
+
+**Observability: crashes, perf, stream, resumable push (S44)**
+
+```sh
+python3 playos_dev.py --host <ally> crashes            # dmesg tail + service log context
+python3 playos_dev.py --host <ally> perf               # fps percentiles, CPU/RSS, GPU
+python3 playos_dev.py --host <ally> stream --seconds 10 --fps 1 --out /tmp/frames
+python3 playos_dev.py --host <ally> push FILE --dest /data/x --raw
+python3 playos_dev.py --host <ally> push FILE --dest /data/x --raw --resume-id <id>
+```
+
+- `crashes` reads `/dev/kmsg` and the newest `Assertion`/`segfault`/`signal=` marker, then
+  quotes the surrounding lines from the owning service log. `/data/cores` is reported when
+  present, but **coredumps are not produced** (`core_pattern=core`, no `RLIMIT_CORE`), so
+  treat dmesg + log context as the real evidence.
+- `perf` parses the shell's `fps (… p50=… p95=… max=…)` 5 s line plus 250 ms CPU/RSS per
+  service and GPU sysfs (`gpu_busy_percent`, `pp_dpm_sclk`, `hwmon*/temp1_input`). An empty
+  fps block means the shell is still starting.
+- `stream` is opt-in, 1–2 fps, ≤60 s, base64 PNG events; frames are **dropped, not
+  buffered**, if the link is slow, and `logs_stop` ends it early. It shares the log
+  subscription, so `--seconds` bounds the capture.
+- `push --raw` sends `u32 len | u64 offset | bytes` frames after a raw `push_begin`; a
+  zero-length frame finalises and any error closes the connection.
+- A dropped raw upload **detaches** its staging file. Re-send `--raw --resume-id <id>` (the
+  id comes from the original `push_begin` result) to reopen, rehash the prefix and continue
+  from `received`. Resume only works while the same devd process lives; a new upload
+  without `resume_id` removes the stale partial.
 
 **Input injection and suites (S43, dev images with UINPUT)**
 
@@ -128,6 +156,11 @@ dimensions are 1920×1080; `bench` returns a non-zero FPS.
   `/data/devd/`.
 - `denied` on assets — the tar is not strict ustar, or contains a symlink/hardlink/device/`..`.
 - `bench: no FPS line` — the shell is still starting; retry after a 5 s log line.
+- `perf` shows an empty fps block for the same reason; CPU/RSS/GPU still populate.
+- `stream` returns no frames — it is opt-in per call and shares the log subscription;
+  check `logs shell` first and keep `--seconds` short on slow links.
+- `push --raw` fails `resume` — the devd process changed, or the id is from another upload;
+  start a fresh push (the stale partial is removed).
 - **TCP accepts but no hello response** — devd is blocked on fd 0 (`/dev/console`) from a
   zero-initialized client slot; see G-038. The fixed binary initializes slots to -1.
 - Production image — devd is intentionally absent; use a dev image.

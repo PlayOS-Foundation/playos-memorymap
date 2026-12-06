@@ -39,7 +39,7 @@
 | 41 | done | device | devd display/config/games/slots/log filters; rollback parked (destructive); devd hot-swapped, image rebuild for persistence |
 | 42 | done | device | service hotswap/deploy --all, UDP discovery + cache, screenshot burst/region/baseline/diff; devd hot-swapped, image rebuild for persistence |
 | 43 | done | device | virtual gamepad/keyboard + suite runner; display/game suites pass; one-time USB image for UINPUT |
-| 44 | spec | — | observability/transport: crash triage, perf, raw/resumable uploads, screen stream |
+| 44 | done | device | observability/transport: crash triage, perf percentiles, raw/resumable push, screen stream; shell+devd hot-swapped, image rebuild for persistence |
 | 45 | spec | — | device farm/CI: targets/locks, test --all, self-hosted runner |
 | 46 | spec | — | network kernel/EFI updates (ADR-gated; QEMU first) |
 
@@ -50,17 +50,19 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `89ebbb1` | `afacfd8` | S31/S36/S39/S40 + S41–S46 specs; S41–S43 done |
+| spec | `89ebbb1` | `8cb4737` | S31/S36/S39/S40 + S41–S46 specs; S41–S44 done |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
 | runtime | `0325763` | `0325763` | — |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `c3e87c5` | `6a3b3ea` | gradient + HDMI row + virtual-pad preference (S43) |
+| shell | `c3e87c5` | `958a22e` | gradient + HDMI row + virtual-pad preference (S43) + perf percentiles (S44) |
 | samples | `e709f74` | `a9cbd87` | ignore-only (`galaga-psp/`) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
 Kernel `6.12.103`. `versions.lock` is the contract for fresh clones and CI; the workspace
 builds the working tree because `src/playos-*` are symlinks to the sibling repos.
+`playos-devd` (in refdistro) has no pin row: the Ally still runs the S43 image with the S44
+shell and devd bind-mounted at runtime — an image rebuild is needed for persistence.
 
 ## Parked checks (code done, proof missing)
 
@@ -83,7 +85,8 @@ builds the working tree because `src/playos-*` are symlinks to the sibling repos
 3. **S21 local profiles** — unblocks S25's `linked_account_id`.
 4. **S23 internet updates**, then **S24 marketplace v1**.
 5. **Sprint 30 dev companion** — done; recipe 13 documents the SSH hot-swap loop.
-6. **Dev companion v2** — S41–S43 done; next S44 (observability/transport), then S45; S46 is ADR-gated.
+6. **Dev companion v2** — S41–S44 done; next **S45** (device farm/CI: targets, locks,
+   `test --all`, self-hosted runner); S46 (network kernel/EFI updates) is ADR-gated.
 
 ## Settled — do not re-investigate
 
