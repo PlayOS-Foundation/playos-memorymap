@@ -33,7 +33,8 @@
 | 36 | parked | device screenshots | five palettes, accents, clean gradient background (waves/sparkles removed), rail 0.34, crisp typography, license, tests; perceptual checks parked |
 | 37 | parked | host tests | versioned settings store, migration, backup; on-device migration parked (Ally offline) |
 | 38 | parked | host tests | screenshot gallery: scan tests pass; device grid/viewer/delete/memory parked |
-| 23–27 | spec | — | internet updates, marketplace v1; S25 gated; website; S27 identity backbone reviewed ready |
+| 23 | spec | — | internet updates — **reviewed ready** (2026-12-06); PBS3 bundle, separate update key, clock/NTP preflight, fetch helper outside PID 1 |
+| 24–27 | spec | — | marketplace v1; S25 gated; website; S27 identity backbone reviewed ready |
 | 39 | parked | device | local-only Galaga PSP port: musl+glibc builds, install, launch, 4× fill with a widened 480 px field and 20-column/80-enemy formation, uncapped per-press fire, smooth ship movement, bullet shimmer + exhaust trails + acceleration, 99 lives + dual start (1920×1088, 8 px overscan), 120 Hz render/60 Hz logic; controller/audio human check parked |
 | 40 | done | device (user) | HDMI hotplug fix (per-output listeners/addons) + Mirror / Only External policy + Display row; runtime bind-mount/devd deploy, user-confirmed with 4K monitor |
 | 41 | done | device | devd display/config/games/slots/log filters; rollback parked (destructive); devd hot-swapped, image rebuild for persistence |
@@ -50,7 +51,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `27fe21a` | `27fe21a` | — (S46 pinned) |
+| spec | `27fe21a` | `1fc3b1c` | S23 spec review only — docs, no image impact |
 | init | `f3ec467` | `f3ec467` | — (S46 pinned) |
 | compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
 | runtime | `0325763` | `0325763` | — |
