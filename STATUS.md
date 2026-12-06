@@ -86,16 +86,14 @@ shell and devd bind-mounted at runtime — an image rebuild is needed for persis
 
 ## Next up
 
-1. **S46 is done**; the Ally now boots through the PlayOS manager and accepts v2 updates.
-2. **S47 is done.** Next in the content lane: S21 profiles → S23 internet updates (its clock
-   precondition is now real).
-2. **S45 close-out** — install the rebuilt dev image so the farm tooling persists without
-   runtime bind-mounts (parked check 9).
-3. **S47 (system time) gates the content lane** — S23/S24/S25 all need a plausible clock for
-   TLS; it is the next implementable sprint and the only one with no predecessor.
-4. **Content lane:** S21 local profiles → S23 internet updates → S24 marketplace v1.
-4. **Identity lane:** S27 identity backbone → S25 device linking → S26 website backend.
-5. Device-verification closes from earlier sprints remain in §Parked.
+1. **Close two device checks.** S49: the status bar and the Date & Time row must show Athens time
+   (UTC+02:00 in December), survive a reboot, and a manual set must be interpreted as local time.
+   S48: after `Forget`, the next connect must prompt once — one tap pending.
+2. **S23 internet updates** is next and unblocked. Its clock precondition landed with S47, and it
+   is the last thing between the current USB install loop and a device that updates itself.
+3. **Then the content lane:** S24 marketplace (needs S23 and the Store screen). S21 profiles is
+   small but gates S25's linked accounts — do it before S25, not before S23.
+4. **Identity lane:** S27 backbone → S25 linking → S26 website backend.
 
 ## Settled — do not re-investigate
 
