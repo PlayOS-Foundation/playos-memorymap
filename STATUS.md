@@ -58,7 +58,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 | compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
 | runtime | `2e2c8b5` | `2e2c8b5` | — (S48 pinned) |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `787c64f` | `787c64f` | — (S48 pinned) |
+| shell | `8f7bb20` | `8f7bb20` | — (S48 pinned) |
 | samples | `a9cbd87` | `a9cbd87` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
