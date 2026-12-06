@@ -2,7 +2,7 @@
 
 > **trigger** "run the suite on all devices", "which devices are registered", "device is
 > busy", "test --all", "nightly device test" ·
-> **last-verified** 2026-12-06 (Ally + host tests; CI runner not yet registered) ·
+> **last-verified** 2026-12-06 (Ally + host tests + a green self-hosted CI run) ·
 > **danger** low; suites can launch games and take screenshots
 
 **Preconditions** — a **dev** image (devd present), SSH reachable, host Python 3, and the

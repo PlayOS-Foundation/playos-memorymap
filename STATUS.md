@@ -40,7 +40,7 @@
 | 42 | done | device | service hotswap/deploy --all, UDP discovery + cache, screenshot burst/region/baseline/diff; devd hot-swapped, image rebuild for persistence |
 | 43 | done | device | virtual gamepad/keyboard + suite runner; display/game suites pass; one-time USB image for UINPUT |
 | 44 | done | device | observability/transport: crash triage, perf percentiles, raw/resumable push, screen stream; shell+devd hot-swapped, image rebuild for persistence |
-| 45 | parked | device + host | device farm: stable ids/caps, registry, flock (`device_busy`), `test --all`, aggregate report, scanner + self-hosted workflow; CI runner run open |
+| 45 | done | device + CI | device farm: stable ids/caps, registry, flock (`device_busy`), `test --all`, aggregate report, scanner + self-hosted workflow; runner green, image rebuilt |
 | 46 | spec | — | network kernel/EFI updates (ADR-gated; QEMU first) |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
@@ -50,7 +50,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `89ebbb1` | `5498a31` | S31/S36/S39/S40 + S41–S46 specs; S41–S45 done |
+| spec | `89ebbb1` | `f6b9a77` | S31/S36/S39/S40 + S41–S46 specs; S41–S45 done; S46 reviewed, ADR-gated |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
 | runtime | `0325763` | `0325763` | — |
@@ -75,9 +75,10 @@ shell and devd bind-mounted at runtime — an image rebuild is needed for persis
 6. **Live-path boot 5.63 s** vs the <5 s target — device-bound (dock USB hub); installed path is 3.28 s and meets it.
 7. **T9 CI release run** — `release.yml` signing verified by hand; one green CI run remains.
 8. **F3 no-DRM case** — recovery needs no GL, but a machine with no DRM device still needs a console text UI.
-9. **Flash the new image** — `make ally-dev-usb-image` output now carries S29 + the devd fd fix; the wired-DHCP init change stays out by user decision. A fresh install still needs Wi-Fi-first for LAN.
+9. **Flash the S45 dev image** — `output/ally/images/playos-ally-dev-usb.img` carries S45
+   (device id/caps, farm tooling, S44 shell/devd); the Ally still runs the pre-S45 image with
+   a runtime bind-mount. A fresh install still needs Wi-Fi-first for LAN.
 10. **S39 controller/audio/suspend** — the local Galaga port renders at 4× fill, runs ≥60 fps and exits cleanly under scripted play; physical D-pad/stick/A/B feel, audio output and the real overlay suspend/resume path need a human. Input cannot be injected (no `/dev/uinput`).
-11. **S45 CI runner run** — the device-test workflow and scanner are validated locally (YAML, synthetic token); no self-hosted `playos-ally` runner is registered yet, so a green run is unproven. The Ally also needs an image rebuild to persist the S45 devd; it currently runs it via a manual bind-mount.
 
 ## Next up
 
@@ -86,8 +87,9 @@ shell and devd bind-mounted at runtime — an image rebuild is needed for persis
 3. **S21 local profiles** — unblocks S25's `linked_account_id`.
 4. **S23 internet updates**, then **S24 marketplace v1**.
 5. **Sprint 30 dev companion** — done; recipe 13 documents the SSH hot-swap loop.
-6. **Dev companion v2** — S41–S45 done (S45 device farm parked only on the CI runner run);
-   next **S46** (network kernel/EFI updates), which is ADR-gated.
+6. **S46 network kernel/EFI updates** — S41–S45 are done. Start with **ADR-0016** (the
+   Sprint 46 decision brief); QEMU proves update/tamper/rollback before the Ally, with USB
+   recovery ready. No implementation before the ADR is accepted.
 
 ## Settled — do not re-investigate
 
