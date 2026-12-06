@@ -1,6 +1,6 @@
 # Recipes
 
-> **scope** runnable procedures for PlayOS · **last-verified** 2026-12-04 ·
+> **scope** runnable procedures for PlayOS · **last-verified** 2026-12-06 ·
 > **source of truth** the scripts and Makefile they call · **cost** ~0.5k per recipe
 
 A recipe is a procedure an agent can execute without thinking, not an explanation. Every
@@ -33,6 +33,7 @@ explicitly. Never leave a step that silently needs `sudo` or a ROG Ally.
 | 11 | [Write a sprint](11-write-a-sprint.md) | "spec a new sprint", "what shape is a sprint doc" |
 | 12 | [Run a tag-driven release build](12-tag-driven-release.md) | "release a build", "tag a release", "why didn't CI build?" |
 | 13 | [Use the dev companion](13-dev-companion.md) | "playos-dev", "hot-swap over SSH", "deploy to the Ally" |
+| 14 | [Run the device farm](14-device-farm.md) | "test --all", "which devices are registered", "device is busy" |
 
 Adding a recipe: copy the six-field shape, verify the commands by running them, add the row
 above, and bump this file's `last-verified`.
