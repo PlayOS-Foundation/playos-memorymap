@@ -44,8 +44,8 @@
 | 45 | done | device + CI | device farm: stable ids/caps, registry, flock (`device_busy`), `test --all`, aggregate report, scanner + self-hosted workflow; runner green, image rebuilt |
 | 46 | done | device + qemu | boot-chain A/B: manager, installer layout, bundle v2, init selector/attempts, CLI `update --boot`; Ally verified update, tamper rejection, rollback and v1 rejection |
 | 47 | done | host + live NTP + device | system time: SNTP in init, floor beats a wrong firmware clock, `/run/playos/time/status`; clean reboot proved `using floor … over firmware …` at 2.9 s; System/Power split verified. Parked: suspend wake test, Wi-Fi profile persistence (S16 defect) |
-| 48 | implemented | host tests + device | Wi-Fi profiles: boot auto-connect **and** disconnect→reconnect both verified on the Ally with no prompt (`using saved credential`); retry/re-arm, `saved` flag, two-press Forget, devd `wifi`; Forget and wrong-key checks parked |
-| 49 | implemented | host tests | time zone selection: IANA zones + tzdata (+0.3 MB image), zone list in Date & Time, local-time manual entry; device checks parked |
+| 48 | done | host tests + device | Wi-Fi profiles: boot rejoin, silent reconnect, wrong key leaving the profile intact, and Forget→prompt all verified on the Ally; retry/re-arm, `saved` flag, `wifi` verbs. A network never joined is inherited, not separately tested |
+| 49 | done | host tests + device | time zone selection: IANA zones + tzdata (+295 KB), zone list in Date & Time, local-time manual entry; Athens selected, correct on screen, survives reboot (owner-confirmed) |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S29; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -86,10 +86,7 @@ shell and devd bind-mounted at runtime — an image rebuild is needed for persis
 
 ## Next up
 
-1. **Close two device checks.** S49: the status bar and the Date & Time row must show Athens time
-   (UTC+02:00 in December), survive a reboot, and a manual set must be interpreted as local time.
-   S48: after `Forget`, the next connect must prompt once — one tap pending.
-2. **S23 internet updates** is next and unblocked. Its clock precondition landed with S47, and it
+1. **S23 internet updates** is next and unblocked. Its clock precondition landed with S47, and it
    is the last thing between the current USB install loop and a device that updates itself.
 3. **Then the content lane:** S24 marketplace (needs S23 and the Store screen). S21 profiles is
    small but gates S25's linked accounts — do it before S25, not before S23.
