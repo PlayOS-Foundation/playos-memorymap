@@ -50,6 +50,25 @@ python3 playos_dev.py --host <ally> update \
 - devd is single-threaded while init applies; don't run `status`/`doctor` concurrently.
 - `--from-squashfs` uses the **new** version (`--version`), never the device's current build.
 
+**Deploy all, discover and visual checks (S42)**
+
+```sh
+cd /home/nikmes/playos/playos-tools/tools/playos-dev
+python3 playos_dev.py discover                 # hear the UDP beacon, cache targets
+python3 playos_dev.py --host last deploy --all # compositor -> shell -> overlay
+python3 playos_dev.py --host last shot --burst 3 --interval 300 --out /tmp/run
+python3 playos_dev.py --host last shot --region 100,100,320,180 --out /tmp/crop.png
+python3 playos_dev.py --host last shot --baseline home --tolerance 16 --diff \
+  --out /tmp/home.png
+python3 playos_dev.py --host last rollback --service compositor
+```
+
+- `deploy --all` verifies each ELF's `PT_INTERP` is musl and swaps in the order above;
+  a compositor swap restarts shell and overlay for you.
+- The beacon is UDP 7789 every 2 s and carries no secrets; `--host last` uses the cache.
+- Exact baselines are noisy on animated UI; use `--tolerance`/`--region`. PNG read is
+  pure Python (~4 s for 1920×1080); `--diff` writes `<out>.diff.png`.
+
 **Device control without the UI (S41)**
 
 ```sh
