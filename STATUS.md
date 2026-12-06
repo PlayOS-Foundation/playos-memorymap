@@ -41,7 +41,7 @@
 | 43 | done | device | virtual gamepad/keyboard + suite runner; display/game suites pass; one-time USB image for UINPUT |
 | 44 | done | device | observability/transport: crash triage, perf percentiles, raw/resumable push, screen stream; shell+devd hot-swapped, image rebuild for persistence |
 | 45 | done | device + CI | device farm: stable ids/caps, registry, flock (`device_busy`), `test --all`, aggregate report, scanner + self-hosted workflow; runner green, image rebuilt |
-| 46 | progress | host | boot-chain A/B: manager builds but its EFI glue crashes under OVMF; installer/bundle/init/CLI landed and host-tested; QEMU proof + Ally rollout open |
+| 46 | progress | host | boot-chain A/B: manager builds (efi_main ABI fixed) but is unverified under OVMF; QEMU harness blocked by firmware boot/menu timing; installer/bundle/init/CLI host-tested |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S29; B = identity S27→S25/S26; C = profiles/updates/store).
