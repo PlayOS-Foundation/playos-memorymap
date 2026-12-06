@@ -50,6 +50,23 @@ python3 playos_dev.py --host <ally> update \
 - devd is single-threaded while init applies; don't run `status`/`doctor` concurrently.
 - `--from-squashfs` uses the **new** version (`--version`), never the device's current build.
 
+**Input injection and suites (S43, dev images with UINPUT)**
+
+```sh
+python3 playos_dev.py --host <ally> input attach          # create virtual pad/keyboard
+python3 playos_dev.py --host <ally> restart shell         # shell picks it by name
+python3 playos_dev.py --host <ally> input button SOUTH --hold-ms 90
+python3 playos_dev.py --host <ally> input axis LEFT_X -20000
+python3 playos_dev.py --host <ally> input destroy
+python3 playos_dev.py --host <ally> test --suite suites/display.json
+```
+
+- `input attach` must precede `restart shell`; the shell prefers the exact name
+  `PlayOS Virtual Gamepad` over the real pad.
+- `suites/` ships `display`, `game` and `smoke`; reports/artifacts go to
+  `output/tests/<timestamp>/<host>/`.
+- The first image with UINPUT needs USB; afterwards rootfs updates cover shell/devd.
+
 **Deploy all, discover and visual checks (S42)**
 
 ```sh

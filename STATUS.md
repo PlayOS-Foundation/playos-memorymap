@@ -38,7 +38,7 @@
 | 40 | done | device (user) | HDMI hotplug fix (per-output listeners/addons) + Mirror / Only External policy + Display row; runtime bind-mount/devd deploy, user-confirmed with 4K monitor |
 | 41 | done | device | devd display/config/games/slots/log filters; rollback parked (destructive); devd hot-swapped, image rebuild for persistence |
 | 42 | done | device | service hotswap/deploy --all, UDP discovery + cache, screenshot burst/region/baseline/diff; devd hot-swapped, image rebuild for persistence |
-| 43 | spec | — | input injection + automated test harness (needs one USB kernel image for UINPUT) |
+| 43 | progress | — | input injection + suite runner coded; awaits one USB image install for UINPUT/device tests |
 | 44 | spec | — | observability/transport: crash triage, perf, raw/resumable uploads, screen stream |
 | 45 | spec | — | device farm/CI: targets/locks, test --all, self-hosted runner |
 | 46 | spec | — | network kernel/EFI updates (ADR-gated; QEMU first) |
@@ -50,12 +50,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `89ebbb1` | `1dc4bae` | S31/S36/S39/S40 + S41–S46 specs; S41/S42 done |
+| spec | `89ebbb1` | `41a11f3` | S31/S36/S39/S40 + S41–S46 specs; S41/S42 done, S43 in progress |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
 | runtime | `0325763` | `0325763` | — |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `c3e87c5` | `d8fc0b5` | clean gradient + HDMI output row (dev hot-swap) |
+| shell | `c3e87c5` | `6a3b3ea` | gradient + HDMI row + virtual-pad preference (S43) |
 | samples | `e709f74` | `a9cbd87` | ignore-only (`galaga-psp/`) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
