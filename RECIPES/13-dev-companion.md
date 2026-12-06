@@ -78,6 +78,26 @@ python3 playos_dev.py --host <ally> push FILE --dest /data/x --raw --resume-id <
   from `received`. Resume only works while the same devd process lives; a new upload
   without `resume_id` removes the stale partial.
 
+**Boot-chain (v2) updates (S46)**
+
+```sh
+# rootfs + installed kernel; the CLI picks images/bzImage.install automatically
+python3 playos_dev.py --host <ally> update --from-squashfs --version dev-... --reboot
+
+# force a v1 rootfs-only bundle (only valid before the manager is installed)
+python3 playos_dev.py --host <ally> update --from-squashfs --no-boot
+```
+
+- A v2 bundle carries `rootfs` + `boot`; init writes the boot payload to the inactive slot,
+  resets attempts, flips the selector last, and reboots.
+- **Legacy installs migrate in two steps:** apply one final v1 rootfs-only bundle, reboot,
+  then a v2 bundle. The v2 path installs the manager and adopts the running kernel as the
+  fallback slot.
+- Once `playos/manager` exists, v1 is rejected with `boot_ab_requires_v2`; use v2 for every
+  later update. `status` reports `boot_slots:true` / `update_boot:2`.
+- If the new boot payload never starts, the manager falls back to the previous slot and init
+  marks the failed slot `bad`; the device returns online without USB.
+
 **Input injection and suites (S43, dev images with UINPUT)**
 
 ```sh
