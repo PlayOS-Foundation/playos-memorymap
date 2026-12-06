@@ -45,6 +45,7 @@
 | 46 | done | device + qemu | boot-chain A/B: manager, installer layout, bundle v2, init selector/attempts, CLI `update --boot`; Ally verified update, tamper rejection, rollback and v1 rejection |
 | 47 | done | host + live NTP + device | system time: SNTP in init, floor beats a wrong firmware clock, `/run/playos/time/status`; clean reboot proved `using floor … over firmware …` at 2.9 s; System/Power split verified. Parked: suspend wake test, Wi-Fi profile persistence (S16 defect) |
 | 48 | implemented | host tests + device | Wi-Fi profiles: boot auto-connect **and** disconnect→reconnect both verified on the Ally with no prompt (`using saved credential`); retry/re-arm, `saved` flag, two-press Forget, devd `wifi`; Forget and wrong-key checks parked |
+| 49 | implemented | host tests | time zone selection: IANA zones + tzdata (+0.3 MB image), zone list in Date & Time, local-time manual entry; device checks parked |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S29; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -58,7 +59,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 | compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
 | runtime | `2e2c8b5` | `2e2c8b5` | — (S48 pinned) |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `8f7bb20` | `8f7bb20` | — (S48 pinned) |
+| shell | `1c823fc` | `1c823fc` | — (S49 pinned) |
 | samples | `a9cbd87` | `a9cbd87` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
