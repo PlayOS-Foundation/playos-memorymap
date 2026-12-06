@@ -50,6 +50,28 @@ python3 playos_dev.py --host <ally> update \
 - devd is single-threaded while init applies; don't run `status`/`doctor` concurrently.
 - `--from-squashfs` uses the **new** version (`--version`), never the device's current build.
 
+**Device control without the UI (S41)**
+
+```sh
+python3 playos_dev.py --host <ally> display                 # connectors + HDMI policy
+python3 playos_dev.py --host <ally> display external        # write policy live
+python3 playos_dev.py --host <ally> config                  # validated settings
+python3 playos_dev.py --host <ally> config set theme dark   # restart_required
+python3 playos_dev.py --host <ally> config set hdmi_mode mirror  # live
+python3 playos_dev.py --host <ally> games                   # id/name/version/running
+python3 playos_dev.py --host <ally> games launch com.playos.sample-bullet-hell
+python3 playos_dev.py --host <ally> games terminate
+python3 playos_dev.py --host <ally> slots                   # active/version/health
+python3 playos_dev.py --host <ally> logs shell --grep playtime --level info --since-boot
+```
+
+- `config set` writes the shell's store tmp+rename; everything except `hdmi_mode` needs
+  `restart shell` to apply (the shell owns and may flush the store).
+- `display` omits `enabled`/`scale` (not exposed by sysfs); policy + connector status is
+  the truth.
+- `slots rollback` reboots and flips the slot — treat as destructive.
+- `games terminate` with no game returns `not_running`.
+
 If the device was reflashed and its SSH host key changed, pass the known-hosts file you use for
 that device:
 

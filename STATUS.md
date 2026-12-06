@@ -36,7 +36,7 @@
 | 23–27 | spec | — | internet updates, marketplace v1; S25 gated; website; S27 identity backbone reviewed ready |
 | 39 | parked | device | local-only Galaga PSP port: musl+glibc builds, install, launch, 4× fill with a widened 480 px field and 20-column/80-enemy formation, uncapped per-press fire, smooth ship movement, bullet shimmer + exhaust trails + acceleration, 99 lives + dual start (1920×1088, 8 px overscan), 120 Hz render/60 Hz logic; controller/audio human check parked |
 | 40 | done | device (user) | HDMI hotplug fix (per-output listeners/addons) + Mirror / Only External policy + Display row; runtime bind-mount/devd deploy, user-confirmed with 4K monitor |
-| 41 | spec | — | devd device control ops: display, config, games, slots, log filters |
+| 41 | done | device | devd display/config/games/slots/log filters; rollback parked (destructive); devd hot-swapped, image rebuild for persistence |
 | 42 | spec | — | devd deploy/discovery/visual workflow: compositor hot-swap, deploy --all, beacon, burst/baseline shots |
 | 43 | spec | — | input injection + automated test harness (needs one USB kernel image for UINPUT) |
 | 44 | spec | — | observability/transport: crash triage, perf, raw/resumable uploads, screen stream |
@@ -50,7 +50,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `89ebbb1` | `768ea1f` | S31/S36/S39/S40 + S41–S46 specs |
+| spec | `89ebbb1` | `c5a5572` | S31/S36/S39/S40 + S41–S46 specs; S41 done |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
 | runtime | `0325763` | `0325763` | — |
@@ -83,7 +83,7 @@ builds the working tree because `src/playos-*` are symlinks to the sibling repos
 3. **S21 local profiles** — unblocks S25's `linked_account_id`.
 4. **S23 internet updates**, then **S24 marketplace v1**.
 5. **Sprint 30 dev companion** — done; recipe 13 documents the SSH hot-swap loop.
-6. **Dev companion v2** — S41 → S42 → S43 (one USB kernel image for UINPUT) → S44 → S45; S46 is ADR-gated. This removes the remaining manual UI/deploy steps.
+6. **Dev companion v2** — S41 done; next S42 (deploy/discovery/visual), then S43 (one USB kernel image for UINPUT), S44, S45; S46 is ADR-gated.
 
 ## Settled — do not re-investigate
 
