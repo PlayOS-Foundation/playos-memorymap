@@ -41,7 +41,7 @@
 | 43 | done | device | virtual gamepad/keyboard + suite runner; display/game suites pass; one-time USB image for UINPUT |
 | 44 | done | device | observability/transport: crash triage, perf percentiles, raw/resumable push, screen stream; shell+devd hot-swapped, image rebuild for persistence |
 | 45 | done | device + CI | device farm: stable ids/caps, registry, flock (`device_busy`), `test --all`, aggregate report, scanner + self-hosted workflow; runner green, image rebuilt |
-| 46 | spec | — | network kernel/EFI updates (ADR-gated; QEMU first) |
+| 46 | spec | — | network kernel/EFI updates; ADR-0016 proposed, acceptance gates code |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S29; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -50,7 +50,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `89ebbb1` | `f6b9a77` | S31/S36/S39/S40 + S41–S46 specs; S41–S45 done; S46 reviewed, ADR-gated |
+| spec | `89ebbb1` | `5910c26` | S31/S36/S39/S40 + S41–S46 specs; S41–S45 done; ADR-0016 proposed |
 | init | `82feaeb` | `82feaeb` | — |
 | compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
 | runtime | `0325763` | `0325763` | — |
@@ -87,9 +87,9 @@ shell and devd bind-mounted at runtime — an image rebuild is needed for persis
 3. **S21 local profiles** — unblocks S25's `linked_account_id`.
 4. **S23 internet updates**, then **S24 marketplace v1**.
 5. **Sprint 30 dev companion** — done; recipe 13 documents the SSH hot-swap loop.
-6. **S46 network kernel/EFI updates** — S41–S45 are done. Start with **ADR-0016** (the
-   Sprint 46 decision brief); QEMU proves update/tamper/rollback before the Ally, with USB
-   recovery ready. No implementation before the ADR is accepted.
+6. **S46 network kernel/EFI updates** — **ADR-0016 is proposed** (2026-12-06); accept it,
+   then implement T2–T7 with QEMU proving update/tamper/rollback before the Ally. No
+   boot-chain code before acceptance.
 
 ## Settled — do not re-investigate
 
