@@ -1,0 +1,56 @@
+# 15 — Check and set the system clock on a device
+
+> **trigger** "the clock is wrong", TLS says a certificate is not yet valid or expired, the
+> status-bar clock is missing, or you are verifying Sprint 47 ·
+> **last-verified** 2026-12-06 (Sprint 47 specification; the procedure is valid before it) ·
+> **danger** read-only, except the manual set step which changes device state
+
+**Preconditions** — dev image with SSH (recipe 05), or the shell on a production image.
+Know the real date: `date -u` on the host.
+
+**Steps**
+
+```sh
+# 1. what does the device think, and where did it come from?
+ssh root@<ally> 'date -u; cat /proc/uptime; ls -l /dev/rtc0 2>&1; cat /run/playos/time/status 2>&1'
+
+# 2. is there an RTC at all? (before Sprint 47: no)
+ssh root@<ally> 'dmesg | grep -i rtc; hwclock -r 2>&1'
+
+# 3. is the floor file present and sane? (Sprint 47+)
+ssh root@<ally> 'cat /data/system/clock 2>&1; stat -c %y /data/system/clock 2>&1'
+
+# 4. force a sync (Sprint 47+)
+ssh root@<ally> 'playos-devd time sync && playos-devd time status'
+
+# 5. set it by hand when NTP is unreachable (Sprint 47+)
+ssh root@<ally> "playos-devd time set $(date -u +%s)"
+```
+
+Before Sprint 47 lands, the only way to set the clock is `date -u -s @<epoch>` over SSH — and
+it is lost on the next reboot because there is no RTC and nothing persists it.
+
+**Success signal** — `date -u` is within 2 s of the host; `/run/playos/time/status` reports
+`"synced":true,"source":"ntp"` after a network sync, or `source:"floor"`/`"manual"` with a
+plausible year and a truthful `synced` value. Reboot and expect the value to persist within
+60 s (RTC or floor).
+
+**Known failures**
+
+- `/dev/rtc0` missing and `dmesg` has no RTC line → the kernel has no `RTC_CLASS`; the clock
+  will not survive reboot or suspend. This is G-039, fixed by Sprint 47.
+- `date` or `hwclock` behaving inconsistently between images → the rootfs busybox applet set is
+  not reproducible: `playos_ally_defconfig` names the 24-line initramfs config, but a stale
+  `output/<target>/build/busybox-*/.config` survives `make oldconfig`, and the built image ends
+  up with 891 `=y` symbols (including `ntpd`) that a clean build would not have. Compare
+  `busybox --list` inside the squashfs before trusting either.
+- `date` plausible but `"synced":false` → you are reading the floor file, not a verified time.
+  Do not treat it as authoritative in a test result.
+- `date` correct but HTTPS still fails → check `ca-certificates` and the URL, not the clock.
+- A clock that is right at boot and hours behind after a suspend → sleep time was not accounted
+  for; that is the missing RTC again, not the network.
+- `playos-devd time` missing → the devd on the device predates Sprint 47; hot-swap it or use
+  the manual `date` set above.
+
+**Evidence** — record `date -u` output, the status JSON, `ls -l /dev/rtc0`, and the value
+after a reboot. "The time looked right" is not evidence.

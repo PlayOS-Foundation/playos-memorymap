@@ -43,6 +43,7 @@
 | 44 | done | device | observability/transport: crash triage, perf percentiles, raw/resumable push, screen stream; shell+devd hot-swapped, image rebuild for persistence |
 | 45 | done | device + CI | device farm: stable ids/caps, registry, flock (`device_busy`), `test --all`, aggregate report, scanner + self-hosted workflow; runner green, image rebuilt |
 | 46 | done | device + qemu | boot-chain A/B: manager, installer layout, bundle v2, init selector/attempts, CLI `update --boot`; Ally verified update, tamper rejection, rollback and v1 rejection |
+| 47 | spec | — | system time: kernel RTC, non-blocking SNTP in init, `/data/system/clock` floor, `/run/playos/time/status` contract; gates S23/S24/S25 |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S29; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -51,7 +52,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `27fe21a` | `a4b74d6` | S23 spec review only — docs, no image impact |
+| spec | `27fe21a` | `48c9a2a` | S23 review + S47/ADR-0017 — docs, no image impact |
 | init | `f3ec467` | `f3ec467` | — (S46 pinned) |
 | compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
 | runtime | `0325763` | `0325763` | — |
@@ -86,7 +87,9 @@ shell and devd bind-mounted at runtime — an image rebuild is needed for persis
 1. **S46 is done**; the Ally now boots through the PlayOS manager and accepts v2 updates.
 2. **S45 close-out** — install the rebuilt dev image so the farm tooling persists without
    runtime bind-mounts (parked check 9).
-3. **Content lane:** S21 local profiles → S23 internet updates → S24 marketplace v1.
+3. **S47 (system time) gates the content lane** — S23/S24/S25 all need a plausible clock for
+   TLS; it is the next implementable sprint and the only one with no predecessor.
+4. **Content lane:** S21 local profiles → S23 internet updates → S24 marketplace v1.
 4. **Identity lane:** S27 identity backbone → S25 device linking → S26 website backend.
 5. Device-verification closes from earlier sprints remain in §Parked.
 

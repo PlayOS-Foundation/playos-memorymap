@@ -34,6 +34,7 @@ explicitly. Never leave a step that silently needs `sudo` or a ROG Ally.
 | 12 | [Run a tag-driven release build](12-tag-driven-release.md) | "release a build", "tag a release", "why didn't CI build?" |
 | 13 | [Use the dev companion](13-dev-companion.md) | "playos-dev", "hot-swap over SSH", "deploy to the Ally" |
 | 14 | [Run the device farm](14-device-farm.md) | "test --all", "which devices are registered", "device is busy" |
+| 15 | [Check and set the system clock](15-system-time.md) | "clock is wrong", "certificate not valid", status-bar time missing |
 
 Adding a recipe: copy the six-field shape, verify the commands by running them, add the row
 above, and bump this file's `last-verified`.
