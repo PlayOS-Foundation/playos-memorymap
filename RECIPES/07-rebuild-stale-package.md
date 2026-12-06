@@ -38,10 +38,11 @@ nothing about content.)
 
 **Known failures**
 
-- Dircleaning `playos-lvgl` fails to configure: `PLAYOS_LVGL_CONF_OPTS` points at
-  `playos-shell/external/lvgl`, which S28 deleted with the LVGL shell UI while `playos-overlay`
-  still depends on the library. Restored from history in S48 (`b3a2b0a`); if the directory goes
-  missing again, every *clean* build of the image breaks, not just a rebuild.
+- Dircleaning `playos-lvgl` fails to configure if `playos-shell/external/lvgl` is missing:
+  `PLAYOS_LVGL_CONF_OPTS` builds from it, and `playos-overlay`'s OSK links the library. S28
+  deleted the tree as part of retiring the LVGL *shell*; it was restored in S48 (`b3a2b0a`) and
+  [ADR-0018](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0018-lvgl-overlay-osk.md)
+  makes it load-bearing. Do not delete it again while the package exists.
 - The package is not in `PLAYOS_LOCAL_PACKAGES` (refdistro `Makefile`), so no target ever
   dircleans it and Buildroot keeps re-installing the old artifact. Symptom: `-rebuild` works but
   the next `make ally-dev-usb-image` silently restores the stale binary. Every package with
