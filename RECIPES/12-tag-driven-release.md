@@ -1,7 +1,7 @@
 # 12 — Run a tag-driven release build
 
 > **trigger** "release a build", "tag a release", "why didn't CI build?" ·
-> **last-verified** 2026-12-06 (S23.2: manifest assets and the manual dry run) ·
+> **last-verified** 2026-12-08 (S23.3: helper, libcurl and CA-bundle verification) ·
 > **danger** publishing is outward-facing; tags and releases are public
 
 **Preconditions** — `versions.lock` pins are filled and pushed; host tests are green; you
@@ -32,6 +32,10 @@ gh run watch
 # 5. Dry run first, whenever the release pipeline itself changed: no tag, nothing
 #    published, artifacts kept for 7 days
 gh workflow run release.yml --ref main
+
+# 6. Before a tag, exercise the fetch helper on the host and assert the helper,
+#    libcurl and the CA bundle are in the built rootfs (S23.3)
+bash scripts/qemu-update-check.sh --image output/ally/images/rootfs.squashfs
 ```
 
 `release.yml` builds the production image, signs the EFI binary, emits a **`playosb-3`** bundle
