@@ -110,7 +110,7 @@ tools/serve-map.sh          # render the map in a browser (mkdocs, 127.0.0.1:876
 - The agent memory store (namespace `playos`) is **not** authoritative: 20 "Sprint Status"
   entries, latest from 2026-08-24. `STATUS.md` is the status.
 - Several repo `AGENTS.md` files predate September 2026 and overstate/understate state
-  (`playos-samples` says no samples exist; `playos-runtime` says protocol-only;
-  `playos-compositor` describes Sprint 7). The root `/home/nikmes/playos/AGENTS.md` is
+  (`playos-samples` says no samples exist; `playos-compositor` describes Sprint 7). The root
+  `/home/nikmes/playos/AGENTS.md` is
   workspace-level and is not a repository; verify its claims against the repos.
 - `10-build-system.md` is partly historical: `make help` and the Makefile win.
