@@ -33,7 +33,7 @@
 | 36 | parked | device screenshots | five palettes, accents, clean gradient background (waves/sparkles removed), rail 0.34, crisp typography, license, tests; perceptual checks parked |
 | 37 | parked | host tests | versioned settings store, migration, backup; on-device migration parked (Ally offline) |
 | 38 | parked | host tests | screenshot gallery: scan tests pass; device grid/viewer/delete/memory parked |
-| 23 | in progress | host + local dry run | internet updates, split: **23.1 done** (playosb-3 + key + verifier), **23.2 done** (manifest + sig + `playos-update-verify`, channel in build-info for every image, dry-run workflow); 23.3 fetch/staging and 23.4 shell/E2E pending |
+| 23 | in progress | host + CI dry run | internet updates, split: **23.1 done** (playosb-3 + key + verifier), **23.2 done** and **green in CI** (`47773925266`: v3 bundle, manifest + sig, `VERIFIED`, nothing published); 23.3 fetch/staging and 23.4 shell/E2E pending |
 | 24–27 | spec | — | marketplace v1; S25 gated; website; S27 identity backbone reviewed ready |
 | 39 | parked | device | local-only Galaga PSP port: musl+glibc builds, install, launch, 4× fill with a widened 480 px field and 20-column/80-enemy formation, uncapped per-press fire, smooth ship movement, bullet shimmer + exhaust trails + acceleration, 99 lives + dual start (1920×1088, 8 px overscan), 120 Hz render/60 Hz logic; controller/audio human check parked |
 | 40 | done | device (user) | HDMI hotplug fix (per-output listeners/addons) + Mirror / Only External policy + Display row; runtime bind-mount/devd deploy, user-confirmed with 4K monitor |
@@ -86,8 +86,8 @@ shell and devd bind-mounted at runtime — an image rebuild is needed for persis
 
 ## Next up
 
-1. **S23.1 — bundle v3 and the update key** is next: the only sub-sprint with no network and no
-   device dependency, and everything else in the update lane builds on its format.
+1. **S23.3 — fetch, preflight and staging** is next: libcurl + CA in the image, the fetch helper
+   over the control socket, and the QEMU harness with a local server.
 2. **Then the content lane:** S24 marketplace (needs S23 and the Store screen). S21 profiles is
    small but gates S25's linked accounts — do it before S25, not before S23.
 3. **Identity lane:** S27 backbone → S25 linking → S26 website backend.
