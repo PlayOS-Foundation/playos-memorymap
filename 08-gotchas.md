@@ -50,6 +50,7 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-038 | devd accepts TCP but never answers when init-spawned | empty client slot fd 0 = `/dev/console`; initialize fds to -1; retry TCP after lo | G-038 |
 | G-039 | clock shows a wrong year | date, RTC, NTP | G-039 |
 | G-040 | fresh install offers its own version | boot.json 0.1.0, build-info | G-040 |
+| G-041 | update "internal error", running slot corrupted | /EFI mountpoint, boot.json, active slot | G-041 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -785,8 +786,7 @@ non-decreasing in document order, so v2 messages must be declared *after* all v1
 - Fix direction: call `wl_client_get_credentials()` in `playos_manager_bind()` (the same call
   already exists at `trusted_client.c:85`) and post `PLAYOS_MANAGER_V1_ERROR_*` for uid 1001.
   Then the claim refuses a game instead of merely logging it.
-- Until that exists, do not describe the Wayland role boundary as enforced — `07-security.md` and
-  the spec previously implied it was.
+- Until fixed, do not describe the role boundary as enforced (`07-security.md`).
 
 ## G-037 — QEMU framebuffer is black although the shell booted
 
@@ -805,21 +805,14 @@ qemu-system-x86_64 ... -vga none -device virtio-gpu-pci \
 printf 'screendump /tmp/playos.ppm\n' | nc -w 2 -U /tmp/playos-monitor.sock
 ```
 
-Guest logs under `/data/log/*` remain the primary evidence when a visual capture is
-unavailable. Seen in S28-T6 (2026-12-04): the virtio-gpu capture OCR-read
-`PlayOS / GAMES SETTINGS NETWORK SYSTEM / NAVIGATE A: SELECT / ROTATING SQUARES`.
-
 ## G-038 — devd accepts connections but never answers (init-spawned)
 
 Symptom: `playos-devd` logs `tcp listener 127.0.0.1:7788 ready`, the port accepts connections,
 but no `hello` response arrives; the CLI times out.
 
-Cause: the static `g_clients[]` array is zero-initialized, so every empty slot had `fd = 0`.
-When init runs devd, fd 0 is `/dev/console`; the poll loop treated it as a client and blocked
-reading the console.
-
-Fix: initialize every client slot to `fd = -1` (and `stream_fd = -1`) before the loop.
-Fixed in `779c472` (S30 post-close, 2026-12-04).
+Cause: `g_clients[]` was zero-initialized, so every empty slot had `fd = 0`; when init spawned
+devd, fd 0 was `/dev/console` and the poll loop blocked reading it. Fix: initialize client
+slots to `fd = -1` before the loop (`779c472`, S30 post-close, 2026-12-04).
 
 ## G-039 — clock shows a wrong year
 `date` shows a past year, the clock is hidden, HTTPS rejects certificates. Cause: the firmware
@@ -830,3 +823,8 @@ clock is wrong; the kernel reads a persistent clock, so do not add `RTC_CLASS`. 
 After a clean install `boot.json` carries the manufactured `0.1.0`; compare
 `/etc/playos/build-info` `PLAYOS_VERSION` (boot.json fallback) and reconcile the slot at boot
 (`30e5b68`).
+
+## G-041 — update "internal error" and a corrupted running slot
+No `/EFI` in the rootfs → the ESP never remounts after pivot → `update_apply` reads boot.json
+uninitialized and writes the active slot. Fix: post-build creates `/EFI`; init mounts the ESP
+on demand and refuses without boot.json or onto `/` (`91e9752`).

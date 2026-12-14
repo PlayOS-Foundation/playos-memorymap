@@ -35,6 +35,7 @@ column if the table is not enough; `08-gotchas.md` has its own index keyed the s
 | devd accepts but never replies; CLI times out | playos-devd, init-spawned, console fd | [`RECIPES/13-dev-companion.md`](RECIPES/13-dev-companion.md) | G-038 |
 | the clock is wrong, or jumps after suspend; TLS says certificate not valid | date, RTC, NTP, clock | `08-gotchas.md` | G-039 |
 | update offered right after a fresh install | boot.json default, build-info | `08-gotchas.md` | G-040 |
+| update fails "internal error" and the running slot breaks | /EFI mountpoint, boot.json, active slot | `08-gotchas.md` | G-041 |
 | the UI vanished after a transition | overlay, handoff, foreground | `08-gotchas.md` | G-008, G-027 |
 | colours are wrong, red and blue swapped | BGR, XBGR8888, wl_shm | `08-gotchas.md` | G-001, G-032 |
 | an LVGL screen draws nothing | texture, RGBA, hidden visibility | `08-gotchas.md` | G-032, G-035 |

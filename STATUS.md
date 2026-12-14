@@ -33,7 +33,7 @@
 | 36 | parked | device screenshots | five palettes, accents, clean gradient background (waves/sparkles removed), rail 0.34, crisp typography, license, tests; perceptual checks parked |
 | 37 | parked | host tests | versioned settings store, migration, backup; on-device migration parked (Ally offline) |
 | 38 | parked | host tests | screenshot gallery: scan tests pass; device grid/viewer/delete/memory parked |
-| 23 | in progress | host + QEMU guest + CI dry run | internet updates, split: **23.1 done**, **23.2 done** and green in CI (`47773925266`), **23.3 T1–T9 done** (libcurl + CA, `playos-update-fetch`, init preconditions/staging, runtime helpers, T8 QEMU host harness + rootfs assertion 19/19, T9 close-out; 9/9 init and 1/1 runtime host tests); **23.4 preflight done** (manifest URL policy, dev-channel assets, runtime event/apply-reason helpers, QEMU guest E2E **20/20** happy path + channel mismatch); **`dev-v0.3.1` published**: `dev-latest` carries the verified 0.3.1 manifest, signature and bundle; **23.4 T1–T3 done** (shell `b8ebc05`: pure reducer + update modal, `test_update_flow`, 6/6 host tests); **first device run found a fresh-install bug**: boot.json's manufactured `0.1.0` made 0.3.2 offer itself; fixed in init `30e5b68` (compare build-info + reconcile boot.json) and `dev-v0.3.3` tagged; **T4 shell-driven QEMU 26/26** (check/download/staged/screenshot, channel_mismatch, checksum_mismatch); T5 device apply/rollback remains |
+| 23 | in progress | host + QEMU guest + CI dry run | internet updates, split: **23.1 done**, **23.2 done** and green in CI (`47773925266`), **23.3 T1–T9 done** (libcurl + CA, `playos-update-fetch`, init preconditions/staging, runtime helpers, T8 QEMU host harness + rootfs assertion 19/19, T9 close-out; 9/9 init and 1/1 runtime host tests); **23.4 preflight done** (manifest URL policy, dev-channel assets, runtime event/apply-reason helpers, QEMU guest E2E **20/20** happy path + channel mismatch); **`dev-v0.3.1` published**: `dev-latest` carries the verified 0.3.1 manifest, signature and bundle; **23.4 T1–T3 done** (shell `b8ebc05`: pure reducer + update modal, `test_update_flow`, 6/6 host tests); **first device run found a fresh-install bug**: boot.json's manufactured `0.1.0` made 0.3.2 offer itself; fixed in init `30e5b68` (compare build-info + reconcile boot.json) and `dev-v0.3.3` tagged; **T4 shell-driven QEMU 26/26** (check/download/staged/screenshot, channel_mismatch, checksum_mismatch); **second device run**: 0.3.3 apply failed (rootfs had no `/EFI`, ESP never remounted, uninitialized boot.json wrote the running slot); Ally recovered to slot A, fixed by post-build `/EFI` + init `91e9752`, `dev-v0.3.4` tagged; T5 apply/rollback remains |
 | 24–27 | spec | — | marketplace v1; S25 gated; website; S27 identity backbone reviewed ready |
 | 39 | parked | device | local-only Galaga PSP port: musl+glibc builds, install, launch, 4× fill with a widened 480 px field and 20-column/80-enemy formation, uncapped per-press fire, smooth ship movement, bullet shimmer + exhaust trails + acceleration, 99 lives + dual start (1920×1088, 8 px overscan), 120 Hz render/60 Hz logic; controller/audio human check parked |
 | 40 | done | device (user) | HDMI hotplug fix (per-output listeners/addons) + Mirror / Only External policy + Display row; runtime bind-mount/devd deploy, user-confirmed with 4K monitor |
@@ -56,7 +56,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
 | spec | `e0d7c54` | `3a480ac` | docs only — S50–S52 + shell Power-spec edits |
-| init | `30e5b68` | `30e5b68` | — (S23.4 build-info version compare) |
+| init | `91e9752` | `91e9752` | — (S23.4 safe apply + build-info compare) |
 | compositor | `c435868` | `c435868` | — |
 | runtime | `baa1898` | `baa1898` | — (S23.4 optional URL + apply reason) |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
@@ -89,8 +89,9 @@ flashed.
 
 ## Next up
 
-1. **S23.4-T5 on the Ally** — 0.3.2 is installed and offers 0.3.3; apply it and verify the
-   post-reboot check says up to date, then the tamper/rollback proofs.
+1. **S23.4-T5 on the Ally** — the Ally is recovered on slot A (0.3.2); when `dev-latest` is
+   0.3.4, Check → Download → Apply and verify the post-reboot check says up to date, then the
+   tamper/rollback proofs.
 2. **S21 local profiles** (small; gates S25), then **S27 → S25 → S26**.
 3. **S24 marketplace** (needs S23 and the Store screen).
 
