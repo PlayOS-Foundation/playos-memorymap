@@ -1,8 +1,8 @@
 # STATUS
 
 > **scope** the only current-state document in this map ·
-> **last-verified** 2026-12-08 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
-> **cost** ~1.5k tokens
+> **last-verified** 2026-12-13 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
+> **cost** ~2.7k tokens
 >
 > States: `done` · `progress` · `spec` (specified, no code) · `parked` (code done, verification open).
 > Evidence: `device` (ROG Ally) · `qemu` · `zenbook` · `host` (ctest) · `none`.
@@ -33,7 +33,7 @@
 | 36 | parked | device screenshots | five palettes, accents, clean gradient background (waves/sparkles removed), rail 0.34, crisp typography, license, tests; perceptual checks parked |
 | 37 | parked | host tests | versioned settings store, migration, backup; on-device migration parked (Ally offline) |
 | 38 | parked | host tests | screenshot gallery: scan tests pass; device grid/viewer/delete/memory parked |
-| 23 | in progress | host + CI dry run | internet updates, split: **23.1 done**, **23.2 done** and green in CI (`47773925266`), **23.3 T1–T8 done** (libcurl + CA, `playos-update-fetch`, init preconditions/staging, runtime helpers, host harness 16/16; 9/9 init and 1/1 runtime host tests); guest E2E and the shell flow are 23.4 |
+| 23 | in progress | host + QEMU guest + CI dry run | internet updates, split: **23.1 done**, **23.2 done** and green in CI (`47773925266`), **23.3 T1–T9 done** (libcurl + CA, `playos-update-fetch`, init preconditions/staging, runtime helpers, T8 QEMU host harness + rootfs assertion 19/19, T9 close-out; 9/9 init and 1/1 runtime host tests); **23.4 preflight done** (manifest URL policy, dev-channel assets, runtime event/apply-reason helpers, QEMU guest E2E **20/20** happy path + channel mismatch), shell flow T1–T5 next |
 | 24–27 | spec | — | marketplace v1; S25 gated; website; S27 identity backbone reviewed ready |
 | 39 | parked | device | local-only Galaga PSP port: musl+glibc builds, install, launch, 4× fill with a widened 480 px field and 20-column/80-enemy formation, uncapped per-press fire, smooth ship movement, bullet shimmer + exhaust trails + acceleration, 99 lives + dual start (1920×1088, 8 px overscan), 120 Hz render/60 Hz logic; controller/audio human check parked |
 | 40 | done | device (user) | HDMI hotplug fix (per-output listeners/addons) + Mirror / Only External policy + Display row; runtime bind-mount/devd deploy, user-confirmed with 4K monitor |
@@ -46,27 +46,30 @@
 | 47 | done | host + live NTP + device | system time: SNTP in init, floor beats a wrong firmware clock, `/run/playos/time/status`; clean reboot proved `using floor … over firmware …` at 2.9 s; System/Power split verified. Parked: suspend wake test, Wi-Fi profile persistence (S16 defect) |
 | 48 | done | host tests + device | Wi-Fi profiles: boot rejoin, silent reconnect, wrong key leaving the profile intact, and Forget→prompt all verified on the Ally; retry/re-arm, `saved` flag, `wifi` verbs. A network never joined is inherited, not separately tested |
 | 49 | done | host tests + device | time zone selection: IANA zones + tzdata (+295 KB), zone list in Date & Time, local-time manual entry; Athens selected, correct on screen, survives reboot (owner-confirmed) |
+| 50–52 | done | local-only | Galaga arcade polish, cabinet pass and Endless Assault; implemented/owner-observed 2026-12-08; not a release artifact |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
-(A = shell modernization, complete through S29; B = identity S27→S25/S26; C = profiles/updates/store).
+(A = shell modernization, complete through S40; B = identity S27→S25/S26; C = profiles/updates/store).
 
 ## Pins vs HEAD (drift = image does not contain local work)
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | see HEAD | `HEAD` | docs only — S48 sprint + review |
-| init | `81f48fd` | `81f48fd` | — (S48 pinned) |
-| compositor | `ac09ca2` | `c435868` | S40 per-output/HDMI (runtime bind-mount only) |
-| runtime | `2e2c8b5` | `2e2c8b5` | — (S48 pinned) |
+| spec | `e0d7c54` | `3a480ac` | docs only — S50–S52 + shell Power-spec edits |
+| init | `dacb06b` | `dacb06b` | — (uncommitted S23.4 preflight in the working tree) |
+| compositor | `c435868` | `c435868` | — |
+| runtime | `179f7f9` | `179f7f9` | — (uncommitted S23.4 preflight in the working tree) |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `1c823fc` | `1c823fc` | — (S49 pinned) |
+| shell | `1c823fc` | `622255f` | S48 follow-up + uncommitted Power-profile UI |
 | samples | `a9cbd87` | `a9cbd87` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
 Kernel `6.12.103`. `versions.lock` is the contract for fresh clones and CI; the workspace
 builds the working tree because `src/playos-*` are symlinks to the sibling repos.
-`playos-devd` (in refdistro) has no pin row: the Ally still runs the S43 image with the S44
-shell and devd bind-mounted at runtime — an image rebuild is needed for persistence.
+The Ally runs an older image; its shell is hot-swapped from `output/ally` (S49 + the S48
+follow-up + the Power-profile UI fix), and `playos-devd`/compositor pieces remain runtime
+bind-mounts. An image rebuild/flash is needed for persistence; the S45 dev image has not been
+flashed.
 
 ## Parked checks (code done, proof missing)
 
@@ -86,11 +89,10 @@ shell and devd bind-mounted at runtime — an image rebuild is needed for persis
 
 ## Next up
 
-1. **S23.3-T8** — the QEMU harness for fetch/preflight/staging (local HTTP server, happy path,
-   every reason), then **S23.4** — the shell flow and end-to-end.
-2. **Then the content lane:** S24 marketplace (needs S23 and the Store screen). S21 profiles is
-   small but gates S25's linked accounts — do it before S25, not before S23.
-3. **Identity lane:** S27 backbone → S25 linking → S26 website backend.
+1. **S23.4** — shell check/download/apply flow (T1–T5); the preflight (URL policy, dev-channel
+   assets, runtime helpers, QEMU guest E2E harness) is in the working tree.
+2. **S21 local profiles** (small; gates S25), then **S27 → S25 → S26**.
+3. **S24 marketplace** (needs S23 and the Store screen).
 
 ## Settled — do not re-investigate
 
@@ -108,3 +110,6 @@ shell and devd bind-mounted at runtime — an image rebuild is needed for persis
 - Internal install runs the **old** kernel: the A/B payload is rootfs only.
 - QEMU guest `compositor-stderr.log` showed stale lines once; dev tooling only.
 - Spec `testing.md` gaps: P5 hostname identity, P6 missing dev tools, P7 `playos-ctl` unimplemented.
+- Shell Power-profile control is hot-swapped on the Ally but uncommitted and not in the image;
+  rebuild/flash (or an update bundle) is needed for persistence. The same applies to the S48
+  follow-up and the spec edits.
