@@ -33,7 +33,7 @@
 | 36 | parked | device screenshots | five palettes, accents, clean gradient background (waves/sparkles removed), rail 0.34, crisp typography, license, tests; perceptual checks parked |
 | 37 | parked | host tests | versioned settings store, migration, backup; on-device migration parked (Ally offline) |
 | 38 | parked | host tests | screenshot gallery: scan tests pass; device grid/viewer/delete/memory parked |
-| 23 | in progress | host + QEMU guest + CI dry run | internet updates, split: **23.1 done**, **23.2 done** and green in CI (`47773925266`), **23.3 T1–T9 done** (libcurl + CA, `playos-update-fetch`, init preconditions/staging, runtime helpers, T8 QEMU host harness + rootfs assertion 19/19, T9 close-out; 9/9 init and 1/1 runtime host tests); **23.4 preflight done** (manifest URL policy, dev-channel assets, runtime event/apply-reason helpers, QEMU guest E2E **20/20** happy path + channel mismatch); **`dev-v0.3.1` published**: `dev-latest` carries the verified 0.3.1 manifest, signature and bundle; **23.4 T1–T3 done** (shell `a87d481`: pure reducer + update modal, `test_update_flow`, 6/6 host tests); T4 shell-driven E2E and T5 Ally remain |
+| 23 | in progress | host + QEMU guest + CI dry run | internet updates, split: **23.1 done**, **23.2 done** and green in CI (`47773925266`), **23.3 T1–T9 done** (libcurl + CA, `playos-update-fetch`, init preconditions/staging, runtime helpers, T8 QEMU host harness + rootfs assertion 19/19, T9 close-out; 9/9 init and 1/1 runtime host tests); **23.4 preflight done** (manifest URL policy, dev-channel assets, runtime event/apply-reason helpers, QEMU guest E2E **20/20** happy path + channel mismatch); **`dev-v0.3.1` published**: `dev-latest` carries the verified 0.3.1 manifest, signature and bundle; **23.4 T1–T3 done** (shell `b8ebc05`: pure reducer + update modal, `test_update_flow`, 6/6 host tests); T4 shell-driven E2E and T5 Ally remain |
 | 24–27 | spec | — | marketplace v1; S25 gated; website; S27 identity backbone reviewed ready |
 | 39 | parked | device | local-only Galaga PSP port: musl+glibc builds, install, launch, 4× fill with a widened 480 px field and 20-column/80-enemy formation, uncapped per-press fire, smooth ship movement, bullet shimmer + exhaust trails + acceleration, 99 lives + dual start (1920×1088, 8 px overscan), 120 Hz render/60 Hz logic; controller/audio human check parked |
 | 40 | done | device (user) | HDMI hotplug fix (per-output listeners/addons) + Mirror / Only External policy + Display row; runtime bind-mount/devd deploy, user-confirmed with 4K monitor |
@@ -60,7 +60,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 | compositor | `c435868` | `c435868` | — |
 | runtime | `baa1898` | `baa1898` | — (S23.4 optional URL + apply reason) |
 | platform-api | `f0a2dc3` | `f0a2dc3` | — |
-| shell | `a87d481` | `a87d481` | — (S23.4 flow + Power profile) |
+| shell | `b8ebc05` | `b8ebc05` | — (S23.4 flow + Power profile) |
 | samples | `a9cbd87` | `a9cbd87` | — |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
@@ -90,7 +90,7 @@ flashed.
 ## Next up
 
 1. **S23.4-T4/T5** — shell-driven QEMU E2E (input injection or a debug trigger) and the Ally
-   run. T1–T3 are committed (`shell a87d481`); the Ally needs a `dev-v0.3.1`-or-newer image
+   run. T1–T3 are committed (`shell b8ebc05`); the Ally needs a `dev-v0.3.1`-or-newer image
    (new init URL policy) with this shell hot-swapped.
 2. **S21 local profiles** (small; gates S25), then **S27 → S25 → S26**.
 3. **S24 marketplace** (needs S23 and the Store screen).
