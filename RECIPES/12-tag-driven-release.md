@@ -39,6 +39,9 @@ bash scripts/qemu-update-check.sh --image output/ally/images/rootfs.squashfs
 
 # 7. Exercise Check -> Download against init in a QEMU guest (S23.4)
 make qemu-update-e2e
+
+# 8. Drive the real shell in QEMU with devd virtual input (S23.4-T4)
+make qemu-shell-update-e2e
 ```
 
 `release.yml` builds the production image, signs the EFI binary, emits a **`playosb-3`** bundle
@@ -87,6 +90,10 @@ notes name the tag and the pinned component SHAs.
   generation. The harness supplies both. `dropbear` also refuses a `~/.ssh` not owned by root and
   a blank root password; the harness rewrites the data-disk inode owner/mode and injects an
   `authorized_keys`.
+- The shell-driven QEMU mode (`--shell`) renders at ~0.1 fps under TCG. It starts the shell on
+  the System column via `/data/config/shell-debug-screen` and holds buttons for 20 s; short taps
+  fall between evdev polls. The QEMU kernel needs `CONFIG_INPUT_MISC=y` and
+  `CONFIG_INPUT_UINPUT=y` for devd's virtual gamepad.
 
 **Evidence** — record the tag, the workflow run URL, the artifact checksums, and the signed
 EFI verification in the sprint/release notes.
