@@ -52,8 +52,9 @@ the tag (minus `dev-`), bundles `rootfs.squashfs` + `bzImage.install`, signs a `
 and publishes the three fixed-name assets to the **`dev-latest`** prerelease with
 `gh release upload --clobber`. That fixed tag is what the device's dev-channel default URL
 targets (`releases/download/dev-latest/playos-update.json`); it stays a prerelease so GitHub's
-`latest` pointer keeps serving production. Production devices use
-`releases/latest/download/playos-update.json`.
+`latest` pointer keeps serving production. The publish runs as its own job gated only on
+`ally-dev`, so a slow Intel/prod image build cannot hold back the dev channel. Production
+devices use `releases/latest/download/playos-update.json`.
 
 An empty `CheckForUpdate` URL is resolved by init: the first line of
 `/data/config/update-url`, else the channel default. `PLAYOS_CHANNEL` comes from
