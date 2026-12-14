@@ -49,6 +49,7 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-037 | QEMU framebuffer is black although the shell booted | default stdvga Virtual-1; `Atomic commit failed: Out of memory`; `present zero-copy=0`; use virtio-gpu | G-037 |
 | G-038 | devd accepts TCP but never answers when init-spawned | empty client slot fd 0 = `/dev/console`; initialize fds to -1; retry TCP after lo | G-038 |
 | G-039 | clock shows a wrong year | date, RTC, NTP | G-039 |
+| G-040 | fresh install offers its own version | boot.json 0.1.0, build-info | G-040 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -811,20 +812,21 @@ unavailable. Seen in S28-T6 (2026-12-04): the virtio-gpu capture OCR-read
 ## G-038 — devd accepts connections but never answers (init-spawned)
 
 Symptom: `playos-devd` logs `tcp listener 127.0.0.1:7788 ready`, the port accepts connections,
-but no `hello` response arrives; the CLI times out. Manual launches work.
+but no `hello` response arrives; the CLI times out.
 
 Cause: the static `g_clients[]` array is zero-initialized, so every empty slot had `fd = 0`.
 When init runs devd, fd 0 is `/dev/console`; the poll loop treated it as a client and blocked
-reading the console. A manual `nohup` launch has `/dev/null` as stdin, which returns EOF and
-hides the bug.
+reading the console.
 
 Fix: initialize every client slot to `fd = -1` (and `stream_fd = -1`) before the loop.
-Belt-and-braces: spawn the service with stdin redirected to `/dev/null`. Also retry the TCP
-bind after loopback appears; binding 127.0.0.1 while `lo` is down returns `EADDRNOTAVAIL`.
-Seen in Sprint 30 post-close (2026-12-04), fixed in `playos-refdistro` `779c472`.
+Fixed in `779c472` (S30 post-close, 2026-12-04).
 
 ## G-039 — clock shows a wrong year
+`date` shows a past year, the clock is hidden, HTTPS rejects certificates. Cause: the firmware
+clock is wrong; the kernel reads a persistent clock, so do not add `RTC_CLASS`. Fix: `Sprint-47`,
+[recipe 15](RECIPES/15-system-time.md).
 
-`date` shows a past year, the status-bar clock is hidden, HTTPS calls a certificate invalid.
-Cause: the firmware clock is wrong and nothing corrects it. The kernel already reads a persistent
-clock, so do not add `RTC_CLASS`. Fix: `Sprint-47`, [recipe 15](RECIPES/15-system-time.md).
+## G-040 — a fresh install offers its own version
+After a clean install `boot.json` carries the manufactured `0.1.0`; compare
+`/etc/playos/build-info` `PLAYOS_VERSION` (boot.json fallback) and reconcile the slot at boot
+(`30e5b68`).
