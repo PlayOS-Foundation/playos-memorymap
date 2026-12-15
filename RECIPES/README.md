@@ -1,6 +1,6 @@
 # Recipes
 
-> **scope** runnable procedures for PlayOS · **last-verified** 2026-12-06 ·
+> **scope** runnable procedures for PlayOS · **last-verified** 2026-12-15 ·
 > **source of truth** the scripts and Makefile they call · **cost** ~0.5k per recipe
 
 A recipe is a procedure an agent can execute without thinking, not an explanation. Every
@@ -35,6 +35,7 @@ explicitly. Never leave a step that silently needs `sudo` or a ROG Ally.
 | 13 | [Use the dev companion](13-dev-companion.md) | "playos-dev", "hot-swap over SSH", "deploy to the Ally" |
 | 14 | [Run the device farm](14-device-farm.md) | "test --all", "which devices are registered", "device is busy" |
 | 15 | [Check and set the system clock](15-system-time.md) | "clock is wrong", "certificate not valid", status-bar time missing |
+| 16 | [Verify a remote update, tamper and rollback on the Ally](16-device-internet-update.md) | "update the Ally over the internet", "cannot reach the update server" |
 
 Adding a recipe: copy the six-field shape, verify the commands by running them, add the row
 above, and bump this file's `last-verified`.

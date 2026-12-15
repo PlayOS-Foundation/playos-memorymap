@@ -24,7 +24,7 @@ annotate the wrong claim.
 
 | You are asked to… | Read | Then |
 |---|---|---|
-| learn what is done / what is next / what is parked | [`STATUS.md`](STATUS.md) ~2.7k | [`05-sprint-status.md`](05-sprint-status.md) for one sprint's evidence |
+| learn what is done / what is next / what is parked | [`STATUS.md`](STATUS.md) ~2.6k | [`05-sprint-status.md`](05-sprint-status.md) for one sprint's evidence |
 | find "why is it like this" for an architecture decision | [`ADRS.md`](ADRS.md) ~1k | the ADR in `playos-spec/src/adr/` |
 | run tests / build an image / flash a device / bump pins | [`RECIPES/`](RECIPES/README.md) | the one recipe |
 | work out why something is broken or behaves oddly | [`INTENTS.md`](INTENTS.md) ~1k | the `G-###` entry in [`08-gotchas.md`](08-gotchas.md) |
@@ -48,7 +48,7 @@ for the sprint number or the `G-###` from `INTENTS.md`.
 |---|---|---|---|
 | `AGENTS.md` | routing, rules, freshness contract | ~2k | 2026-11-12 |
 | `README.md` | human door: what PlayOS is, how to use this map | ~1k | 2026-11-12 |
-| `STATUS.md` | **the only status**: sprints, pins drifts, parked checks, next | ~2.7k | 2026-12-13 |
+| `STATUS.md` | **the only status**: sprints, pins drifts, parked checks, next | ~2.6k | 2026-12-15 |
 | `INTENTS.md` | symptom / question → destination | ~1.5k | 2026-11-12 |
 | `ADRS.md` | 13 decisions, what each one forbids you | ~1k | 2026-11-12 |
 | `ARCHITECTURE.md` | system context, boot, game lifecycle, IPC, storage, updates, build — mermaid | ~3k | 2026-11-12 |
