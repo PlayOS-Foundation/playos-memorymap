@@ -20,7 +20,7 @@
 | 18 | superseded | — | LVGL shell port T1–T10 retired by S28; T11/T12 cancelled (ADR-0014) |
 | 19 | done | none | marketplace assessment only, by design |
 | 20 | spec | — | media/browser strategy; not started |
-| 21 | progress | host | local user profiles implemented host-side 2026-12-15 (S21-T1–T6): init registry/migration/guest/IPC/Landlock, api storage helpers, runtime wrappers, shell picker/manage/switch + settings split + profile screenshots; ctest init 10/10, api 6/6, runtime 2/2, shell 6/6; **QEMU/device validation (T7) + close-out (T8) pending** |
+| 21 | done | device + QEMU | local user profiles complete 2026-12-15: default `default` = **Player 1** (blue), boot picker, unlimited Add User (OSK+colour), Guest wipe, Manage/Switch User, per-user saves/cache/screenshots/settings split, profile-scoped env/Landlock, `.migrated-v1`; host ctest 10/10+6/6+2/2+6/6, devd-util 1/1; QEMU 38/38 (migration/settings/picker/IPC/guest/game env+paths; QEMU kernel lacks Landlock); Ally 49/49 (migration, Landlock EACCES denied other profile/config, unmodified sample game under two users, reboot persistence, UI screenshots); devd profile-aware shot/config/status/doctor. Image `dev-s21-20261215c` (slot B, `/init`+shell hashes match) |
 | 22 | parked | device | LVGL spike, go/no-go confirmed 2026-09-26; partial-upload rendering unexercised |
 | **28** | **parked** | device screenshots | Media Bar core + Games — delivered; S29 completed the surface; controller routing/frame/touch parked |
 | **29** | **parked** | device screenshots | Media Bar completion — four columns, five-tab Settings, theme, rail-less recovery/installer; input matrix/frame timings parked |
@@ -55,7 +55,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `b07b990` | `b07b990` | — (S21 status) |
+| spec | `794140f` | `794140f` | — (S21 close-out) |
 | init | `c01be5f` | `c01be5f` | — (S21 profiles) |
 | compositor | `c435868` | `c435868` | — |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
@@ -85,9 +85,8 @@ fix, S48 follow-up and S23.4 update flow are in the image. The `dev-v0.3.3` imag
 
 ## Next up
 
-1. **S21 local profiles** — validate on QEMU/Ally (T7) and close out (T8); gates S25.
-2. **S24 marketplace v1** (S23 + the Store screen are ready).
-3. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
+1. **S24 marketplace v1** (S23 + the Store screen are ready).
+2. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
 
 ## Settled — do not re-investigate
 

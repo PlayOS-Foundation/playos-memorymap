@@ -3,7 +3,7 @@
 > **trigger** "hot-swap the shell", "playos-dev", "why is devd not running?", "deploy over SSH",
 > "update the rootfs without USB", "resume a dropped upload", "crash triage", "frame times",
 > "stream the screen" ·
-> **last-verified** 2026-12-06 (S44 crash/perf/stream/raw-upload exercised on the Ally) ·
+> **last-verified** 2026-12-15 (Sprint 21 profile-aware screenshot/config/status) ·
 > **danger** none; flashing is a different recipe
 
 **Preconditions** — a **dev** image (production has no `playos-devd`), SSH reachable (USB-C
@@ -151,8 +151,15 @@ python3 playos_dev.py --host <ally> slots                   # active/version/hea
 python3 playos_dev.py --host <ally> logs shell --grep playtime --level info --since-boot
 ```
 
-- `config set` writes the shell's store tmp+rename; everything except `hdmi_mode` needs
+- `config set` targets the **active profile's** store (`/data/profiles/<id>/settings/settings.json`)
+  for theme/accent/status_bar/screenshot/reduce_motion/ui_sounds; `hdmi_mode` remains in the
+  system store (`/data/config/settings.json`). Everything except `hdmi_mode` needs
   `restart shell` to apply (the shell owns and may flush the store).
+- `status` reports the active `profile {id,name,color,guest}` and `doctor` includes a
+  `profile` check; `shot`/`stream` find the newest screenshot across
+  `/data/profiles/*/screenshots` (plus legacy `/data/screenshots`).
+- The shell boots to the **user picker** on S21 images; `restart shell` lands there too.
+  Sign in with `SOUTH` on the virtual pad (attach before restart), or use a debug screen.
 - `display` omits `enabled`/`scale` (not exposed by sysfs); policy + connector status is
   the truth.
 - `slots rollback` reboots and flips the slot — treat as destructive.

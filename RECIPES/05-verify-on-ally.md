@@ -1,7 +1,7 @@
 # 05 — Verify a change on the Ally
 
 > **trigger** "is it actually on the device", sprint acceptance that names hardware ·
-> **last-verified** 2026-11-12 (procedure from Sprint 16's on-device closes) ·
+> **last-verified** 2026-12-15 (Sprint 21 profile paths + user picker) ·
 > **danger** read-only on the device
 
 **Preconditions** — the device runs an image whose **shell and init hashes match the build**
@@ -20,8 +20,9 @@ ssh root@<ally> 'grep -n "entering main loop" /data/log/compositor*.log | tail -
 
 # 3. the behaviour you changed, then the session-level checks
 ssh root@<ally> 'ps aux | grep -E "playos-(compositor|shell)"'
-ssh root@<ally> 'ls -l /data/saves/<game-id>'                    # uid 1001 for a game
-ssh root@<ally> 'ls /data/screenshots | tail -3'                  # COMMAND = screenshot gesture
+ssh root@<ally> 'cat /data/config/profiles.json'                 # active user (default = Player 1)
+ssh root@<ally> 'ls -l /data/profiles/<player>/saves/<game-id>'   # uid 1001 for a game
+ssh root@<ally> 'ls /data/profiles/<player>/screenshots | tail -3' # COMMAND = screenshot gesture
 ```
 
 For sandbox changes, the log must show the manifest verify line and **none** of

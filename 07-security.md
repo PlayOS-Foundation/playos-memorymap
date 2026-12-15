@@ -36,7 +36,7 @@ Do not weaken either further, and do not make the credential drop optional.
 | Path | Access |
 |---|---|
 | `/data/games/<id>/` | read + execute |
-| `/data/saves/<id>/`, `/data/cache/<id>/` | read/write/create/remove/truncate (pre-created `0700 playos-game`) |
+| `/data/profiles/<profile>/saves/<id>/`, `cache/<id>/` | read/write/create/remove/truncate (pre-created `0700 playos-game`; Sprint 21 active profile only) |
 | `/tmp` | read/write/create/remove |
 | `/run/playos/` | read + execute (Wayland socket path only) |
 | `/lib`, `/usr/lib` | read + execute (musl loader, shared libs — games are dynamically linked) |
