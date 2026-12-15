@@ -20,7 +20,7 @@
 | 18 | superseded | — | LVGL shell port T1–T10 retired by S28; T11/T12 cancelled (ADR-0014) |
 | 19 | done | none | marketplace assessment only, by design |
 | 20 | spec | — | media/browser strategy; not started |
-| 21 | spec | — | local user profiles; foundation for S25 |
+| 21 | spec | — | local user profiles — implementation-ready 2026-12-15 (PlayStation-style picker: existing user, unlimited Add User, Guest; `.migrated-v1`; settings split); foundation for S25 |
 | 22 | parked | device | LVGL spike, go/no-go confirmed 2026-09-26; partial-upload rendering unexercised |
 | **28** | **parked** | device screenshots | Media Bar core + Games — delivered; S29 completed the surface; controller routing/frame/touch parked |
 | **29** | **parked** | device screenshots | Media Bar completion — four columns, five-tab Settings, theme, rail-less recovery/installer; input matrix/frame timings parked |
