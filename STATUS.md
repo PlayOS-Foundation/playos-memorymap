@@ -20,7 +20,7 @@
 | 18 | superseded | — | LVGL shell port T1–T10 retired by S28; T11/T12 cancelled (ADR-0014) |
 | 19 | done | none | marketplace assessment only, by design |
 | 20 | spec | — | media/browser strategy; not started |
-| 21 | spec | — | local user profiles — implementation-ready 2026-12-15 (PlayStation-style picker: existing user, unlimited Add User, Guest; `.migrated-v1`; settings split); foundation for S25 |
+| 21 | progress | host | local user profiles implemented host-side 2026-12-15 (S21-T1–T6): init registry/migration/guest/IPC/Landlock, api storage helpers, runtime wrappers, shell picker/manage/switch + settings split + profile screenshots; ctest init 10/10, api 6/6, runtime 2/2, shell 6/6; **QEMU/device validation (T7) + close-out (T8) pending** |
 | 22 | parked | device | LVGL spike, go/no-go confirmed 2026-09-26; partial-upload rendering unexercised |
 | **28** | **parked** | device screenshots | Media Bar core + Games — delivered; S29 completed the surface; controller routing/frame/touch parked |
 | **29** | **parked** | device screenshots | Media Bar completion — four columns, five-tab Settings, theme, rail-less recovery/installer; input matrix/frame timings parked |
@@ -55,12 +55,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `9f0b3bd` | `9f0b3bd` | — (S23.4 close-out) |
-| init | `91e9752` | `91e9752` | — (S23.4 safe apply + build-info compare) |
+| spec | `b07b990` | `b07b990` | — (S21 status) |
+| init | `c01be5f` | `c01be5f` | — (S21 profiles) |
 | compositor | `c435868` | `c435868` | — |
-| runtime | `baa1898` | `baa1898` | — (S23.4 optional URL + apply reason) |
-| platform-api | `a058d0a` | `a058d0a` | — (stub header fix + docs) |
-| shell | `b8ebc05` | `cf917e4` | AGENTS docs only |
+| runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
+| platform-api | `e9acf0b` | `e9acf0b` | — (S21 storage helpers) |
+| shell | `0327753` | `0327753` | — (S21 user picker/settings) |
 | samples | `a9cbd87` | `2a15a16` | AGENTS docs only |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
@@ -85,7 +85,7 @@ fix, S48 follow-up and S23.4 update flow are in the image. The `dev-v0.3.3` imag
 
 ## Next up
 
-1. **S21 local profiles** (small; gates S25).
+1. **S21 local profiles** — validate on QEMU/Ally (T7) and close out (T8); gates S25.
 2. **S24 marketplace v1** (S23 + the Store screen are ready).
 3. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
 
