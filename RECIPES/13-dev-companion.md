@@ -153,7 +153,7 @@ python3 playos_dev.py --host <ally> logs shell --grep playtime --level info --si
 
 - `config set` targets the **active profile's** store (`/data/profiles/<id>/settings/settings.json`)
   for theme/accent/status_bar/screenshot/reduce_motion/ui_sounds; `hdmi_mode` remains in the
-  system store (`/data/config/settings.json`). Everything except `hdmi_mode` needs
+  system store (`/data/config/settings.json`, also `time_zone`, `brightness`, `volume`). Everything except `hdmi_mode` needs
   `restart shell` to apply (the shell owns and may flush the store).
 - `status` reports the active `profile {id,name,color,guest}` and `doctor` includes a
   `profile` check; `shot`/`stream` find the newest screenshot across
