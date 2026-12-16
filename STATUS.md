@@ -1,7 +1,7 @@
 # STATUS
 
 > **scope** the only current-state document in this map ·
-> **last-verified** 2026-12-15 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
+> **last-verified** 2026-12-16 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
 > **cost** ~2.6k tokens
 >
 > States: `done` · `progress` · `spec` (specified, no code) · `parked` (code done, verification open).
@@ -47,6 +47,7 @@
 | 48 | done | host tests + device | Wi-Fi profiles: boot rejoin, silent reconnect, wrong key leaving the profile intact, and Forget→prompt all verified on the Ally; retry/re-arm, `saved` flag, `wifi` verbs. A network never joined is inherited, not separately tested |
 | 49 | done | host tests + device | time zone selection: IANA zones + tzdata (+295 KB), zone list in Date & Time, local-time manual entry; Athens selected, correct on screen, survives reboot (owner-confirmed) |
 | 50–52 | done | local-only | Galaga arcade polish, cabinet pass and Endless Assault; implemented/owner-observed 2026-12-08; not a release artifact |
+| 53 | parked | device + host | METracker sample port complete 2026-12-16: shipped sample `com.playos.sample-metracker` (samples `57353a7`), SDK device+desktop builds, PSP grep gate 0, package installs bin/manifest/icon/3 mods; Ally launch/audio/1080p/119–120 fps/clean TERMINATE (code 0) verified; human controller feel, audible audio and background/resume checks parked |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S40; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -55,33 +56,34 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `794140f` | `794140f` | — (S21 close-out) |
+| spec | `2e0c8c4` | `2e0c8c4` | — (S53 close-out) |
 | init | `c01be5f` | `c01be5f` | — (S21 profiles) |
 | compositor | `c435868` | `c435868` | — |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `e9acf0b` | `e9acf0b` | — (S21 storage helpers) |
-| shell | `0327753` | `0327753` | — (S21 user picker/settings) |
-| samples | `a9cbd87` | `2a15a16` | AGENTS docs only |
+| shell | `273d338` | `273d338` | — (S21 picker + brightness/volume + log out/power menu) |
+| samples | `57353a7` | `57353a7` | — (S53 METracker + input-demo CMakeLists) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
 Kernel `6.12.103`. `versions.lock` is the contract for fresh clones and CI; the workspace
 builds the working tree because `src/playos-*` are symlinks to the sibling repos.
-The Ally runs **0.3.4** on slot A (both slots 0.3.4 good, `/EFI` mounted); the Power-profile
-fix, S48 follow-up and S23.4 update flow are in the image. The `dev-v0.3.3` image is broken
-(no `/EFI`) — use `dev-v0.3.4`.
+The Ally runs **0.3.5** (`dev-v0.3.5` image: build-info spec `79670c9`, shell `cfc7a88`);
+the latest shell (`273d338`: smooth PS5 picker, Log Out, START power menu) is bind-mounted
+via devd hot-swap until the next image update. `dev-v0.3.3` is broken (no `/EFI`); the
+`dev-v0.3.5` update channel is live (`dev-latest`).
 
 ## Parked checks (code done, proof missing)
 
 1. **S32 tone feel and motion** — tone levels/click-free envelope, focus glow aesthetics, reduce-motion smoothness; needs a human ear/eye.
 2. **S28/S29 input matrix on the Ally** — controller routing across four columns, Settings panels, theme switch, OSK connect, launch/return, touch, per-screen frame times and the 12 ms budget. Every panel was captured via the dev debug selector; input could not be injected (no `/dev/uinput`).
-2. **S22 partial-upload rendering** — `LV_DISPLAY_RENDER_MODE_PARTIAL` + `glTexSubImage2D`; the spike's static screen flushed once.
-3. **S15 desktop windowed run** — `sdk/scripts/build-desktop.sh playos-samples/sdk-reference`, run `build-desktop/bin/game`; repro in `Sprint-15.md`.
-4. **S14.5 forced failure** — kill `playos-install-worker` mid-install; expect the error card, not a stalled bar.
-5. **S14.5 standalone installer rerun** — `PLAYOS_INSTALL_TARGET=… playos-installer`.
-6. **Live-path boot 5.63 s** vs the <5 s target — device-bound (dock USB hub); installed path is 3.28 s and meets it.
-7. **T9 CI release run** — `release.yml` signing verified by hand; one green CI run remains.
+3. **S22 partial-upload rendering** — `LV_DISPLAY_RENDER_MODE_PARTIAL` + `glTexSubImage2D`; the spike's static screen flushed once.
+4. **S15 desktop windowed run** — `sdk/scripts/build-desktop.sh playos-samples/sdk-reference`, run `build-desktop/bin/game`; repro in `Sprint-15.md`.
+5. **S14.5 forced failure** — kill `playos-install-worker` mid-install; expect the error card, not a stalled bar.
+6. **S14.5 standalone installer rerun** — `PLAYOS_INSTALL_TARGET=… playos-installer`.
+7. **Live-path boot 5.63 s** vs the <5 s target — device-bound (dock USB hub); installed path is 3.28 s and meets it.
 8. **F3 no-DRM case** — recovery needs no GL, but a machine with no DRM device still needs a console text UI.
-9. **S39 controller/audio/suspend** — the local Galaga port renders at 4× fill, runs ≥60 fps and exits cleanly under scripted play; physical D-pad/stick/A/B feel, audio output and the real overlay suspend/resume path need a human. Input cannot be injected (no `/dev/uinput`).
+9. **S39 controller/audio/suspend** — the local Galaga port renders at 4× fill, runs ≥60 fps and exits cleanly under scripted play; physical D-pad/stick/A/B feel, audio output and the real overlay suspend/resume path need a human.
+10. **S53 METracker human checks** — physical controller walk-through/feel, audible audio quality and the real overlay background/suspend/resume path (automated launch/audio/1080p/119–120 fps/TERMINATE already verified).
 
 ## Next up
 
@@ -97,6 +99,7 @@ fix, S48 follow-up and S23.4 update flow are in the image. The `dev-v0.3.3` imag
 - `03-repositories.md`-era claims that Wi-Fi/installer/recovery are unbuilt are obsolete.
 - 2026-09-12 / 09-13 fixes (RollbackSlot `boot.json`, 4 s recovery watch, hidden-overlay input,
   Ally d-pad, screencopy SIGABRT, overlay first-show dismiss, F3) are closed — details in `09-next-steps.md`.
+- **T9 CI release run:** `release.yml` dry-run run `49654764851` completed green (2026-12-15; no GitHub release created).
 
 ## Open follow-ups (not sprint work)
 
@@ -104,3 +107,4 @@ fix, S48 follow-up and S23.4 update flow are in the image. The `dev-v0.3.3` imag
 - Internal install runs the **old** kernel: the A/B payload is rootfs only.
 - QEMU guest `compositor-stderr.log` showed stale lines once; dev tooling only.
 - Spec `testing.md` gaps: P5 hostname identity, P6 missing dev tools, P7 `playos-ctl` unimplemented.
+- `PlayOS Device Test` workflow failures `49671648706` and `49819885235` were preflight `doctor` failures with the Ally offline; rerun when the device is online (no code fault found).
