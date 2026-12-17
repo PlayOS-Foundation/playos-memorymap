@@ -1,7 +1,7 @@
 # STATUS
 
 > **scope** the only current-state document in this map ·
-> **last-verified** 2026-12-16 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
+> **last-verified** 2026-12-17 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
 > **cost** ~2.6k tokens
 >
 > States: `done` · `progress` · `spec` (specified, no code) · `parked` (code done, verification open).
@@ -48,6 +48,7 @@
 | 49 | done | host tests + device | time zone selection: IANA zones + tzdata (+295 KB), zone list in Date & Time, local-time manual entry; Athens selected, correct on screen, survives reboot (owner-confirmed) |
 | 50–52 | done | local-only | Galaga arcade polish, cabinet pass and Endless Assault; implemented/owner-observed 2026-12-08; not a release artifact |
 | 53 | parked | device + host | METracker sample port complete 2026-12-16: shipped sample `com.playos.sample-metracker` (samples `57353a7`), SDK device+desktop builds, PSP grep gate 0, package installs bin/manifest/icon/3 mods; Ally launch/audio/1080p/119–120 fps/clean TERMINATE (code 0) verified; human controller feel, audible audio and background/resume checks parked |
+| 54 | done | device + emulator + host | Raylib GLSL 330→ES3 translation complete 2026-12-17: `playos_shader_compat.h` hooked in `rlLoadShader()` behind `PLATFORM_PLAYOS && GRAPHICS_API_OPENGL_ES3`; shell ctest 7/7 + ASan; SDK docs; rebuilt ally/emulator `libraylib.so.600` verified in squashfs; emulator musl test rendered; Ally (rebuilt lib bind-mounted, restored) translated upstream GLSL 330 pair (`id=6` vs default `3`, 721 frames) and `cel-shading` ES3 rendered; Ally rootfs rebuilt, device 0.3.5 until next update; shell pin `ca3a8fb`, spec `09d62fd` |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S40; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -56,12 +57,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `2e0c8c4` | `2e0c8c4` | — (S53 close-out) |
+| spec | `09d62fd` | `09d62fd` | — (S54 close-out + ADR-0020/S55–S59 plan) |
 | init | `c01be5f` | `c01be5f` | — (S21 profiles) |
 | compositor | `c435868` | `c435868` | — |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `e9acf0b` | `e9acf0b` | — (S21 storage helpers) |
-| shell | `273d338` | `273d338` | — (S21 picker + brightness/volume + log out/power menu) |
+| shell | `ca3a8fb` | `ca3a8fb` | — (S54 GLSL 330 translation + S21 shell work) |
 | samples | `57353a7` | `57353a7` | — (S53 METracker + input-demo CMakeLists) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
@@ -69,8 +70,9 @@ Kernel `6.12.103`. `versions.lock` is the contract for fresh clones and CI; the 
 builds the working tree because `src/playos-*` are symlinks to the sibling repos.
 The Ally runs **0.3.5** (`dev-v0.3.5` image: build-info spec `79670c9`, shell `cfc7a88`);
 the latest shell (`273d338`: smooth PS5 picker, Log Out, START power menu) is bind-mounted
-via devd hot-swap until the next image update. `dev-v0.3.3` is broken (no `/EFI`); the
-`dev-v0.3.5` update channel is live (`dev-latest`).
+via devd hot-swap until the next image update. The ally rootfs was rebuilt 2026-12-16 with
+the S54 `libraylib.so.600` (Ally on-device test bind-mounted it temporarily, then restored).
+`dev-v0.3.3` is broken (no `/EFI`); the `dev-v0.3.5` update channel is live (`dev-latest`).
 
 ## Parked checks (code done, proof missing)
 
@@ -87,8 +89,9 @@ via devd hot-swap until the next image update. `dev-v0.3.3` is broken (no `/EFI`
 
 ## Next up
 
-1. **S24 marketplace v1** (S23 + the Store screen are ready).
-2. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
+1. **S55 graphics stack enablement** — Lane E, ADR-0020: desktop GL 4.6/GLES 3.2/Vulkan 1.3 in the image (S56–S59 follow).
+2. **S24 marketplace v1** (S23 + the Store screen are ready).
+3. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
 
 ## Settled — do not re-investigate
 

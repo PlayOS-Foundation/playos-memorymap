@@ -1,7 +1,7 @@
 # ADRs — what is already decided
 
-> **scope** index of the 16 architecture decisions ·
-> **last-verified** 2026-12-06 · **source of truth** `playos-spec/src/adr/` ·
+> **scope** index of the 20 architecture decisions ·
+> **last-verified** 2026-12-17 · **source of truth** `playos-spec/src/adr/` ·
 > **cost** ~1k tokens
 
 Read the ADR before proposing a change that contradicts it; re-opening a decision needs a new
@@ -25,6 +25,10 @@ superseding ADR, not a commit. The "constrains you" column is the part that save
 | [0014](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0014-shell-ui-media-bar.md) | Raylib cross-media-bar shell; LVGL shell withdrawn | No LVGL in the shell; overlay OSK only. Third-party icons need a permissive licence + notice (Lucide ISC) |
 | [0015](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0015-dev-companion.md) | Dev-only companion channel, typed ops, loopback + token | No dev verbs on `control.sock`; no generic exec; production must not ship the service, marker or CLI |
 | [0016](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0016-boot-chain-ab.md) | Boot-chain A/B via a frozen PlayOS boot manager, selector + attempt counter | Never overwrite an installed manager over the network; selector and rootfs move together; QEMU proves rollback first |
+| [0017](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0017-system-time.md) | System time: kernel RTC, unauthenticated SNTP, one status contract | Clock authors stay in init; games read one status file/API, no ad-hoc NTP |
+| [0018](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0018-lvgl-overlay-osk.md) | LVGL stays for the overlay on-screen keyboard | No LVGL in the shell; overlay OSK only |
+| [0019](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0019-time-zone-tzdata.md) | Time zones by IANA name, backed by tzdata | No fixed offsets; use named zones and tzdata |
+| [0020](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0020-renderer-agnostic-sdk.md) | Renderer-agnostic SDK and multi-API graphics stacks (GL 4.6/GLES 3.2/Vulkan 1.3; raylib optional framework) | Do not add rendering to `libplayos`; renderers follow `game-window-contract.md`; raylib stays optional with ES3/GL43 variants |
 
 ## Open questions the ADRs do not settle
 

@@ -1,7 +1,7 @@
 # INTENTS — symptom or question → where the answer is
 
 > **scope** the lookup table an agent uses when the task is stated as a symptom, not a file ·
-> **last-verified** 2026-11-12 · **source of truth** the destinations it points at ·
+> **last-verified** 2026-12-17 · **source of truth** the destinations it points at ·
 > **cost** ~1.5k tokens
 
 Use this when you know *what you observe* but not *which document owns it*. Grep the Keyword
@@ -38,6 +38,8 @@ column if the table is not enough; `08-gotchas.md` has its own index keyed the s
 | update fails "internal error" and the running slot breaks | /EFI mountpoint, boot.json, active slot | `08-gotchas.md` | G-041 |
 | the UI vanished after a transition | overlay, handoff, foreground | `08-gotchas.md` | G-008, G-027 |
 | colours are wrong, red and blue swapped | BGR, XBGR8888, wl_shm | `08-gotchas.md` | G-001, G-032 |
+| desktop GLSL 330 shader falls back to default shader on device | GLSL 330 translation, shader, SHADER log | `08-gotchas.md` | G-042 |
+| QEMU emulator shell crash-loop: `invalid version for global playos_overlay_v1` | stale QEMU packages, local rebuild | `08-gotchas.md` | G-043 |
 | an LVGL screen draws nothing | texture, RGBA, hidden visibility | `08-gotchas.md` | G-032, G-035 |
 | no input reaches the game | input, libinput, seat | [`07-security.md`](07-security.md) | G-024, G-025, G-033 |
 | d-pad or buttons map wrongly on the Ally | ABS_HAT, hid-asus, mapping | ADR-0009 + `09-next-steps.md` | G-033 |

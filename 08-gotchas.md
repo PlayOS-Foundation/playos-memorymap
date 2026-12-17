@@ -1,7 +1,7 @@
 # 08 — Gotchas & Lessons Learned
 
 > **scope** accumulated traps and lessons, one entry per symptom ·
-> **last-verified** 2026-11-12 · **source of truth** observed behaviour on QEMU/Ally ·
+> **last-verified** 2026-12-17 · **source of truth** observed behaviour on QEMU/Ally ·
 > **cost** ~13k tokens — index only
 
 Do not read top to bottom: scan the index, find your symptom, jump to the `G-###` entry.
@@ -51,6 +51,8 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-039 | clock shows a wrong year | date, RTC, NTP | G-039 |
 | G-040 | fresh install offers its own version | boot.json 0.1.0, build-info | G-040 |
 | G-041 | update "internal error", running slot corrupted | /EFI mountpoint, boot.json, active slot | G-041 |
+| G-042 | desktop GLSL 330 shader falls back to default on PlayOS | shader, translation, SHADER log | G-042 |
+| G-043 | QEMU emulator: invalid version for playos_overlay_v1 | stale packages, protocol | G-043 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -90,21 +92,6 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
   the volume keys. When a game dies, read *how*: `signal=15` means something
   else terminated it (`TerminateGame from fd=N` in `init.log` — fd 10 is the
   shell's control connection), `code=0` means the game exited on its own.
-- **The live USB and an installed disk share every partition name.** Both use
-  `ESP`, `playos-a`, `playos-b`, `playos-data` as GPT names, so *anything* that
-  resolves a partition by name is ambiguous once an install exists — and the
-  first match in `/proc/partitions` is the NVMe. On the Ally a USB boot picked
-  the NVMe's ESP (no `EFI/playos/live-usb` marker there) and pivoted into the
-  *installed* slot, so "boot from USB" silently booted the installed system and
-  the installer option never appeared. The unambiguous signal is the firmware's
-  own record: `BootCurrent` → `Boot####` → device path (USB node = type 3
-  subtype 5/0x10), which is what `init` now consults
-  (`src/boot_media.c`, host-tested). Corollary: a live boot must not touch the
-  installed slot's `boot.json` counters, or repeated live boots can trip its
-  3-strike rollback. Related trap: the install-payload check used to
-  `mkdir("/mnt/...")`, which fails with EROFS when the root is the installed
-  squashfs — mount check points under `/run`.
-
 ## G-002 — Recovery / no-GPU path → blue screen and crash loop
 
 - **A boot decision that reads `/proc/cmdline` must run after
@@ -146,15 +133,6 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
   cannot rescue it either.
 
 
-- **A GL client cannot run on a software-rendered compositor, so recovery needs a
-  GL-free UI.** Forcing `WLR_RENDERER=pixman` starts the compositor but Raylib's
-  EGL then fails on the Ally (`failed to get driver name for fd -1` →
-  `eglInitialize 0x3001`); the shell exits, crash-loops and init leaves an empty
-  compositor (a blue screen). `playos-recovery` (new `playos-recovery` package)
-  is the answer: a `wl_shm` client that rasterises its own text, reads evdev
-  directly, and performs the menu actions over the trusted IPC. init starts it
-  when the shell hits its restart limit *in recovery*; the GL shell stays the
-  preferred UI whenever it works.
 - **Hooks for testing the broken-graphics path without a broken GPU:**
   `playos.renderer=pixman` (compositor software rendering) and `playos.noshell=1`
   (the shell fails on purpose). Both are kernel-cmdline options honoured by init;
@@ -828,3 +806,23 @@ After a clean install `boot.json` carries the manufactured `0.1.0`; compare
 No `/EFI` in the rootfs → the ESP never remounts after pivot → `update_apply` reads boot.json
 uninitialized and writes the active slot. Fix: post-build creates `/EFI`; init mounts the ESP
 on demand and refuses without boot.json or onto `/` (`91e9752`).
+
+## G-042 — desktop GLSL 330 shader falls back to default on PlayOS
+Symptom: shader works on desktop but renders unshaded on device; raylib logs
+`Failed to load custom shader code, using default shader`.
+
+Cause: PlayOS raylib compiles GLSL ES 3.00. S54 translates only exact `#version 330` /
+`#version 330 core` vertex/fragment sources (`playos_shader_compat.h`; log
+`translated GLSL 330 -> GLSL ES 3.00 (PlayOS)`). Other versions/profiles and desktop-only
+features fail at the ES compiler; desktop SDK builds use native desktop GLSL.
+
+Check `/data/log/game-<id>-stderr.log` for the translation/compiler lines; prefer native
+`#version 300 es`. See `playos-tools/docs/sdk.md` § Shader compatibility.
+
+## G-043 — QEMU emulator: invalid version for playos_overlay_v1
+Symptom: emulator shell/overlay exit 1 with `invalid version for global playos_overlay_v1
+(8): have 1, wanted 2`, restart loops, no autostart surface.
+
+Cause: stale local package binaries/protocol bindings in `output/emulator` after rebuilding
+only one component. Fix: rebuild all local components (`playos-runtime/compositor/shell/
+overlay-rebuild`) and rootfs.cpio, or run `make emulator-build`. See G-006.
