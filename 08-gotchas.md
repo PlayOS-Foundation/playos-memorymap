@@ -827,5 +827,4 @@ only one component. Fix: rebuild all local components and rootfs.cpio, or run
 `eglInitialize`/Vulkan fails in a game while root probe passes: libglvnd/Vulkan need
 `/usr/share/glvnd/egl_vendor.d/50_mesa.json` and `/usr/share/vulkan/icd.d/*.json` in the
 Landlock RO allowlist. `-rebuild` skips Mesa reconfigure — use `mesa3d-dirclean` + build when
-toggling `LIBGLVND`/`OPENGL_GLX`, remove stale non-GLVND EGL/GLES libs. Test:
-`scripts/gfx-capability-check.sh --sandbox`.
+toggling `LIBGLVND`/`OPENGL_GLX`, remove stale non-GLVND EGL/GLES libs.
