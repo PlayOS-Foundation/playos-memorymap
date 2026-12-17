@@ -52,7 +52,8 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-040 | fresh install offers its own version | boot.json 0.1.0, build-info | G-040 |
 | G-041 | update "internal error", running slot corrupted | /EFI mountpoint, boot.json, active slot | G-041 |
 | G-042 | desktop GLSL 330 shader falls back to default on PlayOS | shader, translation, SHADER log | G-042 |
-| G-043 | QEMU emulator: invalid version for playos_overlay_v1 | stale packages, protocol | G-043 |
+| G-043 | QEMU emulator: bad playos_overlay_v1 version | stale packages, protocol | G-043 |
+| G-044 | EGL/Vulkan works as root, fails sandboxed | glvnd, Vulkan ICD, Landlock | G-044 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -807,22 +808,24 @@ No `/EFI` in the rootfs → the ESP never remounts after pivot → `update_apply
 uninitialized and writes the active slot. Fix: post-build creates `/EFI`; init mounts the ESP
 on demand and refuses without boot.json or onto `/` (`91e9752`).
 
-## G-042 — desktop GLSL 330 shader falls back to default on PlayOS
+## G-042 — desktop GLSL 330 falls back to default on PlayOS
 Symptom: shader works on desktop but renders unshaded on device; raylib logs
 `Failed to load custom shader code, using default shader`.
-
-Cause: PlayOS raylib compiles GLSL ES 3.00. S54 translates only exact `#version 330` /
-`#version 330 core` vertex/fragment sources (`playos_shader_compat.h`; log
-`translated GLSL 330 -> GLSL ES 3.00 (PlayOS)`). Other versions/profiles and desktop-only
-features fail at the ES compiler; desktop SDK builds use native desktop GLSL.
-
-Check `/data/log/game-<id>-stderr.log` for the translation/compiler lines; prefer native
-`#version 300 es`. See `playos-tools/docs/sdk.md` § Shader compatibility.
+Cause: PlayOS raylib compiles GLSL ES 3.00; S54 translates only exact `#version 330` /
+`#version 330 core` vertex/fragment (`playos_shader_compat.h`, log `translated GLSL 330 ->
+GLSL ES 3.00 (PlayOS)`); other versions/desktop-only features fail at the ES compiler.
+Check `/data/log/game-<id>-stderr.log`; prefer native `#version 300 es`; see SDK docs.
 
 ## G-043 — QEMU emulator: invalid version for playos_overlay_v1
 Symptom: emulator shell/overlay exit 1 with `invalid version for global playos_overlay_v1
 (8): have 1, wanted 2`, restart loops, no autostart surface.
-
 Cause: stale local package binaries/protocol bindings in `output/emulator` after rebuilding
-only one component. Fix: rebuild all local components (`playos-runtime/compositor/shell/
-overlay-rebuild`) and rootfs.cpio, or run `make emulator-build`. See G-006.
+only one component. Fix: rebuild all local components and rootfs.cpio, or run
+`make emulator-build`. See G-006.
+
+## G-044 — EGL/Vulkan works as root but fails sandboxed
+`eglInitialize`/Vulkan fails in a game while root probe passes: libglvnd/Vulkan need
+`/usr/share/glvnd/egl_vendor.d/50_mesa.json` and `/usr/share/vulkan/icd.d/*.json` in the
+Landlock RO allowlist. `-rebuild` skips Mesa reconfigure — use `mesa3d-dirclean` + build when
+toggling `LIBGLVND`/`OPENGL_GLX`, remove stale non-GLVND EGL/GLES libs. Test:
+`scripts/gfx-capability-check.sh --sandbox`.

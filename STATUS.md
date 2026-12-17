@@ -49,6 +49,7 @@
 | 50–52 | done | local-only | Galaga arcade polish, cabinet pass and Endless Assault; implemented/owner-observed 2026-12-08; not a release artifact |
 | 53 | parked | device + host | METracker sample port complete 2026-12-16: shipped sample `com.playos.sample-metracker` (samples `57353a7`), SDK device+desktop builds, PSP grep gate 0, package installs bin/manifest/icon/3 mods; Ally launch/audio/1080p/119–120 fps/clean TERMINATE (code 0) verified; human controller feel, audible audio and background/resume checks parked |
 | 54 | done | device + emulator + host | Raylib GLSL 330→ES3 translation complete 2026-12-17: `playos_shader_compat.h` hooked in `rlLoadShader()` behind `PLATFORM_PLAYOS && GRAPHICS_API_OPENGL_ES3`; shell ctest 7/7 + ASan; SDK docs; rebuilt ally/emulator `libraylib.so.600` verified in squashfs; emulator musl test rendered; Ally (rebuilt lib bind-mounted, restored) translated upstream GLSL 330 pair (`id=6` vs default `3`, 721 frames) and `cel-shading` ES3 rendered; Ally rootfs rebuilt, device 0.3.5 until next update; shell pin `ca3a8fb`, spec `09d62fd` |
+| 55 | done | device + QEMU + host | Graphics stack enablement complete 2026-12-17: Ally dev+prod now ship GLVND (`libEGL.so.1`/`libGLESv2.so.2`/`libGL.so.1`, Mesa `libEGL_mesa`/`libGLX_mesa`, `/usr/share/glvnd/egl_vendor.d/50_mesa.json`) and Vulkan loader 1.4.317 + RADV (`libvulkan.so.1`, `/usr/share/vulkan/icd.d/radeon_icd..json`), Xorg/Xwayland unset; Landlock RO paths `/usr/share/vulkan/icd.d` + `/usr/share/glvnd` (init ctest 10/10); `gfx_probe` PASS root + sandboxed on Ally (GLES 3.2, GL 4.6 Core radeonsi, Vulkan 1.4.354 RADV); cel-shading rendered on GLVND image (EGL 1.5); dev rootfs +3.2 MiB (65.34 MB), prod 60.48 MB; prod QEMU boot check OK; init `f7126c7`, spec `8caab98` |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S40; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -57,8 +58,8 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `09d62fd` | `09d62fd` | — (S54 close-out + ADR-0020/S55–S59 plan) |
-| init | `c01be5f` | `c01be5f` | — (S21 profiles) |
+| spec | `8caab98` | `8caab98` | — (S55 close-out) |
+| init | `f7126c7` | `f7126c7` | — (S55 Landlock Vulkan/GLVND RO paths) |
 | compositor | `c435868` | `c435868` | — |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `e9acf0b` | `e9acf0b` | — (S21 storage helpers) |
@@ -68,11 +69,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 Kernel `6.12.103`. `versions.lock` is the contract for fresh clones and CI; the workspace
 builds the working tree because `src/playos-*` are symlinks to the sibling repos.
-The Ally runs **0.3.5** (`dev-v0.3.5` image: build-info spec `79670c9`, shell `cfc7a88`);
-the latest shell (`273d338`: smooth PS5 picker, Log Out, START power menu) is bind-mounted
-via devd hot-swap until the next image update. The ally rootfs was rebuilt 2026-12-16 with
-the S54 `libraylib.so.600` (Ally on-device test bind-mounted it temporarily, then restored).
-`dev-v0.3.3` is broken (no `/EFI`); the `dev-v0.3.5` update channel is live (`dev-latest`).
+The Ally currently boots the local S55 test image (`0.3.6-s55` applied to slot A; `/etc/playos/build-info` `PLAYOS_VERSION=dev`; old 0.3.5 remains in slot B for rollback). `dev-v0.3.6` is green and published on `dev-latest` (S54 only); `dev-v0.3.7` was tagged after S55 close-out so the Ally can update over the internet. `dev-v0.3.3` is broken (no `/EFI`).
 
 ## Parked checks (code done, proof missing)
 
@@ -89,7 +86,7 @@ the S54 `libraylib.so.600` (Ally on-device test bind-mounted it temporarily, the
 
 ## Next up
 
-1. **S55 graphics stack enablement** — Lane E, ADR-0020: desktop GL 4.6/GLES 3.2/Vulkan 1.3 in the image (S56–S59 follow).
+1. **S56 game window/WSI contract + raw GL/Vulkan clients** and **S57 renderer-agnostic SDK core** (Lane E, ADR-0020; S57 consumes S56 samples).
 2. **S24 marketplace v1** (S23 + the Store screen are ready).
 3. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
 
