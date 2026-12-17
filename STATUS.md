@@ -51,6 +51,7 @@
 | 54 | done | device + emulator + host | Raylib GLSL 330→ES3 translation complete 2026-12-17: `playos_shader_compat.h` hooked in `rlLoadShader()` behind `PLATFORM_PLAYOS && GRAPHICS_API_OPENGL_ES3`; shell ctest 7/7 + ASan; SDK docs; rebuilt ally/emulator `libraylib.so.600` verified in squashfs; emulator musl test rendered; Ally (rebuilt lib bind-mounted, restored) translated upstream GLSL 330 pair (`id=6` vs default `3`, 721 frames) and `cel-shading` ES3 rendered; Ally rootfs rebuilt, device 0.3.5 until next update; shell pin `ca3a8fb`, spec `09d62fd` |
 | 55 | done | device + QEMU + host | Graphics stack enablement complete 2026-12-17: Ally dev+prod now ship GLVND (`libEGL.so.1`/`libGLESv2.so.2`/`libGL.so.1`, Mesa `libEGL_mesa`/`libGLX_mesa`, `/usr/share/glvnd/egl_vendor.d/50_mesa.json`) and Vulkan loader 1.4.317 + RADV (`libvulkan.so.1`, `/usr/share/vulkan/icd.d/radeon_icd..json`), Xorg/Xwayland unset; Landlock RO paths `/usr/share/vulkan/icd.d` + `/usr/share/glvnd` (init ctest 10/10); `gfx_probe` PASS root + sandboxed on Ally (GLES 3.2, GL 4.6 Core radeonsi, Vulkan 1.4.354 RADV); cel-shading rendered on GLVND image (EGL 1.5); dev rootfs +3.2 MiB (65.34 MB), prod 60.48 MB; prod QEMU boot check OK; init `f7126c7`, spec `8caab98` |
 | 56 | done | device + host build | Game window/Wayland contract + raw WSI clients complete 2026-12-17: `game-window-contract.md` published/linked (launch env, globals, configure/first-frame, launch-state role classification, SIGSTOP/duplicate FOREGROUND, SIGTERM clean exit, input/audio/storage/exit); `gl-wsi-demo` (GLES3 + GL46 option) and `vulkan-wsi-demo` (Vulkan 1.3 + committed SPIR-V) no raylib, conditional packaging guarded by LIBGLVND/VULKAN_LOADER (QEMU sample build clean), Ally dev/prod rootfs seed both; Ally sandbox tests: GLES3/GL46/Vulkan WINDOW lines (ES 3.2, GL 4.6 Core, Vulkan 1.4.354 RADV), 1920x1080 screenshots, SYSTEM background/SIGSTOP/resume, libplayos A/B input, TERMINATE code 0; cel-shading regression OK; QEMU dev rootfs rebuilt/booted with overlay + fresh data disk (19 games seeded incl. both WSI samples); samples `68c4998`, spec `c81e513` |
+| 57 | done | host + emulator + device | Renderer-agnostic SDK core complete 2026-12-17: layered export (core toolchain/libplayos/Wayland-EGL-GLES-GL-Vulkan-ALSA headers+link closure+normalized pkg-config + wayland-protocols XML; raylib under `sdk/frameworks/raylib`, host raylib under `.../desktop`; desktop shim only under `sdk/desktop/install`), fixed `playos.pc` prefix/raylib coupling, isolated build-script pkg-config, `build-device`/`build-desktop` extra CMake args, smoke checks; export idempotent; all 17 raylib samples device+desktop; raw GLES3/GL46/Vulkan device builds musl + no libraylib; emulator `build-emulator.sh gl-wsi-demo` PASSED; Ally SDK-built GLES3 sample launched 1920x1080 EGL 1.5/GLES 3.2 Radeon clean exit; docs/`setup-ubuntu.sh`/memory-map recipe 17; tools `c30d757`, refdistro `5f95d2d`/`5bf43a9`, spec `ca1e990` |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S40; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -59,7 +60,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `c81e513` | `c81e513` | — (S56 close-out + QEMU evidence) |
+| spec | `ca1e990` | `ca1e990` | — (S57 close-out + Result) |
 | init | `f7126c7` | `f7126c7` | — (S55 Landlock Vulkan/GLVND RO paths) |
 | compositor | `c435868` | `c435868` | — |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
@@ -87,7 +88,7 @@ The Ally currently boots the local S55 test image (`0.3.6-s55` applied to slot A
 
 ## Next up
 
-1. **S57 renderer-agnostic SDK core** (Lane E, ADR-0020; consumes S56 samples), followed by **S58 raylib GL43 variant** and **S59 tooling/close-out**.
+1. **S58 raylib GL43 variant** (Lane E, ADR-0020; Sprint 57 framework layout is in place), followed by **S59 tooling/close-out**.
 2. **S24 marketplace v1** (S23 + the Store screen are ready).
 3. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
 
