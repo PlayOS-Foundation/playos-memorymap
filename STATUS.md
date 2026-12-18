@@ -54,6 +54,7 @@
 | 57 | done | host + emulator + device | Renderer-agnostic SDK core complete 2026-12-17: layered export (core toolchain/libplayos/Wayland-EGL-GLES-GL-Vulkan-ALSA headers+link closure+normalized pkg-config + wayland-protocols XML; raylib under `sdk/frameworks/raylib`, host raylib under `.../desktop`; desktop shim only under `sdk/desktop/install`), fixed `playos.pc` prefix/raylib coupling, isolated build-script pkg-config, `build-device`/`build-desktop` extra CMake args, smoke checks; export idempotent; all 17 raylib samples device+desktop; raw GLES3/GL46/Vulkan device builds musl + no libraylib; emulator `build-emulator.sh gl-wsi-demo` PASSED; Ally SDK-built GLES3 sample launched 1920x1080 EGL 1.5/GLES 3.2 Radeon clean exit; docs/`setup-ubuntu.sh`/memory-map recipe 17; tools `c30d757`, refdistro `5f95d2d`/`5bf43a9`, spec `ca1e990` |
 | 58 | done | host + images + device | Raylib ES3 + desktop GL 4.3 framework variants complete 2026-12-18: `libraylib-gl43.so.600` built from the same vendored source (EGL_OPENGL_API + 4.3 core + GLAD via eglGetProcAddress; no libGL/GLESv2 NEEDED), ES3 `libraylib.so.600` ABI identical (933 symbols); `playos-raylib-gl43` hidden package + wrapper option + SDK export `raylib-playos-gl43.pc`; both libs in dev+prod rootfs squashfs; smoke green, all 17 raylib samples device+desktop; Ally SDK-built probe: OpenGL 4.6 (Core Profile) Mesa 26.1.6, RL_OPENGL_43, native #version 330 shader id 6, no S54 translation log, 1920x1080 screenshot, 55.79 fps, clean terminate exit 0; ES3 final-lib regression translates 330 + PASS; shell `23cbe82`, spec `1e7d129` |
 | 59 | done | host + qemu + emulator + device | Graphics SDK tooling/templates implemented 2026-12-18: `PlayOSShaders.cmake` host GLSL→SPIR-V (glslangValidator 15.1.0; clear missing-tool error), templates `gl-wsi` (GLES3/GL46/desktop), `vulkan-wsi` (generated SPIR-V), `raylib-game` (ES3/GL43 device pkg-config + desktop `RAYLIB_DIR`), `validate-templates.sh` 7 checks wired into `smoke.sh`; `docs/graphics.md` capability matrix/limits/porting guide + `docs/sdk.md` updated; host ctests 10/10,2/2,6/6,7/7,1/1; all 17 raylib samples device+desktop 0 fail; smoke + templates ok; emulator `gl-wsi-demo` PASSED; QEMU boot check OK; dev/prod squashfs contain both raylib libs + raw samples; Ally checks 2026-12-18 (image 0.3.7, pre-S58): gfx_probe root+sandbox PASS (GLES 3.2, GL 4.6 Core, Vulkan 1.4.354 RADV/loader 1.4.317), SDK raw gl-wsi GLES3/GL46 + vulkan-wsi WINDOW lines + clean TERMINATE code 0, cel-shading ES3.2, raylib GL43 probe PASS 55.84 fps (game-local lib), shell screenshot/bench 8.2 fps idle, mvp-smoke/perf-baseline/boot-timeline collected (boot ready 3.104 s); QEMU shell update E2E **26/26 PASSED** under TCG after shell debug-screen fix (`ad8b3b0`) + test screenshot-path fix; Ally updated to rebuilt dev image (`dev-s59-20261218` bundle, slot a) with system ES3/GL43 libs + raw WSI samples (system-lib GL43 probe PASS 55.95 fps); docs/graphics.md + memory-map updates; tools `c519b5e`, spec `f2b4806`/`782aeb0` |
+| 60 | implemented (core) | device + host | XMB-inspired shell/login visual polish implemented 2026-12-18: Inter OFL font + updated typography/metrics (`ui_metrics` quantizer), `ui_tokens`/`layout_math`/`ui_chrome`/`hud_model`/`shell_hud`/`background` ribbons/glows, vertical-rail Home + horizontal cards/Games shelves, hero Game Detail, profile-card picker (Create New User → users → Guest) + glass modals, Settings/About/Time/Gallery/Recovery/Installer restyle (Recovery/Installer static no-wave path), 16 original SVG/PNG icons + registry/procedural fallback; host ctest 10/10 (new layout_math/hud_model/icons); package rebuilt + deployed to Ally (`7d68a5e…`), screenshots/OCR verified login/manage/Home/detail/Settings/About/Gallery/Recovery/Installer/Network/System, HUD full+off, idle 8.2–8.4 fps; shell `0e4834f`/`06040ff`, spec `4db7b81`/`d99a0ac`. Parked: 5-theme/reduce-motion/fallback visual matrix, interaction p95 bench, physical/touch walkthrough, full image rebuild |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S40; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -62,12 +63,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `782aeb0` | `782aeb0` | — (S59 close-out + follow-up Result) |
+| spec | `d99a0ac` | `d99a0ac` | — (S60 Result + parked checks) |
 | init | `f7126c7` | `f7126c7` | — (S55 Landlock Vulkan/GLVND RO paths) |
 | compositor | `c435868` | `c435868` | — |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `e9acf0b` | `e9acf0b` | — (S21 storage helpers) |
-| shell | `ad8b3b0` | `ad8b3b0` | — (S59 follow-up: debug-screen system/network override) |
+| shell | `06040ff` | `06040ff` | — (S60 XMB visual system, HUD, login cards, icons) |
 | samples | `68c4998` | `68c4998` | — (S56 raw GL/Vulkan WSI samples) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
@@ -86,13 +87,15 @@ The Ally currently boots the local S55 test image (`0.3.6-s55` applied to slot A
 7. **Live-path boot 5.63 s** vs the <5 s target — device-bound (dock USB hub); installed path is 3.28 s and meets it.
 8. **F3 no-DRM case** — recovery needs no GL, but a machine with no DRM device still needs a console text UI.
 9. **S39 controller/audio/suspend** — the local Galaga port renders at 4× fill, runs ≥60 fps and exits cleanly under scripted play; physical D-pad/stick/A/B feel, audio output and the real overlay suspend/resume path need a human.
-10. **S53 METracker human checks** — physical controller walk-through/feel, audible audio quality and the real overlay background/suspend/resume path (automated launch/audio/1080p/119–120 fps/TERMINATE already verified).
+10. **S60 visual/perf matrix** — 5-theme/accent + reduce-motion + procedural-fallback screenshots, 1280×720 host pass, `playos-dev bench` interaction p95 (<16.7 ms), physical controller/touch walkthrough, Game Detail launch/terminate + Settings/Network/System/Power actions, Recovery/Installer no-GL hardware path, full dev/prod image rebuild.
+11. **S53 METracker human checks** — physical controller walk-through/feel, audible audio quality and the real overlay background/suspend/resume path (automated launch/audio/1080p/119–120 fps/TERMINATE already verified).
 
 ## Next up
 
-1. **S60 PlayOS Shell & Login visual/interaction polish** (Lane F; specified and reviewed implementation-ready 2026-12-18 — XMB-inspired, PlayOS branding, existing features only; add Inter OFL font + updated metrics/tests, vertical rail nav, HUD model, 16-icon registry/fallback, 3 new headless tests).
-2. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
-3. **S24 marketplace v1** (S23 + the Store screen are ready).
+1. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
+2. **S24 marketplace v1** (S23 + the Store screen are ready).
+3. **S60 parked visual/perf checks** (5-theme/reduce-motion/fallback matrix, interaction p95,
+   physical/touch walkthrough, full image rebuild) — see STATUS row 60 / Sprint-60 Result.
 
 ## Settled — do not re-investigate
 
