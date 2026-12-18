@@ -3,7 +3,7 @@
 > **trigger** "hot-swap the shell", "playos-dev", "why is devd not running?", "deploy over SSH",
 > "update the rootfs without USB", "resume a dropped upload", "crash triage", "frame times",
 > "stream the screen" ·
-> **last-verified** 2026-12-18 (S47 time and S48 wifi ops verified in devd) ·
+> **last-verified** 2026-12-18 (S63 bench/perf/logs/profile/tune/monitor/baseline) ·
 > **danger** none; flashing is a different recipe
 
 **Preconditions** — a **dev** image (production has no `playos-devd`), SSH reachable (USB-C
@@ -29,6 +29,34 @@ python3 playos_dev.py --host <ally> logs shell -f
 python3 playos_dev.py --host <ally> bench 6
 python3 playos_dev.py --host <ally> rollback
 ```
+
+**Profiling, tune/monitor and baselines (S63)**
+
+```sh
+python3 playos_dev.py --host <ally> bench 6 --target shell   # shell|compositor|overlay|game[:id]
+python3 playos_dev.py --host <ally> perf                     # games, GPU mclk/VRAM, thermal, power, audio
+python3 playos_dev.py --host <ally> logs game:com.playos.sample-bunnymark -f
+python3 playos_dev.py --host <ally> tune --target game --seconds 10 --out report.json --csv report.csv
+python3 playos_dev.py --host <ally> profile --seconds 5 --target shell --out shell.json
+python3 playos_dev.py --host <ally> monitor --interval 1    # live host-side view; Ctrl-C exits
+
+# benchmark suite + baseline compare (host-side compare works on saved reports too)
+python3 playos_dev.py --host <ally> test --suite bench-smoke --baseline baselines/ally-1080p.json
+python3 playos_dev.py --host <ally> test --suite bench-smoke --update-baseline baselines/ally-1080p.json
+python3 playos_dev.py compare --run report.json --baseline baselines/ally-1080p.json
+```
+
+- `bench` reads S62 `PERF` records (or legacy lines) and returns `null` for unavailable fields;
+  `source` says `metrics` or `legacy`. `target:"compositor"` is the compositor's view of role
+  `shell`; `overlay` is the compositor's overlay record; `game` is the running game (app log
+  preferred, compositor fallback).
+- `profile` blocks devd for its duration (1–300 s); `tune` wraps it with a summary print and
+  optional downloads. Reports JSON+CSV live in `/data/devd/reports/` (newest 20 retained) and
+  include context: image build-info, profile, performance profile, power, sensors before/after.
+- `bench-smoke` (in `suites/`) captures `shell-idle` and `bunnymark` profiles. `--baseline`
+  fails on FPS/low regression >10% (default) or p95/p99 increase >10% or GPU temp +5 °C; missing
+  metrics are reported `skipped:missing_metric`; `--update-baseline` is explicit and requires
+  one target. `baselines/ally-1080p.json` now carries the 2026-12-18 Ally run (`shell-idle` ~8.1 fps, `bunnymark` ~119.8 fps); refresh it with `--update-baseline` after material image/driver changes.
 
 **Rootfs over the network (S31, dev images)**
 
@@ -65,8 +93,8 @@ python3 playos_dev.py --host <ally> push FILE --dest /data/x --raw --resume-id <
   quotes the surrounding lines from the owning service log. `/data/cores` is reported when
   present, but **coredumps are not produced** (`core_pattern=core`, no `RLIMIT_CORE`), so
   treat dmesg + log context as the real evidence.
-- `perf` parses the shell's `fps (… p50=… p95=… max=…)` 5 s line plus 250 ms CPU/RSS per
-  service and GPU sysfs (`gpu_busy_percent`, `pp_dpm_sclk`, `hwmon*/temp1_input`). An empty
+- `perf` reads the latest shell `PERF` record (legacy fallback) plus 250 ms CPU/RSS per
+  service/game, GPU/VRAM/clock/temp, thermal zones, power/profile and ALSA state/xruns and GPU sysfs (`gpu_busy_percent`, `pp_dpm_sclk`, `hwmon*/temp1_input`). An empty
   fps block means the shell is still starting.
 - `stream` is opt-in, 1–2 fps, ≤60 s, base64 PNG events; frames are **dropped, not
   buffered**, if the link is slow, and `logs_stop` ends it early. It shares the log
@@ -202,7 +230,7 @@ dimensions are 1920×1080; `bench` returns a non-zero FPS.
 - `not_found` for hot-swap — push the binary/assets first; staging paths are relative to
   `/data/devd/`.
 - `denied` on assets — the tar is not strict ustar, or contains a symlink/hardlink/device/`..`.
-- `bench: no FPS line` — the shell is still starting; retry after a 5 s log line.
+- `bench: no metrics in bench window` — wait for a 5 s `PERF` window (S62 image) or check that the target log exists; legacy images still produce the available fields and `null` for others.
 - `perf` shows an empty fps block for the same reason; CPU/RSS/GPU still populate.
 - `stream` returns no frames — it is opt-in per call and shares the log subscription;
   check `logs shell` first and keep `--seconds` short on slow links.

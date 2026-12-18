@@ -26,6 +26,8 @@ python3 playos_dev.py targets set <id> --cap hdmi=1 --label hdmi
 python3 playos_dev.py --host 192.168.0.115 test --suite smoke
 python3 playos_dev.py test --suite smoke --target <id>
 python3 playos_dev.py test --all --suite smoke --jobs 2 --report /tmp/report.json
+python3 playos_dev.py --host <id> test --suite bench-smoke --baseline baselines/ally-1080p.json
+python3 playos_dev.py --host <id> test --suite bench-smoke --update-baseline baselines/ally-1080p.json --baseline-target-class ally-1080p
 
 # a second run on the same device fails fast, or waits for the holder
 python3 playos_dev.py test --all --suite smoke --wait-lock 60

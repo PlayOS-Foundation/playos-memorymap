@@ -2,7 +2,7 @@
 
 > **scope** the only current-state document in this map ·
 > **last-verified** 2026-12-18 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
-> **cost** ~2.6k tokens
+> **cost** ~5.5k tokens
 >
 > States: `done` · `progress` · `spec` (specified, no code) · `parked` (code done, verification open).
 > Evidence: `device` (ROG Ally) · `qemu` · `zenbook` · `host` (ctest) · `none`.
@@ -57,6 +57,9 @@
 | 60 | implemented (core) | device + host | XMB-inspired shell/login visual polish implemented 2026-12-18: Inter OFL font + updated typography/metrics (`ui_metrics` quantizer), `ui_tokens`/`layout_math`/`ui_chrome`/`hud_model`/`shell_hud`/`background` ribbons/glows, vertical-rail Home + horizontal cards/Games shelves, hero Game Detail, profile-card picker (Create New User → users → Guest) + glass modals, Settings/About/Time/Gallery/Recovery/Installer restyle (Recovery/Installer static no-wave path), 16 original SVG/PNG icons + registry/procedural fallback; host ctest 10/10 (new layout_math/hud_model/icons); package rebuilt + deployed to Ally (`7d68a5e…`), screenshots/OCR verified login/manage/Home/detail/Settings/About/Gallery/Recovery/Installer/Network/System, HUD full+off, idle 8.2–8.4 fps; shell `0e4834f`/`06040ff`, spec `4db7b81`/`d99a0ac`. Second pass: 5-theme + 4-accent matrix, reduce_motion, device procedural fallback (assets hidden), 720p host pass, Game Detail launch/terminate + Settings/Network/System→About/Power flows, interaction 51.3–55.5 fps p50 16.7ms p95 19.4ms; fixes `4020cb3` (Games lands on first game row) + `36201dc` (background overdraw trim); `make ally-build` + `make ally-production-build` both green (64M/59M squashfs contain S60 shell/Inter/16 icons). Parked: physical/touch + human aesthetic, Recovery/Installer no-GL hardware, QEMU boot smoke, strict p95 <16.7ms |
 | 61 | implemented | host + device (partial drive) | Screenshot Albums implemented 2026-12-18: per-profile album directories under `screenshots/`; `gallery_scan` album field + validation + recursive All / single-album scan + sorted album list + hidden/symlink ignore; gallery X Albums menu (All/albums/Create + Rename/Delete hints), START Move (remove/albums/New Album), OSK create/rename, delete album returns screenshots to root, album badges, scoped empty states, S60 glass modals/hints; host ctest 10/10 (extended `test_gallery`); target shell `0a9d15ee…` deployed; Ally verified Albums modal, TestAlbum scope + empty state, Create OSK prompt; parked: full on-device move/rename/delete drive (devd virtual pad START maps to DPAD_UP) + physical-controller walkthrough; shell `a4c05b2`, spec `0c6a0bb` |
 
+| **62** | **done** | host + QEMU + device | Performance metrics contract implemented 2026-12-18: `performance-metrics.md` (schema, origin/role, V1–V3 golden vectors, methodology), header-only SDK `playos_perf.h` exported to `$SDK/include/playos_perf.h`, init dev-gated `PLAYOS_METRICS=1` for games, shell rendered-frame `PERF` records, compositor per-role `PERF` (new overlay counter), `sdk-reference` helper integration; no ABI/library change. Evidence: host ctests 11/11 init, 11/11 shell, 2/2 compositor + helper/tools tests; QEMU boot + game PERF; Ally `dev-s63-20261218b` shell/compositor PERF + sdk-reference game 55.67 fps with `PLAYOS_METRICS=1`. Parked: production image rebuild/lint (marker-gated path inactive without devd.enable); QEMU TCG schema only. Pins: init `f9c8f85`, shell `acb1a19`, compositor `c1c6430`, samples `a0956d2`, spec `24a2532` |
+| **63** | **done** | host + QEMU + device | Dev companion profiling/tune/monitor/baseline complete 2026-12-18: devd `metrics.c` parser + truthful `bench` targets, richer `perf` (games/GPU/thermal/power/audio), `logs game:<id>`, `profile` JSON+CSV reports (20 retained, `reports/…` download), capability; CLI/MCP `bench --target`/`logs game:`/`profile`/`tune`/`monitor`/`compare`, suite thresholds + `profile` step, baseline compare/update + `suites/bench-smoke.json` + populated `baselines/ally-1080p.json`; fixed log-tail ring buffer and empty-window timestamp reset. Evidence: devd-util 1/1, Python 33/33, check-sprints/mdbook/check-map clean; QEMU schema/profile/tune/game helper; Ally `dev-s63-20261218b` (slot A good) real bench 8.09 fps/119.78 fps game, profile/tune/power/GPU/audio, `bench-smoke` baseline update + two passes. Parked: production image rebuild/lint; QEMU TCG FPS thresholds |
+
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S40; B = identity S27→S25/S26; C = profiles/updates/store).
 
@@ -64,18 +67,18 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `0c6a0bb` | `0c6a0bb` | — (S61 Screenshot Albums) |
-| init | `f7126c7` | `f7126c7` | — (S55 Landlock Vulkan/GLVND RO paths) |
-| compositor | `c435868` | `c435868` | — |
+| spec | `24a2532` | `24a2532` | — (S62/S63 close-out) |
+| init | `f9c8f85` | `f9c8f85` | — (S62 dev-gated PLAYOS_METRICS) |
+| compositor | `c1c6430` | `c1c6430` | — (S62 PERF records) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `e9acf0b` | `e9acf0b` | — (S21 storage helpers) |
-| shell | `d7a7357` | `d7a7357` | — (S61 screenshot albums + virtual pad default remap) |
-| samples | `68c4998` | `68c4998` | — (S56 raw GL/Vulkan WSI samples) |
+| shell | `acb1a19` | `acb1a19` | — (S62 PERF metrics) |
+| samples | `a0956d2` | `a0956d2` | — (S62 optional PERF helper in sdk-reference) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
 Kernel `6.12.103`. `versions.lock` is the contract for fresh clones and CI; the workspace
 builds the working tree because `src/playos-*` are symlinks to the sibling repos.
-The Ally currently boots the local S55 test image (`0.3.6-s55` applied to slot A; `/etc/playos/build-info` `PLAYOS_VERSION=dev`; old 0.3.5 remains in slot B for rollback). `dev-v0.3.6` is green and published on `dev-latest` (S54 only); `dev-v0.3.7` was tagged after S55 close-out so the Ally can update over the internet. `dev-v0.3.3` is broken (no `/EFI`).
+The Ally currently boots `dev-s63-20261218b` (slot A, both slots good; `/etc/playos/build-info` `PLAYOS_VERSION=dev`; slot B holds the prior S63 build for rollback). Baseline `baselines/ally-1080p.json` was recorded from this device. `dev-v0.3.7` remains the latest published dev tag; `dev-v0.3.3` is broken (no `/EFI`).
 
 ## Parked checks (code done, proof missing)
 
@@ -90,6 +93,7 @@ The Ally currently boots the local S55 test image (`0.3.6-s55` applied to slot A
 9. **S39 controller/audio/suspend** — the local Galaga port renders at 4× fill, runs ≥60 fps and exits cleanly under scripted play; physical D-pad/stick/A/B feel, audio output and the real overlay suspend/resume path need a human.
 10. **S60 human/perf checks** — physical controller/touch walkthrough, human aesthetic/contrast sign-off for high-contrast/OLED, Recovery/Installer no-GL hardware case (F3 no-DRM), QEMU boot smoke after image rebuild, strict interaction p95 <16.7 ms (measured 19.4 ms).
 11. **S53 METracker human checks** — physical controller walk-through/feel, audible audio quality and the real overlay background/suspend/resume path (automated launch/audio/1080p/119–120 fps/TERMINATE already verified).
+12. **S62/S63 production-image gating and QEMU FPS thresholds** — dev images verified on QEMU/ROG Ally; production images were not rebuilt/linted (dev-marker-gated paths), and QEMU TCG/softpipe is too slow for FPS thresholds (schema/tooling only).
 
 ## Next up
 
@@ -98,6 +102,7 @@ The Ally currently boots the local S55 test image (`0.3.6-s55` applied to slot A
 3. **S60 parked checks** (physical/touch + human aesthetic sign-off, Recovery/Installer
    no-GL hardware case, QEMU boot smoke, strict p95 <16.7 ms) — see STATUS row 60 /
    Sprint-60 Result.
+4. **S64** — Benchmark workloads and regression CI (next in the profiling lane; then optional S65 profiling image and S66 HUD) — see roadmap lane D.
 
 ## Settled — do not re-investigate
 
