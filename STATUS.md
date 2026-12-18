@@ -90,7 +90,7 @@ The Ally currently boots the local S55 test image (`0.3.6-s55` applied to slot A
 
 ## Next up
 
-1. **S60 PlayOS Shell & Login visual/interaction polish** (Lane F; specified 2026-12-18 — XMB-inspired, PlayOS branding, existing features only).
+1. **S60 PlayOS Shell & Login visual/interaction polish** (Lane F; specified and reviewed implementation-ready 2026-12-18 — XMB-inspired, PlayOS branding, existing features only; add Inter OFL font + updated metrics/tests, vertical rail nav, HUD model, 16-icon registry/fallback, 3 new headless tests).
 2. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
 3. **S24 marketplace v1** (S23 + the Store screen are ready).
 
