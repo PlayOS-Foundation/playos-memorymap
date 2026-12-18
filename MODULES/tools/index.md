@@ -47,6 +47,12 @@ graph LR
 - `sdk/scripts/build-desktop.sh` — host glibc window build.
 - `sdk/scripts/build-emulator.sh` — device build, stages `/data/games/<id>/`, boots via
   `refdistro/scripts/emulator-run.sh`.
+- `sdk/scripts/validate-templates.sh` — builds all starter templates (gl-wsi gles3/gl46/
+  desktop, vulkan-wsi device + SPIR-V, raylib-game es3/gl43/desktop); called by `smoke.sh`.
+- `sdk/cmake/PlayOSShaders.cmake` — host-only `playos_compile_spirv()` GLSL→SPIR-V helper
+  (`glslangValidator`/`glslc`); used by `templates/vulkan-wsi`.
+- `templates/{gl-wsi,vulkan-wsi,raylib-game}` — committed copyable starters with manifest/
+  icon/README; device raylib uses pkg-config variants, desktop uses `RAYLIB_DIR`.
 - `tools/sync-playos-protocol.sh` — copies the canonical XML to every mirror; `--check` for CI.
 - `tools/check-large-deletions.sh` — flags any file losing >50 % and ≥100 lines.
 
@@ -55,6 +61,10 @@ graph LR
 | Path | Role |
 |---|---|
 | `sdk/scripts/build-{device,desktop,emulator,smoke}.sh` | the three profiles + post-export verification |
+| `sdk/scripts/validate-templates.sh` | builds/validates all starter templates |
+| `sdk/cmake/PlayOSShaders.cmake` | host GLSL→SPIR-V helper (`glslangValidator`/`glslc`) |
+| `templates/` | starter templates `gl-wsi`, `vulkan-wsi`, `raylib-game` |
+| `docs/graphics.md` | capability matrix, limits and framework-porting guide |
 | `sdk/cmake/playos-toolchain.cmake` | musl toolchain, sysroot-only search |
 | `sdk/pkgconfig/playos.pc` | platform-only `-lplayos` (no raylib requirement); generated core graphics pcs sit beside it |
 | `sdk/frameworks/raylib/` | optional raylib 6.0 framework: ES3 (`raylib-playos.pc`) + GL 4.3 core (`raylib-playos-gl43.pc`) device variants, host desktop under `desktop/` |
@@ -64,11 +74,15 @@ graph LR
 
 ## Interfaces
 
-**Exposes** — CLI scripts, core + framework `.pc` files, one toolchain file.
+**Exposes** — CLI scripts, core + framework `.pc` files, one toolchain file, shader helper
+CMake module, starter templates.
 
 **Consumes** — env `PLAYOS_SDK` (must point at `sdk/`, not the repo root),
-`PLAYOS_REFDISTRO`, `PLAYOS_ALLOW_BIG_DELETE`; `manifest.json` when staging the emulator payload;
-`wayland-scanner` for the sync check.
+`PLAYOS_REFDISTRO`, `PLAYOS_ALLOW_BIG_DELETE`, `PLAYOS_TEMPLATES_DIR`,
+`PLAYOS_SPIRV_COMPILER`; `manifest.json` when staging the emulator payload;
+`wayland-scanner` for the sync check; `glslangValidator`/`glslc` on the build host for Vulkan
+SPIR-V. `pkg-config playos` must not be used for desktop builds (it points at musl core);
+use `PLAYOS_PLATFORM_API_DIR` hints.
 
 ## Build, test, run
 
@@ -100,7 +114,11 @@ Stateless scripts.
   `sdk/lib` to desktop links.
 - All core `.pc` files must use `prefix=${pcfiledir}/..`; `../..` resolves to `playos-tools/`.
 - `build-{device,desktop}.sh` accept extra CMake args after the build dir (e.g.
-  `-DPLAYOS_GL_API=gl46`).
+  `-DPLAYOS_GL_API=gl46`, `-DPLAYOS_RAYLIB_VARIANT=gl43`).
+- Starter templates live under `templates/` (not generated `sdk/`); changing SDK layout
+  requires updating both and running `validate-templates.sh` (also in `smoke.sh`).
+- No shader compiler in the target image; Vulkan GLSL compiles on the host via
+  `PlayOSShaders.cmake` (`glslang-tools` host package).
 - Add a new mirror only to the `MIRRORS` list (`sync-playos-protocol.sh:26`) — never copy by hand.
 - `--check` fails on `wayland-scanner` **warnings**, not just errors.
 - **Correction (2026-11-12):** `08-gotchas.md` `G-034` claimed this guard is installed as a

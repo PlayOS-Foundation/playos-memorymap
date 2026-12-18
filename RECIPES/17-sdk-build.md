@@ -1,15 +1,16 @@
 # 17 — Export and use the PlayOS SDK (layered core + optional raylib)
 
 > **trigger** "build a game with the SDK", "export-sdk", "pkg-config playos", "sdk-reference build", "raylib framework", "build-device/build-desktop/build-emulator" ·
-> **last-verified** 2026-12-18 (Sprint 58 raylib GL43 variant) ·
+> **last-verified** 2026-12-18 (Sprint 59 templates + shader helper) ·
 > **danger** none
 
 **Preconditions** — a completed Ally Buildroot output (`playos-refdistro/output/ally`, or pass
 another output path) and host prerequisites installed by
 `playos-refdistro/scripts/setup-ubuntu.sh`: `pkg-config`, `wayland-scanner`
 (`libwayland-bin`), `wayland-protocols`, `libwayland-dev`, Mesa EGL/GLES/GL (`libegl1-mesa-dev`,
-`libgles2-mesa-dev`, `libgl-dev`), `libvulkan-dev`, `libasound2-dev`, and for the desktop
-raylib Wayland backend `libdecor-0-dev` + `libxkbcommon-dev`.
+`libgles2-mesa-dev`, `libgl-dev`), `libvulkan-dev`, `libasound2-dev`, `glslang-tools` (host SPIR-V compiler
+for the shader helper), and for the desktop raylib Wayland backend `libdecor-0-dev` +
+`libxkbcommon-dev`.
 
 **Steps**
 
@@ -43,6 +44,15 @@ PKG_CONFIG_PATH="$PLAYOS_SDK/frameworks/raylib/pkgconfig" \
 # Desktop GL 4.3 framework variant
 PKG_CONFIG_PATH="$PLAYOS_SDK/frameworks/raylib/pkgconfig" \
   pkg-config --cflags --libs raylib-playos-gl43
+
+# 7. Starter templates (7 build checks; smoke.sh runs this automatically)
+"$PLAYOS_SDK/scripts/validate-templates.sh"
+
+# 8. Vulkan shader helper (host-only): PlayOSShaders.cmake compiles GLSL -> SPIR-V
+#    via glslangValidator -V --target-env vulkan1.3; see templates/vulkan-wsi/CMakeLists.txt
+cd /home/nikmes/playos/playos-tools/templates/vulkan-wsi
+"$PLAYOS_SDK/scripts/build-device.sh" . /tmp/build-vk
+ls /tmp/build-vk/resources/tri.vert.spv /tmp/build-vk/resources/tri.frag.spv
 ```
 
 Layout reference: `sdk/include` + `sdk/lib` + `sdk/pkgconfig` + `sdk/share/wayland-protocols`
@@ -51,11 +61,14 @@ are Platform Core; `sdk/desktop/install` is the host `libplayos` shim;
 variants — `libraylib.so.600` / `raylib-playos.pc` (ES3 default, S54 shader translation) and
 `libraylib-gl43.so.600` / `raylib-playos-gl43.pc` (desktop GL 4.3 core, native GLSL 330; GL
 loaded via GLAD/`eglGetProcAddress`, no `libGL`/`libGLESv2` NEEDED) — and
-`sdk/frameworks/raylib/desktop` is the host raylib. Generated dirs are gitignored; never
-hand-edit them. Documentation: `playos-tools/docs/sdk.md`.
+`sdk/frameworks/raylib/desktop` is the host raylib. Starter templates live in
+`playos-tools/templates/{gl-wsi,vulkan-wsi,raylib-game}`; the host SPIR-V helper is
+`sdk/cmake/PlayOSShaders.cmake`; validation is `sdk/scripts/validate-templates.sh`.
+Generated dirs are gitignored; never hand-edit them. Documentation: `playos-tools/docs/sdk.md`
+and `playos-tools/docs/graphics.md` (capability matrix, limits, framework-porting guide).
 
 **Success signal** — `export-sdk.sh` prints core/framework inventory and `SDK ready at ...`;
-`smoke.sh` ends `smoke: ok (...)`; `file /tmp/build-device/bin/game` reports
+`smoke.sh` ends `smoke: ok (...)` and `validate-templates.sh` ends `templates: ok (...)`; `file /tmp/build-device/bin/game` reports
 `interpreter /lib/ld-musl-x86_64.so.1`; raw device binaries show no `libraylib` in
 `readelf -d`.
 
@@ -65,7 +78,10 @@ generation; desktop raw builds fail without host Mesa/Vulkan/Wayland dev package
 raylib X11-only warning means `libdecor-0-dev` is missing; QEMU on a host without KVM falls
 back to TCG and needs a longer `--timeout` (200 s passed for `gl-wsi-demo`); a GL43 raylib
 pointer crash at IP 0 means `rlLoadExtensions` must be called before any `rl*`/GL call and
-`KHRONOS_APIENTRY` defined before `<EGL/egl.h>` (see gotcha G-045).
+`KHRONOS_APIENTRY` defined before `<EGL/egl.h>` (see gotcha G-045); template desktop
+raylib needs `RAYLIB_DIR` (never the device pkg-config), device templates find `libplayos`
+via `PLAYOS_PLATFORM_API_DIR` and multi-profile docs need Wayland-only/no-X11 checks; missing
+`glslangValidator` fails the Vulkan template configure with an install hint.
 
 **Evidence** — record the `export-sdk.sh` inventory, `smoke.sh` final line, `file`/`readelf -d`
 NEEDED lines for raw samples, emulator runner verdict, and for device checks the Ally
