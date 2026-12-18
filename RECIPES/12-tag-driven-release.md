@@ -1,7 +1,7 @@
 # 12 — Run a tag-driven release build
 
 > **trigger** "release a build", "tag a release", "why didn't CI build?" ·
-> **last-verified** 2026-12-13 (S23.4: dev-latest channel, guest E2E) ·
+> **last-verified** 2026-12-18 (Sprint 67: build caches, dev-channel split) ·
 > **danger** publishing is outward-facing; tags and releases are public
 
 **Preconditions** — `versions.lock` pins are filled and pushed; host tests are green; you
@@ -21,9 +21,17 @@ gh workflow run production-build.yml --ref main
 git tag v0.3.1
 git push origin v0.3.1
 
-# 3. Dev images use the dev- prefix:
+# 3. Dev images use the dev- prefix. Since Sprint 67, dev-v* tags run only
+#    ally-dev + dev-channel and publish the dev-latest OTA bundle without
+#    waiting for Intel/prod builds:
 git tag dev-v0.3.1
 git push origin dev-v0.3.1
+
+# 3b. Full dev artifacts (Ally dev + Intel + Ally prod + checksums) are built
+#     by manually dispatching dev-release.yml; the run is a dry run (uploads
+#     workflow artifacts, publishes nothing). Production v* releases remain in
+#     release.yml.
+gh workflow run dev-release.yml --ref main
 
 # 4. Watch the run:
 gh run list --workflow release.yml
@@ -50,7 +58,8 @@ result the way a device will (`scripts/playos-update-verify`), and publishes the
 with the SDK tarball and checksums. The manifest and its `.sig` are what a device actually
 fetches.
 
-`dev-release.yml` additionally builds a dev-channel update: it stamps the Ally dev image with
+`dev-release.yml` on a `dev-v*` tag also builds a dev-channel update (Intel/prod jobs are
+skipped on tags since Sprint 67; full artifacts are dispatch-only): it stamps the Ally dev image with
 the tag (minus `dev-`), bundles `rootfs.squashfs` + `bzImage.install`, signs a `dev` manifest,
 and publishes the three fixed-name assets to the **`dev-latest`** prerelease with
 `gh release upload --clobber`. That fixed tag is what the device's dev-channel default URL
@@ -97,3 +106,13 @@ notes name the tag and the pinned component SHAs.
 
 **Evidence** — record the tag, the workflow run URL, the artifact checksums, and the signed
 EFI verification in the sprint/release notes.
+
+## Build-speed caches (Sprint 67)
+
+All image workflows (`dev-release`, `release`, `production-build`, `intel-build`,
+`qemu-build`) use Buildroot ccache (`BR2_CCACHE=y`, `~/.buildroot-ccache`, max 1G via
+`CCACHE_MAXSIZE`) plus a host-toolchain cache that restores `output/<target>/host` **and**
+`output/<target>/build/host-*/.stamp_*` (packed as `cache/host-stamps.tar`). An optional
+ally-dev target cache is controlled by repository variable `PLAYOS_CACHE_TARGET=1`, and an
+optional self-hosted runner by `PLAYOS_RUNNER` (fallback `ubuntu-24.04`). See
+`playos-refdistro/docs/ci-build-cache.md` for keys, budget, security and rollback details.
