@@ -3,7 +3,7 @@
 > **trigger** "hot-swap the shell", "playos-dev", "why is devd not running?", "deploy over SSH",
 > "update the rootfs without USB", "resume a dropped upload", "crash triage", "frame times",
 > "stream the screen" ·
-> **last-verified** 2026-12-15 (Sprint 21 profile-aware screenshot/config/status) ·
+> **last-verified** 2026-12-18 (S47 time and S48 wifi ops verified in devd) ·
 > **danger** none; flashing is a different recipe
 
 **Preconditions** — a **dev** image (production has no `playos-devd`), SSH reachable (USB-C
@@ -164,6 +164,26 @@ python3 playos_dev.py --host <ally> logs shell --grep playtime --level info --si
   the truth.
 - `slots rollback` reboots and flips the slot — treat as destructive.
 - `games terminate` with no game returns `not_running`.
+
+**Clock and Wi-Fi without SSH (S47/S48)**
+
+```sh
+python3 playos_dev.py --host <ally> time status
+python3 playos_dev.py --host <ally> time sync      # arms a round, polls ≤12 s
+python3 playos_dev.py --host <ally> time set 1796512345
+python3 playos_dev.py --host <ally> wifi status   # state/ssid/ip/signal_dbm
+python3 playos_dev.py --host <ally> wifi saved    # stored SSIDs, never the PSK
+python3 playos_dev.py --host <ally> wifi forget HomeNet
+```
+
+- `time` ops relay init's `TimeStatus`/`SyncClock`/`SetClock`; devd does not own the clock.
+  `time sync` returns as soon as the round is armed (`pending:true`) and the CLI polls until it
+  clears or 12 s elapse. `source` is `none|firmware|floor|manual|ntp`.
+- `wifi status` relays `NetworkStatus` to `playos-net`; `saved` reads the profile files directly
+  without exposing keys; `forget` relays `ForgetNetwork` and reports `forgot:false` on a
+  `ForgetNetworkError`.
+- See recipe 15 for the clock contract and `playos-spec/src/runtime-ipc.md` for the Wi-Fi
+  messages.
 
 If the device was reflashed and its SSH host key changed, pass the known-hosts file you use for
 that device:
