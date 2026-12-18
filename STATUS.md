@@ -69,7 +69,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 | compositor | `c435868` | `c435868` | — |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `e9acf0b` | `e9acf0b` | — (S21 storage helpers) |
-| shell | `a4c05b2` | `a4c05b2` | — (S61 Screenshot Albums) |
+| shell | `d7a7357` | `d7a7357` | — (S61 screenshot albums + virtual pad default remap) |
 | samples | `68c4998` | `68c4998` | — (S56 raw GL/Vulkan WSI samples) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
