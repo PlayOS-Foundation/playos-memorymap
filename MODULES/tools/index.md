@@ -1,7 +1,7 @@
 # playos-tools — SDK profiles and the two shared utilities
 
 > **module** `playos-tools` · **install** nothing · **language** POSIX shell + CMake/pkg-config
-> scaffolding, no compiled code · **last-verified** 2026-12-17 ·
+> scaffolding, no compiled code · **last-verified** 2026-12-18 ·
 > **contract** `playos-spec/src/platform-api.md`, `build-guide.md` · **cost** ~1k tokens
 
 ## What it is
@@ -57,7 +57,7 @@ graph LR
 | `sdk/scripts/build-{device,desktop,emulator,smoke}.sh` | the three profiles + post-export verification |
 | `sdk/cmake/playos-toolchain.cmake` | musl toolchain, sysroot-only search |
 | `sdk/pkgconfig/playos.pc` | platform-only `-lplayos` (no raylib requirement); generated core graphics pcs sit beside it |
-| `sdk/frameworks/raylib/` | optional raylib 6.0 ES3 framework (device + desktop) |
+| `sdk/frameworks/raylib/` | optional raylib 6.0 framework: ES3 (`raylib-playos.pc`) + GL 4.3 core (`raylib-playos-gl43.pc`) device variants, host desktop under `desktop/` |
 | `tools/sync-playos-protocol.sh:26` | the authoritative mirror list |
 | `tools/check-large-deletions.sh:48` | reads numstat into a file, not a pipe |
 | `docs/sdk.md` | the only real doc in the repo |

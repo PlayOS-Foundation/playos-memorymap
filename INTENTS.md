@@ -39,6 +39,7 @@ column if the table is not enough; `08-gotchas.md` has its own index keyed the s
 | the UI vanished after a transition | overlay, handoff, foreground | `08-gotchas.md` | G-008, G-027 |
 | colours are wrong, red and blue swapped | BGR, XBGR8888, wl_shm | `08-gotchas.md` | G-001, G-032 |
 | desktop GLSL 330 shader falls back to default shader on device | GLSL 330 translation, shader, SHADER log | `08-gotchas.md` | G-042 |
+| raylib GL43 segfaults at IP 0 after EGL init / `KHRONOS_APIENTRY` compile errors | GLAD, load order, libraylib-gl43, EGL desktop context | `08-gotchas.md` | G-045 |
 | QEMU emulator shell crash-loop: `invalid version for global playos_overlay_v1` | stale QEMU packages, local rebuild | `08-gotchas.md` | G-043 |
 | an LVGL screen draws nothing | texture, RGBA, hidden visibility | `08-gotchas.md` | G-032, G-035 |
 | no input reaches the game | input, libinput, seat | [`07-security.md`](07-security.md) | G-024, G-025, G-033 |

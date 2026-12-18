@@ -1,7 +1,7 @@
 # 17 — Export and use the PlayOS SDK (layered core + optional raylib)
 
 > **trigger** "build a game with the SDK", "export-sdk", "pkg-config playos", "sdk-reference build", "raylib framework", "build-device/build-desktop/build-emulator" ·
-> **last-verified** 2026-12-17 (Sprint 57 layered SDK core) ·
+> **last-verified** 2026-12-18 (Sprint 58 raylib GL43 variant) ·
 > **danger** none
 
 **Preconditions** — a completed Ally Buildroot output (`playos-refdistro/output/ally`, or pass
@@ -37,13 +37,20 @@ PLAYOS_REFDISTRO=/home/nikmes/playos/playos-refdistro \
 # 6. pkg-config (core is platform-only; raylib is an optional framework)
 PKG_CONFIG_LIBDIR="$PLAYOS_SDK/pkgconfig" PKG_CONFIG_PATH= \
   pkg-config --cflags --libs playos egl glesv2 gl vulkan wayland-client wayland-egl alsa wayland-protocols
+# ES3 default framework
 PKG_CONFIG_PATH="$PLAYOS_SDK/frameworks/raylib/pkgconfig" \
   pkg-config --cflags --libs raylib-playos
+# Desktop GL 4.3 framework variant
+PKG_CONFIG_PATH="$PLAYOS_SDK/frameworks/raylib/pkgconfig" \
+  pkg-config --cflags --libs raylib-playos-gl43
 ```
 
 Layout reference: `sdk/include` + `sdk/lib` + `sdk/pkgconfig` + `sdk/share/wayland-protocols`
 are Platform Core; `sdk/desktop/install` is the host `libplayos` shim;
-`sdk/frameworks/raylib/{include,lib,pkgconfig}` is the device raylib 6.0 ES3 framework and
+`sdk/frameworks/raylib/{include,lib,pkgconfig}` is the device raylib 6.0 framework with two
+variants — `libraylib.so.600` / `raylib-playos.pc` (ES3 default, S54 shader translation) and
+`libraylib-gl43.so.600` / `raylib-playos-gl43.pc` (desktop GL 4.3 core, native GLSL 330; GL
+loaded via GLAD/`eglGetProcAddress`, no `libGL`/`libGLESv2` NEEDED) — and
 `sdk/frameworks/raylib/desktop` is the host raylib. Generated dirs are gitignored; never
 hand-edit them. Documentation: `playos-tools/docs/sdk.md`.
 
@@ -56,7 +63,9 @@ hand-edit them. Documentation: `playos-tools/docs/sdk.md`.
 must use `prefix=${pcfiledir}/..`); host `wayland-scanner` missing aborts xdg-shell
 generation; desktop raw builds fail without host Mesa/Vulkan/Wayland dev packages; desktop
 raylib X11-only warning means `libdecor-0-dev` is missing; QEMU on a host without KVM falls
-back to TCG and needs a longer `--timeout` (200 s passed for `gl-wsi-demo`).
+back to TCG and needs a longer `--timeout` (200 s passed for `gl-wsi-demo`); a GL43 raylib
+pointer crash at IP 0 means `rlLoadExtensions` must be called before any `rl*`/GL call and
+`KHRONOS_APIENTRY` defined before `<EGL/egl.h>` (see gotcha G-045).
 
 **Evidence** — record the `export-sdk.sh` inventory, `smoke.sh` final line, `file`/`readelf -d`
 NEEDED lines for raw samples, emulator runner verdict, and for device checks the Ally

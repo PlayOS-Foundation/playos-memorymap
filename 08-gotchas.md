@@ -1,7 +1,7 @@
 # 08 — Gotchas & Lessons Learned
 
 > **scope** accumulated traps and lessons, one entry per symptom ·
-> **last-verified** 2026-12-17 · **source of truth** observed behaviour on QEMU/Ally ·
+> **last-verified** 2026-12-18 · **source of truth** observed behaviour on QEMU/Ally ·
 > **cost** ~13k tokens — index only
 
 Do not read top to bottom: scan the index, find your symptom, jump to the `G-###` entry.
@@ -54,6 +54,7 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-042 | desktop GLSL 330 shader falls back to default on PlayOS | shader, translation, SHADER log | G-042 |
 | G-043 | QEMU emulator: bad playos_overlay_v1 version | stale packages, protocol | G-043 |
 | G-044 | EGL/Vulkan works as root, fails sandboxed | glvnd, Vulkan ICD, Landlock | G-044 |
+| G-045 | raylib GL43 segfaults at IP 0 right after EGL init; `KHRONOS_APIENTRY` errors | GLAD, khrplatform, load order, libraylib-gl43, `eglGetProcAddress`, no libGL/GLESv2 | G-045 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -95,49 +96,14 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
   shell's control connection), `code=0` means the game exited on its own.
 ## G-002 — Recovery / no-GPU path → blue screen and crash loop
 
-- **A boot decision that reads `/proc/cmdline` must run after
-  `playos_mount_virtual()`.** `playos.recovery` was checked before `/proc`
-  existed, so it silently returned 0 on *every* boot; the button-hold entry uses
-  evdev and therefore worked, which hid it. If a boot flag "does nothing", check
-  when it is read. (init now logs the whole cmdline at boot.)
-- **A headless backend still needs a renderer and an allocator.**
-  `wlr_output_init_render()` asserts `allocator != NULL && renderer != NULL` and
-  aborts the process (SIGABRT, "Assertion failed ... types/output/render.c"), so
-  a "fallback" that creates only the backend crash-loops the compositor.
-- **Create the wlroots backend exactly once.** `wlr_renderer_init_wl_display()`
-  publishes `wl_shm`/linux-dmabuf globals; retrying a *failed* backend start with
-  a fresh renderer duplicates them and ends in an abort. Probe the device first
-  (`playos_output_select_from_fd()` on each `/dev/dri/card*`), then create once.
-- **`CONFIG_DRM_SIMPLEDRM` alone creates no card** — `CONFIG_SYSFB_SIMPLEFB`
-  (plus `CONFIG_FB`) registers the firmware-framebuffer platform device it binds
-  to. Both are now on for ally and qemu; SimplEDRM is the display of last resort
-  when the GPU driver never probes.
-- **wlroots' pixman renderer is available** (compiled into `libwlroots-0.20`):
-  `WLR_RENDERER=pixman` plus the DRM backend drives it through dumb buffers, so
-  software rendering still reaches a real display. Recovery uses it via
-  `PLAYOS_RENDERER=pixman`.
-- **Testing "no GPU driver" without a device:** boot QEMU with `-vga cirrus`
-  (this kernel has no cirrus DRM driver) so the guest's only DRM device is
-  SimplEDRM, then read the emulated screen with the QEMU monitor's `screendump`
-  (`scripts/qemu-recovery-check.sh`). Guest logs come off `output/qemu/images/data.img`
-  with `mount -o ro,noload` (the killed QEMU leaves the ext4 dirty).
-
-
-- **A GL client cannot run on a software-rendered compositor.** Forcing
-  `WLR_RENDERER=pixman` for recovery starts the compositor but Raylib's EGL then
-  fails (`failed to get driver name for fd -1` → `eglInitialize 0x3001`): with
-  the pixman renderer there is no dmabuf/GL, so the shell exits, crash-loops five
-  times and init leaves an empty compositor on screen (a blue screen). Recovery
-  must keep the accelerated renderer; a recovery UI that needs no GL at all
-  (a `wl_shm` client) is the right answer for the no-GPU case. This image also
-  ships no `/usr/lib/dri` software rasteriser, so `LIBGL_ALWAYS_SOFTWARE=1`
-  cannot rescue it either.
-
-
-- **Hooks for testing the broken-graphics path without a broken GPU:**
-  `playos.renderer=pixman` (compositor software rendering) and `playos.noshell=1`
-  (the shell fails on purpose). Both are kernel-cmdline options honoured by init;
-  used by `scripts/qemu-recovery-check.sh` (F3_APPEND).
+- **Read `/proc/cmdline` only after `playos_mount_virtual()`.** `playos.recovery` was checked before `/proc` existed and silently returned 0 every boot; the button-hold entry used evdev and hid it. Init now logs the cmdline at boot.
+- **A headless backend still needs renderer + allocator.** `wlr_output_init_render()` aborts if either is NULL, so a backend-only "fallback" crash-loops the compositor.
+- **Create the wlroots backend once.** `wlr_renderer_init_wl_display()` publishes `wl_shm`/linux-dmabuf; retrying a failed backend with a fresh renderer duplicates globals and aborts. Probe outputs with `playos_output_select_from_fd()` then create once.
+- **`CONFIG_DRM_SIMPLEDRM` alone creates no card** — `CONFIG_SYSFB_SIMPLEFB` (+ `CONFIG_FB`) registers its device. Both on for ally/qemu; SimplEDRM is last resort.
+- **wlroots pixman renderer** (built into `libwlroots-0.20`): `WLR_RENDERER=pixman` + DRM backend drives dumb buffers, so software rendering reaches a display; recovery uses `PLAYOS_RENDERER=pixman`.
+- **Testing "no GPU driver":** QEMU `-vga cirrus` (no cirrus DRM here) leaves SimplEDRM; read screen via monitor `screendump` (`scripts/qemu-recovery-check.sh`). Guest logs from `output/qemu/images/data.img` via `mount -o ro,noload`.
+- **A GL client cannot run on pixman.** Forcing it starts compositor but Raylib EGL fails (`eglInitialize 0x3001`, no dmabuf/GL), shell crash-loops and init leaves a blue screen. Recovery needs an accelerated renderer or a GL-free `wl_shm` UI; the image has no `/usr/lib/dri` software rasteriser.
+- **Broken-graphics hooks:** `playos.renderer=pixman` and `playos.noshell=1` cmdline options honoured by init, used by `scripts/qemu-recovery-check.sh` (F3_APPEND).
 
 ## G-003 — Crash invisible: child stderr block-buffered loses the last lines
 
@@ -824,7 +790,10 @@ only one component. Fix: rebuild all local components and rootfs.cpio, or run
 `make emulator-build`. See G-006.
 
 ## G-044 — EGL/Vulkan works as root but fails sandboxed
-`eglInitialize`/Vulkan fails in a game while root probe passes: libglvnd/Vulkan need
-`/usr/share/glvnd/egl_vendor.d/50_mesa.json` and `/usr/share/vulkan/icd.d/*.json` in the
-Landlock RO allowlist. `-rebuild` skips Mesa reconfigure — use `mesa3d-dirclean` + build when
-toggling `LIBGLVND`/`OPENGL_GLX`, remove stale non-GLVND EGL/GLES libs.
+`eglInitialize`/Vulkan fail in a game while a root probe passes: libglvnd/Vulkan need `/usr/share/glvnd/egl_vendor.d/50_mesa.json` and `/usr/share/vulkan/icd.d/*.json` in the Landlock RO allowlist. `-rebuild` skips Mesa reconfigure — use `mesa3d-dirclean` + build when toggling `LIBGLVND`/`OPENGL_GLX`; remove stale non-GLVND EGL/GLES libs.
+
+## G-045 — raylib GL43 segfaults at IP 0 right after EGL init
+Symptom: GL43 raylib logs `EGL 1.5 initialized`, then `segfault at 0 ip ...0000` (signal 11); or `EGL/egl.h` fails with `expected ')' before '*'` near `EGLAPIENTRYP`.
+Fix 1: GLAD's khrplatform claims `__khrplatform_h_` but omits `KHRONOS_APIENTRY`, so `<EGL/egl.h>` after `rlgl.h` in the same TU fails — define `KHRONOS_APIENTRY` before the EGL include under `GRAPHICS_API_OPENGL_43`.
+Fix 2: `platform_set_render_size()` calls `rlViewport`/`rlOrtho` via GLAD before `rlLoadExtensions` populated pointers; call it right after `eglMakeCurrent`, before any `rl*`/GL call.
+GL43 links Wayland client/egl, EGL, atomic, libplayos, libc — not `libGL`/`libGLESv2`. SDK: `raylib-playos.pc` (ES3, `-lraylib`) vs `raylib-playos-gl43.pc` (`-lraylib-gl43 -lm`, `-DGRAPHICS_API_OPENGL_43`); image ships both `.so.600` libs. GL43 logs `OpenGL 4.3` backend and no S54 translation line.

@@ -1,7 +1,7 @@
 # STATUS
 
 > **scope** the only current-state document in this map ·
-> **last-verified** 2026-12-17 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
+> **last-verified** 2026-12-18 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
 > **cost** ~2.6k tokens
 >
 > States: `done` · `progress` · `spec` (specified, no code) · `parked` (code done, verification open).
@@ -52,6 +52,7 @@
 | 55 | done | device + QEMU + host | Graphics stack enablement complete 2026-12-17: Ally dev+prod now ship GLVND (`libEGL.so.1`/`libGLESv2.so.2`/`libGL.so.1`, Mesa `libEGL_mesa`/`libGLX_mesa`, `/usr/share/glvnd/egl_vendor.d/50_mesa.json`) and Vulkan loader 1.4.317 + RADV (`libvulkan.so.1`, `/usr/share/vulkan/icd.d/radeon_icd..json`), Xorg/Xwayland unset; Landlock RO paths `/usr/share/vulkan/icd.d` + `/usr/share/glvnd` (init ctest 10/10); `gfx_probe` PASS root + sandboxed on Ally (GLES 3.2, GL 4.6 Core radeonsi, Vulkan 1.4.354 RADV); cel-shading rendered on GLVND image (EGL 1.5); dev rootfs +3.2 MiB (65.34 MB), prod 60.48 MB; prod QEMU boot check OK; init `f7126c7`, spec `8caab98` |
 | 56 | done | device + host build | Game window/Wayland contract + raw WSI clients complete 2026-12-17: `game-window-contract.md` published/linked (launch env, globals, configure/first-frame, launch-state role classification, SIGSTOP/duplicate FOREGROUND, SIGTERM clean exit, input/audio/storage/exit); `gl-wsi-demo` (GLES3 + GL46 option) and `vulkan-wsi-demo` (Vulkan 1.3 + committed SPIR-V) no raylib, conditional packaging guarded by LIBGLVND/VULKAN_LOADER (QEMU sample build clean), Ally dev/prod rootfs seed both; Ally sandbox tests: GLES3/GL46/Vulkan WINDOW lines (ES 3.2, GL 4.6 Core, Vulkan 1.4.354 RADV), 1920x1080 screenshots, SYSTEM background/SIGSTOP/resume, libplayos A/B input, TERMINATE code 0; cel-shading regression OK; QEMU dev rootfs rebuilt/booted with overlay + fresh data disk (19 games seeded incl. both WSI samples); samples `68c4998`, spec `c81e513` |
 | 57 | done | host + emulator + device | Renderer-agnostic SDK core complete 2026-12-17: layered export (core toolchain/libplayos/Wayland-EGL-GLES-GL-Vulkan-ALSA headers+link closure+normalized pkg-config + wayland-protocols XML; raylib under `sdk/frameworks/raylib`, host raylib under `.../desktop`; desktop shim only under `sdk/desktop/install`), fixed `playos.pc` prefix/raylib coupling, isolated build-script pkg-config, `build-device`/`build-desktop` extra CMake args, smoke checks; export idempotent; all 17 raylib samples device+desktop; raw GLES3/GL46/Vulkan device builds musl + no libraylib; emulator `build-emulator.sh gl-wsi-demo` PASSED; Ally SDK-built GLES3 sample launched 1920x1080 EGL 1.5/GLES 3.2 Radeon clean exit; docs/`setup-ubuntu.sh`/memory-map recipe 17; tools `c30d757`, refdistro `5f95d2d`/`5bf43a9`, spec `ca1e990` |
+| 58 | done | host + images + device | Raylib ES3 + desktop GL 4.3 framework variants complete 2026-12-18: `libraylib-gl43.so.600` built from the same vendored source (EGL_OPENGL_API + 4.3 core + GLAD via eglGetProcAddress; no libGL/GLESv2 NEEDED), ES3 `libraylib.so.600` ABI identical (933 symbols); `playos-raylib-gl43` hidden package + wrapper option + SDK export `raylib-playos-gl43.pc`; both libs in dev+prod rootfs squashfs; smoke green, all 17 raylib samples device+desktop; Ally SDK-built probe: OpenGL 4.6 (Core Profile) Mesa 26.1.6, RL_OPENGL_43, native #version 330 shader id 6, no S54 translation log, 1920x1080 screenshot, 55.79 fps, clean terminate exit 0; ES3 final-lib regression translates 330 + PASS; shell `23cbe82`, spec `1e7d129` |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S40; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -60,12 +61,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `ca1e990` | `ca1e990` | — (S57 close-out + Result) |
+| spec | `1e7d129` | `1e7d129` | — (S58 close-out + Result) |
 | init | `f7126c7` | `f7126c7` | — (S55 Landlock Vulkan/GLVND RO paths) |
 | compositor | `c435868` | `c435868` | — |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `e9acf0b` | `e9acf0b` | — (S21 storage helpers) |
-| shell | `ca3a8fb` | `ca3a8fb` | — (S54 GLSL 330 translation + S21 shell work) |
+| shell | `23cbe82` | `23cbe82` | — (S58 raylib desktop GL43 backend variant) |
 | samples | `68c4998` | `68c4998` | — (S56 raw GL/Vulkan WSI samples) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
@@ -88,7 +89,7 @@ The Ally currently boots the local S55 test image (`0.3.6-s55` applied to slot A
 
 ## Next up
 
-1. **S58 raylib GL43 variant** (Lane E, ADR-0020; Sprint 57 framework layout is in place), followed by **S59 tooling/close-out**.
+1. **S59 graphics SDK tooling, starter templates and consolidation** (Lane E final).
 2. **S24 marketplace v1** (S23 + the Store screen are ready).
 3. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
 
