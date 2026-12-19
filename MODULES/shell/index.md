@@ -180,7 +180,7 @@ in `include/shell.h`.
   profiles truthfully measure ~1 fps. `suites/shell-scenes.json` + baseline cover
   users/home/library/settings; QEMU is schema/boot smoke only.
 - Archived `issues.md` keeps SHELL-01 (UI/loop test coverage) and SHELL-05 (blocking
-  mount/sysfs scan on render thread) open; S74 tracks modal typography/warning polish.
+  mount/sysfs scan on render thread) open; S74 closed modal typography and shell warning polish.
 
 ## Where to change what
 

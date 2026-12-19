@@ -13,16 +13,15 @@ screens, token convergence, PERF scene attribution, scoped busy hooks, Settings 
 | Dim | Grade | Justification |
 |---|---|---|
 | A Structure/layering | **B** | Clear screen split: OpenXMB kit/screens + classic chrome/background over shared `shell_tokens.h`; owned state structs in `shell_screen_state`; Gallery GPU handles remain module-local resources by design. |
-| B Readability | **B** | Hardware/design quirks documented at the line they bite (Ally taps, audio card, EDID refresh, pacing fallback, virtual-pad fd spin); remaining stale comments and modal typography tracked in Sprint 74. |
+| B Readability | **B** | Hardware/design quirks documented at the line they bite (Ally taps, audio card, EDID refresh, pacing fallback, virtual-pad fd spin); stale comment and System modal typography closed in Sprint 74. |
 | C Errors/robustness | **B** | Shared tolerant `json_util` replaces six readers, bounded screencopy, hold-to-confirm, timeout-bounded frame callback, fallback fonts; SHELL-05 blocking mount/sysfs scan on screen enter remains open. |
 | D Resource mgmt | **B−** | Bounded buffers and explicit texture/font fallbacks; startup fallback fd leak fixed (S70), Gallery GPU handles unloaded/reset; cover/icon caches are process-lifetime by design. |
-| E Consistency | **B** | One token header, one theme descriptor registry, one hint renderer, explicit `shell_switch_screen`; legacy Media Bar removed; modal typography and format-truncation warnings remain for S74. |
+| E Consistency | **B** | One token header, one theme descriptor registry, one hint renderer, explicit `shell_switch_screen`; legacy Media Bar removed; System modal uses UI roles/theme and the shell build is warning-free (S74). |
 | F Testability | **C+** | 16 host suites cover pure models/helpers (`update_flow`, `hud_model`, `library_model`, `home_model`, `perf_stats`, `layout_math`, `xmb_layout`, `shell_state`, `json_util`, `gallery`, `settings`, `theme`, `timezone`, `icons`, `shader_compat`, `library_view`); screen drawing/evdev/loop still mostly device-verified. |
-| G Docs | **B+** | `AGENTS.md` and memory-map refreshed for OpenXMB, token kit, state ownership, scene PERF and 16 suites; `Sprint-74.md` captures residual polish. |
+| G Docs | **B+** | `AGENTS.md` and memory-map refreshed for OpenXMB, token kit, state ownership, scene PERF and 16 suites; `Sprint-74.md` closed residual polish (modal roles, stale comment, 23 warnings). |
 
 Overall **B−** (up from C+): structure/consistency/testability improved through S68–S73;
-remaining debt is UI/loop test coverage (SHELL-01), blocking scans on enter (SHELL-05), and
-minor modal/warning polish (S74).
+remaining debt is UI/loop test coverage (SHELL-01) and blocking scans on enter (SHELL-05).
 
 ## Strengths
 
@@ -54,12 +53,9 @@ minor modal/warning polish (S74).
 2. **Blocking syscalls on screen open/action (SHELL-05)** — `settings_install_payload_present`
    (`screen_settings.c`) mounts candidate partitions from `/sys/class/block`;
    `screen_installer.c` scans disks in enter; both run on the render thread.
-3. **Residual polish (S74)** — `screen_system_draw_modal()` still uses legacy
-   `h/240*dpi_scale` typography; a few format-truncation warnings remain in shell sources;
-   stale `screen_installer.c` comment.
-4. **Placeholder content** — Game Library uses `library_placeholder.c` entries and Store tile
+3. **Placeholder content** — Game Library uses `library_placeholder.c` entries and Store tile
    / quick-card actions are placeholders until real backends exist.
-5. **Manual verification gaps** — Network secure-connect OSK/disconnect/forget not exercised
+4. **Manual verification gaps** — Network secure-connect OSK/disconnect/forget not exercised
    on-device because SSH runs over device Wi-Fi; update Check/Apply present/wired but real
    apply/reboot is manual; QEMU validates PERF schema/build only, not live profile output.
 
@@ -84,5 +80,5 @@ minor modal/warning polish (S74).
 Device verification for S68–S73 was done via hot-swapped Buildroot shell/devd binaries and
 bind-mounted raylib where the shell ABI changed; full replacement images are not built for
 these hot-swap sessions. QEMU boot/recovery/install checks cover boot and no-GL paths;
-softpipe QEMU numbers are never baselines. Sprints 68–73 are closed; Sprint 74 remains for
-modal typography, stale comments and warning cleanup.
+softpipe QEMU numbers are never baselines. Sprints 68–74 are closed; the shell build has
+zero warnings from its own sources (only vendored raylib `jar_mod.h` remains).

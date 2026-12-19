@@ -9,7 +9,7 @@
 > `xmb_layout` + `shell_tokens.h`, explicit `SCREEN_LIBRARY`/`SCREEN_NETWORK`/`SCREEN_SYSTEM`,
 > owned `shell_screen_state`, `json_util`, shell `PERF` `scene` attribution + baseline, and
 > legacy Media Bar files deleted. Residual polish (System modal typography, stale comments,
-> warnings) is `playos-spec/src/sprints/Sprint-74.md`. The narrative below is the original
+> warnings) was closed in Sprint 74 (`ba2e061`). The narrative below is the original
 > pre-S68 proposal and is kept for rationale; `index.md`/`architecture.md` are current.
 
 ## Why restructure now
