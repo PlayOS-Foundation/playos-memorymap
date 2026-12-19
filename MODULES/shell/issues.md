@@ -1,8 +1,8 @@
 # playos-shell — issues
 
 > **scope** issue register for the shell module: severity, evidence, status ·
-> **last-verified** 2026-11-12 · **source of truth** [`../../CODE-REVIEW.md`](../../CODE-REVIEW.md) +
-> `playos-shell/src/` (read) · **cost** ~1k tokens
+> **last-verified** 2026-12-19 · **source of truth** [`../../CODE-REVIEW.md`](../../CODE-REVIEW.md) +
+> `playos-shell/src/` (read) · **cost** ~1.4k tokens
 
 Severity rubric:
 
@@ -11,31 +11,41 @@ Severity rubric:
 - **Medium** — drift between copies with known divergence, warning flags missing on code that parses untrusted input, critical path untested.
 - **Low** — style, docs, optional checks.
 
-All issues below are `open` — none is fixed today; closing one means a code change plus a host test
-(see "Closing an issue"). `Evidence` cites `path:line` in shell source or a `G-###` gotcha from
-`../../08-gotchas.md`; severity follows the rubric above, never vibes.
+Open issues are actionable; `fixed` rows stay for one pass with their closing note. Closing an
+issue means a code change plus a host test where feasible (see "Closing an issue"). `Evidence`
+cites paths/lines in the 2026-12-19 shell source or a `G-###` gotcha from
+[`../../08-gotchas.md`](../../08-gotchas.md); severity follows the rubric, never vibes.
 
 | ID | Sev | Issue | Evidence | Impact | Status |
 |---|---|---|---|---|---|
-| SHELL-01 | Medium | 11.8k lines with zero tests and no seams, so parse/state logic can regress silently | `CMakeLists.txt`; dead host-test accessors `gamepad_db.c:69-71` | every change ships unverified | open |
-| SHELL-02 | Medium | Screen transitions bypass `shell_switch_screen`, so `previous_screen` and `prev_screen` drift | `screen_settings.c:585-586,626-627`; `screen_home.c:43-47`; `shell.h:53,117` | back-nav and damage-driven redraw disagree after a transition | open |
-| SHELL-03 | Medium | Three JSON parsers with three tolerance levels; two reject valid JSON with a space before `:` | `main.c:45-71`; `screen_network.c:91-121`; `screen_library.c:34-107` | a valid manifest makes a game vanish / a Wi-Fi scan is dropped | open |
-| SHELL-04 | Low | File-scope mutable state scattered outside the one `struct playos_shell` | `screen_network.c:51-79,183-186`; `input.c:120-121`; `main.c:82-92` | second gamepad / re-entrant scan exposes stale state | open |
-| SHELL-05 | Medium | Blocking mount + sysfs scan runs inside `_enter` on the render thread | `screen_settings.c:351-399,424`; `screen_installer.c:132-202` | input stalls on a slow device at screen open | open |
-| SHELL-06 | Low | Fallback gamepad fd leaked when a named pad is found | `input.c:221-227` | one leaked fd per boot | open |
-| SHELL-07 | Low | Repo `AGENTS.md` labels screens "(stub)", points at non-existent `launcher.c`, omits the LVGL stack | `playos-shell/AGENTS.md:35-39,115` | contributors follow a map that no longer exists | open |
+| SHELL-01 | Medium | 16 pure-helper suites exist, but screen drawing, evdev input, carousel math and the main loop are still largely untested | `CMakeLists.txt` (16 `add_test`), `src/` vs `tests/` | UI/state/pacing regressions still ship device-only | open |
+| SHELL-02 | Medium | Screen transitions bypassed `shell_switch_screen`, so `previous_screen` and `prev_screen` drifted | S70: `main.c` `shell_switch_screen` owns the 0.7 s change window; `prev_screen` removed; direct writes only early startup defaults | back-nav/redraw window drift | fixed 2026-12-19 (S70) |
+| SHELL-03 | Medium | Three JSON parsers with different whitespace/escape tolerance | S70: shared `json_util.c/.h` replaces event/boot/status/network/manifest/profile/settings readers; host-tested | valid manifest/Wi-Fi/event data dropped | fixed 2026-12-19 (S70) |
+| SHELL-04 | Medium | Screen/controller state lived in file-scope `static struct g` and caches outside owned state | S70 moved home/library_view/users/gallery/about/time/input to `shell_screen_state`; S71 added network/system_view; Gallery GPU handles remain local resources by design | reset/profile switch and host tests | fixed 2026-12-19 (S70/S71) |
+| SHELL-05 | Medium | Blocking mount/sysfs scan runs on the render thread during an action/screen open | `screen_settings.c:211-235,271`; `screen_installer.c:137,255-260`; `screen_system.c:150` | input stalls when scanning disks/payload | open |
+| SHELL-06 | Low | Fallback gamepad fd leaked when a named/preferred pad was found later | S70: `find_gamepad_device` closes `best_fd` before returning the preferred fd | leaked fd per preferred-device switch | fixed 2026-12-19 (S70) |
+| SHELL-07 | Low | Repo `AGENTS.md` labelled screens stubs / pointed at missing `launcher.c` / omitted the retired LVGL stack | `playos-shell/AGENTS.md` (refreshed 2026-12-19: OpenXMB, fonts, pacing, LVGL retired) | contributors read a stale map | fixed 2026-12-19 |
+| SHELL-08 | Medium | OpenXMB chrome duplicated between login and home | S68: shared `xmb_ui`/`xmb_layout`/`xmb_tokens` (now `shell_tokens.h`) kit; Home/Library/Network/System use it | third/fourth copy for new screens | fixed 2026-12-19 (S68/S71) |
+| SHELL-09 | Medium | `SCREEN_HOME` was a composite with Game Library view, legacy switch and placeholder table | S69: explicit `SCREEN_LIBRARY`, `home_model`/`library_model`/`cover_registry`, placeholder provider; S71 removed legacy switch | real library/store integration and host tests | fixed 2026-12-19 (S69/S71) |
+| SHELL-10 | Low | Two overlapping design-token systems (OpenXMB design units vs classic fractions/quantizer) | S72: `shell_tokens.h` merges `XMB_*`/`UI_*` + semantic colours; `login_design.h`, `ui_tokens.h`, `xmb_tokens.h` removed | palette/metric drift between UI families | fixed 2026-12-19 (S72) |
+| SHELL-11 | Low | Legacy Media Bar reachable through hidden mode inside `SCREEN_HOME` | S71: `SCREEN_NETWORK`/`SCREEN_SYSTEM`, `media_bar*` deleted, `home.legacy`/`screen_home_enter_legacy` removed | dual navigation/state semantics and extra redraw branches | fixed 2026-12-19 (S71) |
+| SHELL-12 | Low | Shell `PERF` records always origin/role `shell/shell`; no screen/view attribution | S73: optional `scene` on shell PERF, single-scene window reset, devd/CLI scene fields + `shell-scenes` suite/baseline | frame budgets cannot be attributed to login/home/library | fixed 2026-12-19 (S73) |
 
 ## Dependency between issues
 
-SHELL-01 must land before SHELL-03 and SHELL-04 are worth fixing — without host tests there is no
-way to prove the parser and state changes are correct, so those two stay `open` until the harness
-exists. SHELL-02 is independent and should be fixed before the next navigation feature lands.
-
-SHELL-05 and SHELL-06 are safe warm-ups: small, contained, verifiable by boot inspection alone.
-SHELL-07 is pure documentation and can be corrected in any touching commit.
+- SHELL-08 and SHELL-09 are the enabling pair for the next UI features (Game Library real
+  data, Store, Media): extract `xmb_ui`/`xmb_layout` (SHELL-08) then split Home/Library and
+  introduce a library model/provider (SHELL-09). `restructure.md` Phase 1–2 sequences this.
+- SHELL-02 and SHELL-11 touch the same navigation surface; fix `shell_navigate` (SHELL-02)
+  before promoting the legacy Media Bar to an explicit route (SHELL-11).
+- SHELL-03 needs a small JSON helper with host tests; SHELL-01's harness already exists, so
+  add the parser suite alongside it.
+- SHELL-12 is independent and cheap (perf-only, dev images); verify with `test_perf_stats`.
+- SHELL-05 and SHELL-06 are contained warm-ups; SHELL-07 is closed by the docs refresh.
 
 ## Closing an issue
 
 1. Change the code.
-2. Add or adjust the host test (SHELL-01 creates the harness first).
-3. Flip `Status` to `fixed` and bump `last-verified`.
+2. Add or adjust the host test (pure-model suites live under `tests/`, registered in
+   `CMakeLists.txt:240-348`; device-only paths record evidence in the sprint result).
+3. Flip `Status` to `fixed` with the date and bump `last-verified` in the touched pages.

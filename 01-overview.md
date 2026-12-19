@@ -35,7 +35,7 @@ There is **no separate installer image**: the live USB installs itself (ADR-0010
 | **playos-init** | static musl PID 1: mounts, boot slots, IPC server, supervision, updates, sandbox |
 | **libplayos** | the only public API games may use (`playos-platform-api`) |
 | **compositor** | wlroots 0.20 Wayland compositor (`playos-compositor`) |
-| **shell** | the launcher UI (`playos-shell`), raylib + optional LVGL widget layer |
+| **shell** | the launcher UI (`playos-shell`): raylib OpenXMB + classic screens (LVGL is overlay-only) |
 | **overlay** | trusted in-game UI (pause menu, brightness, power, OSK rendering) |
 | **playos-net** | trusted Wi-Fi bridge; `wpa_supplicant` + `dhcpcd`, no D-Bus (ADR-0012) |
 | **recovery** | GL-free `wl_shm` recovery client (`playos-recovery`), shell-independent |

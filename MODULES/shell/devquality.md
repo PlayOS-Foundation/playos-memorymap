@@ -1,73 +1,88 @@
 # playos-shell — dev quality
 
 > **scope** quality assessment of the shell module: grades, strengths, weaknesses, patterns ·
-> **last-verified** 2026-11-12 · **source of truth** [`../../CODE-REVIEW.md`](../../CODE-REVIEW.md) +
+> **last-verified** 2026-12-19 · **source of truth** [`../../CODE-REVIEW.md`](../../CODE-REVIEW.md) +
 > `playos-shell/src/` (read) · **cost** ~1.5k tokens
 
-Grades mirror the shell row of `CODE-REVIEW.md` (§Scorecard). They are judgement; the evidence is
-what matters. ✅ = re-read in source, ⚠ = reviewer judgement not independently confirmed.
+Grades mirror the shell row of `CODE-REVIEW.md` (§Scorecard). They are judgement; the evidence
+is what matters. The 2026-12-19 close-out re-read the tree after Sprints 68–73 (OpenXMB kit and
+screens, token convergence, PERF scene attribution, scoped busy hooks, Settings tab nav).
 
 ## Grades
 
 | Dim | Grade | Justification |
 |---|---|---|
-| A Structure/layering | **B** | Clean per-screen split + shared seams (`render_util.c`, `gamepad_db.c`, `screencopy.c`, `shell_lvgl.c`); but file-scope mutable state is scattered and some transitions bypass `shell_switch_screen`. |
-| B Readability | **B** | Well-commented (hardware quirks at the line they bite); but long draw functions with dense inline centering math. |
-| C Errors/robustness | **B−** | Real defensive work — bounded screencopy, fork+pipe network scan, hold-to-confirm; undermined by hand-rolled JSON and blocking mount/sysfs in `_enter`. |
-| D Resource mgmt | **C** | One fd leak on the startup path; icon/shader/font state in file-scope arrays reloaded, not managed. |
-| E Consistency | **C** | Many globals violate the one-struct rule; `-Wno-unused-parameter`; three JSON parsers; two "previous screen" fields. |
-| F Testability | **D** | Zero tests, no `enable_testing()`, no seams; most logic `static` and evdev/Wayland-coupled. |
-| G Docs | **B** | Excellent inline hardware-quirk comments; but the repo `AGENTS.md` is stale (see Honest note). |
+| A Structure/layering | **B** | Clear screen split: OpenXMB kit/screens + classic chrome/background over shared `shell_tokens.h`; owned state structs in `shell_screen_state`; Gallery GPU handles remain module-local resources by design. |
+| B Readability | **B** | Hardware/design quirks documented at the line they bite (Ally taps, audio card, EDID refresh, pacing fallback, virtual-pad fd spin); remaining stale comments and modal typography tracked in Sprint 74. |
+| C Errors/robustness | **B** | Shared tolerant `json_util` replaces six readers, bounded screencopy, hold-to-confirm, timeout-bounded frame callback, fallback fonts; SHELL-05 blocking mount/sysfs scan on screen enter remains open. |
+| D Resource mgmt | **B−** | Bounded buffers and explicit texture/font fallbacks; startup fallback fd leak fixed (S70), Gallery GPU handles unloaded/reset; cover/icon caches are process-lifetime by design. |
+| E Consistency | **B** | One token header, one theme descriptor registry, one hint renderer, explicit `shell_switch_screen`; legacy Media Bar removed; modal typography and format-truncation warnings remain for S74. |
+| F Testability | **C+** | 16 host suites cover pure models/helpers (`update_flow`, `hud_model`, `library_model`, `home_model`, `perf_stats`, `layout_math`, `xmb_layout`, `shell_state`, `json_util`, `gallery`, `settings`, `theme`, `timezone`, `icons`, `shader_compat`, `library_view`); screen drawing/evdev/loop still mostly device-verified. |
+| G Docs | **B+** | `AGENTS.md` and memory-map refreshed for OpenXMB, token kit, state ownership, scene PERF and 16 suites; `Sprint-74.md` captures residual polish. |
+
+Overall **B−** (up from C+): structure/consistency/testability improved through S68–S73;
+remaining debt is UI/loop test coverage (SHELL-01), blocking scans on enter (SHELL-05), and
+minor modal/warning polish (S74).
 
 ## Strengths
 
-- Hardware quirks documented at the line they bite: `/EFI` is not the boot disk
-  (`screen_installer.c:93-100`), the one-byte-too-many `boot.json` fix (`screen_recovery.c:221-226`),
-  the single-connection IPC deadlock (`screen_game_detail.c:48-52`). ⚠
-- Bounded screencopy: a 2000-frame guard cap (`screencopy.c:448-452`) and every Wayland listener slot
-  filled (`screencopy.c:296-315`) — the two failure modes that crash naive screencopy clients. ⚠
-- Allocation-free child in the network scan: fork + pipe with `_exit(0)` in the child
-  (`screen_network.c:188-245`), so a `malloc` in the child cannot corrupt the parent. ⚠
-- Central rendering seam: `render_util.c` is the only file that touches raylib draw calls; the pure
-  `net_*` accessors (`screen_network.c:735-832`) are shared by the raylib and LVGL screens. ⚠
-- Destructive action is hold-to-confirm (3 s A-hold to erase a disk, `screen_installer.c:298-304`)
-  and input-gated during transitions (`:267-273`, `screen_game_detail.c:39-40`). ⚠
+- **Shared OpenXMB/classic seams that earn their tests**: `update_flow` reducer, `hud_model`
+  slots/drop order, `library_model`/`home_model`, `perf_stats` golden vectors + scene reset,
+  `layout_math`/`xmb_layout` pure geometry, `json_util`, `shell_screen_state` resets,
+  `icon_registry`, `gallery_scan`, `settings`, `timezone`, `theme` — 16 suites, 100% host
+  pass.
+- **Hardware quirks documented at the line they bite**: Ally momentary reserved-key taps,
+  late ALC294/CS35L41 card with retry, EDID preferred timing for 120 Hz, `/EFI` not the boot
+  disk, one-byte-too-many `boot.json` fix, virtual-pad `TR`/`TL` mapping.
+- **Bounded screencopy**: frame guard cap and every Wayland listener slot filled.
+- **Defensive UX**: destructive actions use hold-to-confirm; installer input-gated during
+  transitions; frame pacing cannot deadlock on a hidden surface because callback wait is
+  bounded by the deadline.
+- **Performance policy is measured**: event-driven `poll()` idle/suspended loop and opt-in
+  frame-callback pacing; Ally 1920×1080 idle 1.0 fps / 0% shell CPU, active 60.0 fps
+  (16.67 ms avg, p95 ~20 ms), suspended 0% CPU. Busy hooks are scoped to the active screen
+  so a stale Home animation cannot pin Library/Settings at 60 fps.
+- **Dev Companion hooks**: dev-gated `PERF` records now carry single-scene `scene` tags
+  (S73) with `summary.scenes` in devd profile reports, `playos-dev monitor` scene display,
+  and `suites/shell-scenes.json` + Ally baseline evidence.
 
 ## Weaknesses (ranked)
 
-1. **Zero tests, no seams** — no `enable_testing()`/`add_test` in `CMakeLists.txt`;
-   `gamepad_db.c:69-71` declares host-test accessors (`playos_db_line_count`, `playos_db_line`) that
-   nothing calls. Cost: every change is verified on-device or not at all. ✅
-2. **Transitions bypass `shell_switch_screen`** — `screen_settings.c:585-586,626-627`,
-   `screen_home.c:43-47`, `screen_game_detail.c:82-83`, `screen_installer.c:292-293,374-376,244-245`.
-   Cost: `previous_screen` (`shell.h:53`) and `prev_screen` (`shell.h:117`) drift apart, so back-nav
-   and damage-driven redraw disagree. ✅
-3. **File-scope mutable state** — the network panel is a `static struct g` in
-   `screen_network.c:51-79` plus scan globals `:183-186`; `g_db_remap`/`g_db_from` in `input.c:120-121`;
-   audio globals in `main.c:82-92`. Cost: violates the one-global-state rule; state is non-obvious. ✅
-4. **Three JSON parsers** — `main.c:45-71`, `screen_network.c:91-121`, `screen_library.c:34-107`; two
-   reject valid JSON with a space before `:`. Cost: a valid manifest can make a game vanish from the
-   library. ✅ (`CODE-REVIEW` C2)
-5. **Blocking syscalls on screen open** — `screen_settings.c:351-399` iterates `/sys/class/block` and
-   `mount()`s read-only from `screen_settings_enter` (`:424`); `screen_installer.c:132-202`
-   `installer_scan_disks`. Cost: input stalls for the duration; a slow device drops frames. ⚠
-6. **Startup fd leak** — `input.c:221-222` returns the named-pad fd without closing the fallback
-   `best_fd` opened at `:227`. Cost: one leaked fd per boot; low, but on a live path. ⚠
+1. **Test coverage of screens/loop (SHELL-01)** — pure helpers are well covered; drawing,
+   evdev input, carousel math and the event loop still need device runs for regression
+   coverage.
+2. **Blocking syscalls on screen open/action (SHELL-05)** — `settings_install_payload_present`
+   (`screen_settings.c`) mounts candidate partitions from `/sys/class/block`;
+   `screen_installer.c` scans disks in enter; both run on the render thread.
+3. **Residual polish (S74)** — `screen_system_draw_modal()` still uses legacy
+   `h/240*dpi_scale` typography; a few format-truncation warnings remain in shell sources;
+   stale `screen_installer.c` comment.
+4. **Placeholder content** — Game Library uses `library_placeholder.c` entries and Store tile
+   / quick-card actions are placeholders until real backends exist.
+5. **Manual verification gaps** — Network secure-connect OSK/disconnect/forget not exercised
+   on-device because SSH runs over device Wi-Fi; update Check/Apply present/wired but real
+   apply/reboot is manual; QEMU validates PERF schema/build only, not live profile output.
 
 ## Patterns
 
-- The `screen_NAME_enter/update/draw` trio is applied consistently — it only breaks on navigation
-  *semantics*, where `_enter` does the heavy I/O and `_update` mutates state.
-- `render_*` wrappers centralise drawing, but the abstraction stops at rendering: screens call JSON,
-  sysfs and IPC directly.
-- Dense inline layout math: `(w - render_text_width(t,s))*0.5f` appears ~20× in `screen_installer.c`.
-- `static` function-local state used as UI memory (`screen_settings.c:1003-1006`,
-  `input.c:967-968,1068-1069`) — survives screen changes only by accident.
+- **Screen triad** `screen_NAME_enter/update/draw` everywhere, plus `hud_owns()` for OpenXMB
+  screens that draw their own top chrome.
+- **Explicit routes** via `shell_switch_screen()`; Home/Library/Network/System/Settings are
+  separate screens rather than hidden composite modes.
+- **Owned controller state** in `shell_screen_state` with reset hooks; module-local GPU
+  resource caches with unload/reset.
+- **Pure-model extraction**: `update_flow`, `hud_model`, `layout_math`, `xmb_layout`,
+  `gallery_scan`, `library_view`, `library_model`, `home_model`, `perf_stats`, `json_util`
+  follow the same no-Raylib/IPC + host-test shape.
+- **Two geometry idioms, one token header**: OpenXMB design units (`u = H/720`) for XMB
+  screens; classic fractional roles (`UI_*`, `ui_font_scale`) for classic panels.
+- **Direct evdev trusted input** with remap DB, calibration and virtual-pad preference; no
+  Raylib gamepad lag for shell navigation.
 
 ## Honest note
 
-`playos-shell/AGENTS.md` is the single most misleading thing. It labels most screens "(stub)", points
-launch at a non-existent `launcher.c` (`:115`), uses `WAYLAND_DISPLAY=wayland-1` (`:109`), and omits
-`screencopy.c`, `gamepad_db.c`, `shell_lvgl.c`, `theme.c` and all six `lv_screen_*.c`. It never
-mentions that there are **two parallel UI stacks** (default raylib + runtime-gated LVGL at
-`/data/config/lvgl-shell`).
+Device verification for S68–S73 was done via hot-swapped Buildroot shell/devd binaries and
+bind-mounted raylib where the shell ABI changed; full replacement images are not built for
+these hot-swap sessions. QEMU boot/recovery/install checks cover boot and no-GL paths;
+softpipe QEMU numbers are never baselines. Sprints 68–73 are closed; Sprint 74 remains for
+modal typography, stale comments and warning cleanup.

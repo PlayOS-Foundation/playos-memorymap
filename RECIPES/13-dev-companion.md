@@ -3,7 +3,7 @@
 > **trigger** "hot-swap the shell", "playos-dev", "why is devd not running?", "deploy over SSH",
 > "update the rootfs without USB", "resume a dropped upload", "crash triage", "frame times",
 > "stream the screen" ·
-> **last-verified** 2026-12-18 (S63 bench/perf/logs/profile/tune/monitor/baseline) ·
+> **last-verified** 2026-12-19 (S63 + S73 scene profiles/shell-scenes suite) ·
 > **danger** none; flashing is a different recipe
 
 **Preconditions** — a **dev** image (production has no `playos-devd`), SSH reachable (USB-C
@@ -44,6 +44,11 @@ python3 playos_dev.py --host <ally> monitor --interval 1    # live host-side vie
 python3 playos_dev.py --host <ally> test --suite bench-smoke --baseline baselines/ally-1080p.json
 python3 playos_dev.py --host <ally> test --suite bench-smoke --update-baseline baselines/ally-1080p.json
 python3 playos_dev.py compare --run report.json --baseline baselines/ally-1080p.json
+
+# S73 per-scene shell profiling (virtual pad; ~70 s)
+python3 playos_dev.py --host <ally> test --suite shell-scenes \
+  --update-baseline baselines/ally-1080p-shell-scenes.json
+python3 playos_dev.py --host <ally> monitor --interval 1   # prints scene=<name> when present
 ```
 
 - `bench` reads S62 `PERF` records (or legacy lines) and returns `null` for unavailable fields;
@@ -53,6 +58,13 @@ python3 playos_dev.py compare --run report.json --baseline baselines/ally-1080p.
 - `profile` blocks devd for its duration (1–300 s); `tune` wraps it with a summary print and
   optional downloads. Reports JSON+CSV live in `/data/devd/reports/` (newest 20 retained) and
   include context: image build-info, profile, performance profile, power, sensors before/after.
+- `shell-scenes` (`suites/shell-scenes.json`) profiles login/home/library/settings through the
+  virtual pad, waits ≥6.5 s per scene so a fresh ≥5 s `PERF` window attributes the scene, and
+  fails with `missing_scene:<name>` if a profile report lacks the expected `summary.scenes`
+  key; `baselines/ally-1080p-shell-scenes.json` carries the 2026-12-19 idle scene evidence
+  (1 fps per scene after the busy-hook fix) and optional per-workload `scenes` summaries.
+  Remember `input destroy` leaves the shell's virtual-pad fd hung up; restart the shell
+  (the suite ends with `restart_shell`) and never run concurrent input during a profile.
 - `bench-smoke` (in `suites/`) captures `shell-idle` and `bunnymark` profiles. `--baseline`
   fails on FPS/low regression >10% (default) or p95/p99 increase >10% or GPU temp +5 °C; missing
   metrics are reported `skipped:missing_metric`; `--update-baseline` is explicit and requires
@@ -139,7 +151,7 @@ python3 playos_dev.py --host <ally> test --suite suites/display.json
 
 - `input attach` must precede `restart shell`; the shell prefers the exact name
   `PlayOS Virtual Gamepad` over the real pad.
-- `suites/` ships `display`, `game` and `smoke`; reports/artifacts go to
+- `suites/` ships `display`, `game`, `smoke`, `bench-smoke` and `shell-scenes`; reports/artifacts go to
   `output/tests/<timestamp>/<host>/`.
 - The first image with UINPUT needs USB; afterwards rootfs updates cover shell/devd.
 - Media Bar axes: left/right changes the category, up/down moves the item (the display

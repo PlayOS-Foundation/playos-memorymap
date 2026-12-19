@@ -13,7 +13,7 @@ workspace root is a directory of checkouts.
 | **playos-spec** | source of truth: architecture, contracts, ADRs, sprints | `src/`, `src/sprints/`, `src/adr/`, `schemas/` | yes |
 | **playos-init** | PID 1: mounts, boot slots, IPC server, supervision, recovery trigger, updates, game sandbox | `src/main.c`, `mount.c`, `boot_slot.c`, `supervisor.c`, `ipc_handler.c`, `security/`, `ipc/` | **no** → `06-conventions.md` |
 | **playos-compositor** | wlroots Wayland compositor, DRM/KMS, seat input, foreground state machine, reserved buttons, OSK broker | `src/main.c`, `compositor.c`, `state_machine.c`, `drm_backend.c`, `renderer_gbm_egl.c`, `gpu_discovery.c`, `text_input.c` | yes (stale) |
-| **playos-shell** | controller-first UI: raylib screens + optional LVGL widget layer | `src/main.c`, `screen_*.c`, `lv_screen_*.c`, `input.c`, `external/raylib/` | yes |
+| **playos-shell** | controller-first UI: OpenXMB (PS5) screens + classic screens on raylib | `src/main.c`, `screen_*.c`, `input.c`, `shell_hud.c`, `external/raylib/` | yes |
 | **playos-platform-api** | public game API `libplayos` — the only API games may use | `include/playos/*.h`, `src/playos_*.c`, `src/backends/` | yes (stale status line) |
 | **playos-runtime** | canonical private Wayland XML + trusted control-socket client `libplayos-trusted` | `protocols/playos-v1.xml`, `src/trusted_control.c` | yes (stale) |
 | **playos-refdistro** | Buildroot `br2-external`, defconfigs, kernel configs, packages, image/flash/update scripts, `versions.lock` | `Makefile`, `br2-external/`, `scripts/`, `src/`, `keys/dev/` | yes (stale target list) |

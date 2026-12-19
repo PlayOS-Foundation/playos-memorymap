@@ -15,7 +15,7 @@ re-read in the source myself; **⚠** are reviewer judgement I did not independe
 |---|---|---|---|---|---|---|---|---|
 | [init](MODULES/init/index.md) | C | B | C | B | B− | B− | B | **B−** |
 | [compositor](MODULES/compositor/index.md) | B | B | C+ | B− | C+ | C− | B | **B−** |
-| [shell](MODULES/shell/index.md) | B | B | B− | C | C | D | B | **C+** |
+| [shell](MODULES/shell/index.md) | B− | B | B− | C+ | C | C− | B | **C+** |
 | [platform-api](MODULES/platform-api/index.md) | C | B | C | B− | D | C | B | **C+** |
 | [runtime](MODULES/runtime/index.md) | B | B | C | C | C | D | C | **C** |
 | [refdistro](MODULES/refdistro/index.md) | B+ | A− | B+ | B+ | C+ | C | A− | **B** |
@@ -56,9 +56,10 @@ reporting the class of defect that currently ships.
   net daemons); `monotonic_ms()` triplicated (`supervisor.c:41`, `main.c:68`, `thermal.c:41`);
   `json_string_field` exists twice with different bounds handling (`ipc_handler.c:120`,
   `supervisor.c:1559`). ✅ (three distinct helpers confirmed)
-- **`playos-shell`:** three JSON parsers with three tolerance levels — `main.c:45-71`,
-  `screen_network.c:91-121`, `screen_library.c:34-107`. Two of them reject valid JSON with a space
-  before `:`. ✅
+- **`playos-shell`:** three JSON parsers with different tolerance levels — `main.c:63-95`,
+  `screen_network.c:110-170`, `screen_library.c:30-110`. Two of them reject valid JSON with a space
+  before `:`; the OpenXMB screens also duplicate glow/waves/footer helpers (`screen_home.c` vs
+  `screen_users.c`). ✅
 - **`playos-refdistro`:** `is_gamepad_device`/`find_gamepad` duplicated between
   `installer/main.c:111-176` and `overlay/main.c:241-306`. ✅
 - **`playos-samples`:** lifecycle boilerplate duplicated ~12×, which is precisely why the
@@ -93,7 +94,7 @@ which the map already records as a symptom.
   without `playos_ipc_message_free(&msg)`, while `ipc_framing.c:320,347` heap-allocates on every
   parse. Every other operation in the file frees. ✅ This runs in the shell's loop during
   installs.
-- `playos-shell/src/input.c:221-227` — the fallback gamepad fd is not closed when a named pad is
+- `playos-shell/src/input.c:268-278` — the fallback gamepad fd is not closed when a named pad is
   found. ⚠ (once at startup)
 - `playos-refdistro/src/playos-recovery/main.c:210` — `stbtt_GetCodepointBitmap` (malloc) per glyph
   per frame on the software-rendered recovery path. ⚠
@@ -117,7 +118,7 @@ line (`async: game crashed`).
 | Installer partitioning | none — needs root + a block device |
 | Compositor state machine | none (`compositor-headless/nested` are built, **not** registered, and never run the event loop) ✅ |
 | Trusted client (749 lines) | none — the one test covers the vendored server ✅ |
-| Shell (11.8k lines) | none |
+| Shell (~21k lines) | 11 pure-helper suites (`update_flow`, `hud_model`, `library_view`, `perf_stats`, `layout_math`, `gallery_scan`, …); screens, input, loop untested |
 | The two guard tools | never invoked by CI |
 
 ### C8 — Documentation that actively misleads
@@ -135,7 +136,7 @@ security-sensitive places.
 |---|---|---|---|
 | init | sandbox ordering documented and enforced; data-driven Landlock table; durable `boot.json` writes | `game_id` → path with no validation; `ApplyUpdate` runs synchronously inside PID 1's poll loop | `valid_game_id()` at the parse site |
 | compositor | pure, tested GPU scoring; first-frame rule enforced; explicit DRM→software fallback | per-output `frame`/`present` listeners use a single `wl_listener` → list corruption on a second output | per-output listener structs |
-| shell | hardware quirks documented at the line they bite; bounded screencopy; hold-to-confirm | zero tests; screen transitions bypass `shell_switch_screen`, so `previous_screen` and `prev_screen` drift | one transition helper + host tests for `gamepad_db` and the JSON parser |
+| shell | pure models with 11 host suites; event-driven loop + vsync pacing verified; quirks documented | OpenXMB monoliths (`screen_home.c`/`screen_users.c`) duplicate chrome and hide placeholder library data; screen state outside the shell struct | extract `xmb_ui` + split Home/Library model (`MODULES/shell/restructure.md`); one transition helper + JSON parser test |
 | platform-api | allocation-free; clean per-API files; cached evdev fds with the RCU reason written down | no warning flags; touch prototypes outside `extern "C"` → C++ link break | move 2 declarations inside `extern "C"`, add `-Wall -Wextra` |
 | runtime | tight connect/send/recv/close; good XML docs | `_json` poll leaks 2 allocations per event; two `*Error` types return success | add the missing free; reject every `*Error` centrally |
 | refdistro | install engine as one library driving three front-ends; command output captured for real diagnostics | parent-disk derived by stripping trailing digits in 3 places, while `format.c:126` does it correctly via sysfs | reuse `disk_name_of()`; escape SSIDs |

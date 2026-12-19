@@ -1,7 +1,7 @@
 # Modules
 
 > **scope** one page per code-bearing repository, written for agents ·
-> **last-verified** 2026-11-12 (every page built from a read of that repo's code, not from prose) ·
+> **last-verified** 2026-12-19 (shell pages refreshed; other pages 2026-11-12) ·
 > **source of truth** the code it describes · **cost** ~1k tokens
 >
 > These pages **supersede the repo-local `AGENTS.md` status headers**, which are stale in
@@ -15,7 +15,7 @@
 |---|---|---|
 | [init](init/index.md) | `/init` | static musl PID 1: mounts, A/B pivot, IPC servers, supervision, sandbox |
 | [compositor](compositor/index.md) | `playos-compositor` | wlroots 0.20 Wayland session, DRM/KMS, foreground state machine |
-| [shell](shell/index.md) | `playos-shell` | controller-first UI (raylib + LVGL layer), survives game transitions |
+| [shell](shell/index.md) | `playos-shell` | controller-first UI (raylib OpenXMB + classic screens), survives game transitions |
 | [platform-api](platform-api/index.md) | `libplayos.so.0` | the only C ABI games may use |
 | [runtime](runtime/index.md) | `libplayos-trusted.a` + protocol XML | canonical Wayland XML, trusted control client |
 | [refdistro](refdistro/index.md) | the image | Buildroot tree, packages, disk images, pins; also hosts overlay/installer/recovery/net |

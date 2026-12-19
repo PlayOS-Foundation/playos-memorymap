@@ -1,137 +1,199 @@
 # playos-shell — controller-first UI
 
 > **module** `playos-shell` · **install** `/usr/bin/playos-shell` + `/usr/share/playos-shell/assets` ·
-> **language** C99 + CMake, links vendored Raylib 6.0 + `libplayos` · **runs as** root (trusted
-> Wayland client) · **last-verified** 2026-11-12 · **contract** ADR-0006, ADR-0007, ADR-0013,
-> `playos-spec/src/playos-shell-spec.md` · **cost** ~1.5k tokens
+> **language** C99 + CMake, links vendored Raylib 6.0 (`libraylib.so.600`) + `libplayos` ·
+> **runs as** root (trusted Wayland client) · **last-verified** 2026-12-19 ·
+> **contract** ADR-0006, ADR-0007, ADR-0013, ADR-0014,
+> `playos-spec/src/playos-shell-spec.md` · **cost** ~2.2k tokens
 
 ## What it is
 
-The console UI: home, library, game detail, settings (with Appearance tabs), network, recovery
-and installer screens. It never dies on a game transition — init starts it once and restarts it
-only if it crashes. Rendering is raylib through a custom Wayland/EGL backend; an optional LVGL
-widget layer renders into a raylib texture (Sprint 18).
+The console UI. Boot starts on the OpenXMB PS5 user picker (`SCREEN_USERS`); sign-in
+switches to OpenXMB Home (`SCREEN_HOME` — Store placeholder tile, recent games, Library tile,
+top nav Games/Media/Network/Settings, quick cards). Explicit screens cover Game Library
+(`SCREEN_LIBRARY`, placeholder provider), Network (`SCREEN_NETWORK`, Wi-Fi model/OSK),
+System + Power (`SCREEN_SYSTEM`), Settings (five tabs, L1/R1 cycles tabs), Game Detail,
+Gallery + albums, About, Date & Time, Recovery and Installer. The shell never exits across a
+game transition — init spawns it once and restarts it only if it crashes.
 
-24 shell-owned source files, ~14k lines; the tree is large only because `external/raylib` and
-`external/lvgl` are vendored (2803 tracked files total).
+Rendering is Raylib 6.0 through the custom PlayOS Wayland/EGL backend
+(`external/raylib/src/platforms/rcore_playos.c`), with frame-callback 60 Hz pacing. The shell
+has no LVGL layer since Sprint 28/ADR-0014 (`playos-lvgl` serves only the overlay OSK).
+Current tree: 72 C/header files, ~21.6k lines in `src/` + `include/`, 16 host test suites,
+fonts/icons/library covers under `assets/` (plus retained `assets/media_bar/icons/` fallback).
 
 ## Boundaries
 
-- **Owns:** every screen, controller navigation, the in-process audio handoff, screenshots, the
-  install front-end, the recovery screen as a shell mode.
-- **Must never:** talk to the control socket directly (use `libplayos`), read `/dev/input` for
-  anything except the reserved buttons, exit on its own, or block while a game runs.
+- **Owns:** every screen and its input navigation, the OpenXMB visual kit (`xmb_ui`/
+  `xmb_layout`) and classic chrome (`ui_chrome`/`shell_background`), `shell_tokens.h` /
+  `shell_theme` tokens and palettes, the in-process audio handoff (ADR-0007), screenshots
+  (wlr-screencopy), install front-end, shell recovery mode, and dev-image PERF telemetry.
+- **Must never:** talk to the control socket directly (use `libplayos`), exit on its own,
+  block while a game runs, reintroduce LVGL into the shell, or put another UI toolkit in
+  front of Raylib (ADR-0006). Direct evdev is the documented exception: the shell is trusted
+  and needs reserved SYSTEM/QUICK_MENU/volume keys that `libplayos` input strips.
 - **Does not own:** compositing (compositor), process spawning (init), the game-facing API
-  (`libplayos`), the installer engine (`libplayos-install` + worker).
+  (`libplayos`), or the installer engine (`libplayos-install` + worker).
 
 ## Where it sits
 
 ```mermaid
 graph LR
   INIT[init] -->|spawns| SHELL[shell]
-  COMP[compositor] -->|Wayland client| SHELL
+  SHELL -->|Wayland client| COMP[compositor]
   SHELL -->|libplayos| API[platform-api]
   SHELL -->|libplayos-trusted| RUNTIME[runtime]
   SHELL -->|control.sock via runtime| INIT
   SHELL -->|direct evdev| INPUT[(/dev/input)]
-  SHELL -.->|optional| LVGL[playos-lvgl]
+  SHELL -->|wlr-screencopy| COMP
+  SHELL -.->|PERF scene records / dev loop| DEVD[playos-devd / playos-dev]
 ```
 
 ## Entry points
 
-- `src/main.c:715` — `main()`: zero `struct playos_shell`, pick `SCREEN_HOME` (or recovery),
-  load prefs, init evdev, `InitWindow()` through the PlayOS backend, register as trusted shell,
-  then the loop (input → gestures → audio → lifecycle → trusted events → screen update/draw).
-- `src/input.c:340` — `shell_input_init()`: gamepad node, reserved-button nodes, inotify hotplug.
-- `external/raylib/src/platforms/rcore_playos.c` — the raylib backend: Wayland, `xdg_toplevel`,
-  EGL/GLES2, swap. `:819` exposes the `playos_manager_v1` singleton for the shell handshake.
-- `src/shell_lvgl.c` — LVGL layer; inert unless compiled in **and** `/data/config/lvgl-shell`
-  exists at runtime.
+- `src/main.c` — `main()`: zero `struct playos_shell`, load settings/profiles, init evdev,
+  `InitWindow()` through the PlayOS backend, enable frame pacing
+  (`platform_playos_set_frame_pacing(1, 60.0); SetTargetFPS(0)`), register trusted shell
+  listener, run event loop.
+- `src/main.c` `shell_wait_for_events()` — blocking `poll()` on gamepad/reserved-key,
+  inotify, lifecycle and shell-listener fds; used for idle waits and while suspended.
+- `src/input.c` — `shell_input_init()` (gamepad, reserved-button nodes, inotify hotplug) and
+  `shell_input_poll()` (standard + reserved buttons/axes/calibration).
+- `src/main.c` `shell_switch_screen()` — sole non-initial screen transition, owns the 0.7 s
+  full-rate window and calls target `screen_*_enter`.
+- `external/raylib/src/platforms/rcore_playos.c` — `SwapScreenBuffer()` frame-callback pacing,
+  MSAA/EGL fallback, `platform_playos_set_frame_pacing()` and `platform_playos_flush()`.
 
 ## Key files
 
 | Path | Role |
 |---|---|
-| `src/main.c` | entry, main loop, audio handoff, screenshots, boot-slot read, status bar |
-| `include/shell.h` | `struct playos_shell`, `enum playos_screen`, all shared declarations |
-| `src/input.c` | evdev decode: buttons, sticks, triggers, reserved keys, calibration, hotplug |
-| `src/screen_*.c` | settings (largest, ~1.4k), network (~900), installer (~600), home, library, detail, recovery |
-| `src/screencopy.c` | full-output PNG via `zwlr_screencopy_manager_v1` |
-| `src/shell_lvgl.c`, `src/lv_screen_*.c`, `src/theme.c` | LVGL widget layer and converted screens |
-| `src/gamepad_db.c`, `src/gamecontrollerdb.inc` | pad name/icon mapping |
-| `protocols/playos-v1.xml` | **mirror** of the canonical XML in `playos-runtime` |
+| `src/main.c` | entry, event loop/pacing, audio handoff, screenshots, trusted events, boot slot, playtime, PERF/FPS records |
+| `include/shell.h` | `struct playos_shell`, `enum playos_screen`, tuning constants, shared declarations |
+| `include/shell_screen_state.h` + `src/shell_screen_state.c` | owned plain-C screen/input state + reset hooks (S70/S71) |
+| `src/shell_tokens.h` | single token header: `XMB_*` palette/design units, `UI_*` classic fractions, semantic colours |
+| `src/shell_theme.c/.h` | ordered palette/accent descriptor registry + `SHELL_THEME_SLOT_*` |
+| `src/shell_background.c/.h` | classic gradient/ribbon background + static no-wave backdrop |
+| `src/xmb_ui.c/.h`, `xmb_layout.c/.h` | OpenXMB backdrop/waves/glow/topbar/footer/hint kit + pure footer geometry |
+| `src/ui_chrome.c/.h`, `layout_math.c/.h` | classic glass/focus/chip/header helpers, primitive outline hints, pure layout math |
+| `src/screen_users.c` | OpenXMB login picker carousel, add/manage/recolour/delete profiles, OSK entry, power menu |
+| `src/screen_home.c` + `home_model.c` | OpenXMB Home carousel/hero/quick cards, recent list model |
+| `src/screen_library_view.c` + `library_model.c` + `library_placeholder.c` + `cover_registry.c` | OpenXMB Game Library and placeholder provider/cover cache |
+| `src/screen_network.c` + `screen_network_view.c` | Wi-Fi model/actions/OSK (`s->network`, `net_*` API) and OpenXMB Network screen |
+| `src/screen_system.c` + `screen_system_view.c` | System/Power actions, labels/values, shared modals and OpenXMB 13-row grid |
+| `src/screen_library.c` | installed-game loader: scans `/data/games`, validates manifests, icons, playtime/favorites/search helpers |
+| `src/screen_settings.c`, `screen_gallery.c`, `screen_game_detail.c`, `screen_about.c`, `screen_time.c`, `screen_recovery.c`, `screen_installer.c` | classic screens (enter/update/draw; Recovery/Installer static backdrop) |
+| `src/shell_hud.c`, `shell_icons.c`, `icon_registry.c`, `hud_model.c` | top HUD + icons + pure HUD model |
+| `src/json_util.c/.h`, `perf_stats.c/.h`, `update_flow.c`, `settings.c`, `gallery_scan.c`, `library_view.c`, `timezone.c`, `gamepad_db.c`, `screencopy.c` | shared/tested helpers and hardware boundaries |
+| `assets/` | fonts (Inter, Space Grotesk, Ubuntu, Space Mono; OFL/UFL), XMB icons + 12 library covers, README/LICENSE files |
+| `protocols/playos-v1.xml` | mirror of the canonical XML in `playos-runtime` |
 
 ## Interfaces
 
-**Exposes** — the binary and assets only. It is a Wayland client: binds `playos_manager_v1` and
-calls `register_shell`.
+**Exposes** — the binary and assets only. As a Wayland client it binds
+`playos_manager_v1`, calls `register_shell`, and uses `wlr-screencopy` for output captures.
 
 **Consumes**
 
-- Wayland (`WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`), set by init.
-- `libplayos`: system, storage, lifecycle (`PLAYOS_LIFECYCLE_FD`), power, audio, logging.
-- `libplayos-trusted`: `playos_trusted_launch_game`, `register_shell`, `show_overlay`,
-  `query_status`, plus the persistent shell event stream. Enabled by `PLAYOS_TRUSTED_IPC`.
-- Direct evdev `/dev/input/event*` — the one sanctioned exception, so SYSTEM/QUICK_MENU survive.
-- Files: `/EFI/playos/boot.json` (read), `/data/config/{screenshot,lvgl-shell}`, `/data/updates/`,
-  writes `/data/screenshots/`.
+- Wayland (`WAYLAND_DISPLAY=playos-0`, `XDG_RUNTIME_DIR=/run/playos`), set by init.
+- `libplayos`: system, storage, lifecycle (`PLAYOS_LIFECYCLE_FD`), power, display, audio,
+  text-entry (OSK), logging.
+- `libplayos-trusted`: `register_shell`, persistent event stream
+  (`playos_trusted_shell_poll_json`), `launch_game`, `terminate_game`, `show_overlay`,
+  `set_active_profile`, `query_status`, update/install operations.
+- Direct evdev `/dev/input/event*` (gamepad + reserved/vendor nodes), the sanctioned exception.
+- Files: `/EFI/playos/boot.json` (read), `/data/config/`, `/data/profiles/`, `/data/updates/`,
+  screenshots under the active profile; dev-image PERF lines go to stderr
+  (`/data/log/shell-stderr.log`).
+- Dev Companion: `/etc/playos/devd.enable` gates structured `PERF {...}` records and FPS lines
+  consumed by `playos-dev profile/monitor/bench`; `playos-dev deploy/hotswap` restarts the
+  shell through `playos-devd`.
 
 ## Build, test, run
 
 ```sh
-# libplayos must be discoverable first
-cmake -B build && cmake --build build
-cmake -B build -DPLAYOS_SHELL_EXPERIMENTAL_LVGL=ON    # optional widget layer
+# libplayos + trusted IPC runtime must be discoverable first
+cmake -B build -DBUILD_TESTS=ON && cmake --build build -j$(nproc)
+ctest --test-dir build --output-on-failure     # 16/16 host suites
+# target package (ROG Ally rootfs)
+make -C ../playos-refdistro/buildroot BR2_EXTERNAL=../playos-refdistro/br2-external \
+     O=../playos-refdistro/output/ally playos-shell
+# dev deploy + hot-swap (rebuild/bind libraylib if rcore_playos ABI changed)
+python3 ../playos-tools/tools/playos-dev/playos_dev.py --host <ally> deploy \
+     ../playos-refdistro/output/ally/target/usr/bin/playos-shell \
+     --assets ../playos-refdistro/output/ally/target/usr/share/playos-shell/assets
 ```
 
-No ctest tests. Verification is a booted image plus on-device screenshots —
-[`../RECIPES/05`](../../RECIPES/05-verify-on-ally.md).
+Host suites: `library_view theme timezone settings gallery update_flow shader_compat
+layout_math xmb_layout library_model home_model json_util shell_state hud_model icons
+perf_stats`. Verification on device: [`../../RECIPES/05-verify-on-ally.md`](../../RECIPES/05-verify-on-ally.md);
+debug screens via `PLAYOS_DEBUG_SCREEN=<name>` (dev file `/data/config/shell-debug-screen`).
 
 ## State and invariants
 
-One `struct playos_shell` (`include/shell.h:50`); a few `static` globals for audio/foreground in
-`src/main.c:77-92`.
+Screen/input state lives in owned structs embedded in `struct playos_shell` (`home`,
+`library_view`, `system_view`, `network`, `users`, `gallery`, `about`, `time`, `input`) with
+reset hooks; Gallery GPU handles stay in a local resource cache. Render policy constants live
+in `include/shell.h`.
 
-1. Never `exit()` except on unrecoverable init failure — init supervises it.
+1. Never `exit()` except on unrecoverable init failure — init supervises it (5-restart limit
+   in 30 s, then the shell stays down until reboot).
 2. **B is always back, A is always select**; controller-only navigation.
-3. No direct control-socket use: go through `libplayos` (evdev is the documented exception).
-4. One audio owner (ADR-0007): release the PCM when a game starts, re-acquire on exit or crash.
-5. 60 fps target; idle redraw throttled to ~8 fps **while still polling input every iteration**.
-6. Every screen implements `screen_NAME_enter/update/draw` and is wired into the switch in
-   `src/main.c`.
+3. No direct control-socket access: go through `libplayos`; evdev is the documented exception.
+4. One audio owner (ADR-0007): release the PCM when a game starts, re-acquire on exit/crash.
+5. **60 Hz render target; idle settles at 1 fps** with zero polling — the loop blocks in
+   `poll()` between draws and while suspended behind a game; idle/suspended shell CPU is 0%.
+   Busy animation hooks are scoped to their active screen (S73 review fix).
+6. Every screen implements `screen_NAME_enter/update/draw`; OpenXMB screens that draw their
+   own top chrome expose `screen_NAME_hud_owns()`.
+7. Trusted registration must not open a second IPC connection before `QueryStatus` — the
+   single-connection server deadlocks on the unused fd.
+8. Frame pacing is opt-in; do not call `SetTargetFPS(60)` together with
+   `platform_playos_set_frame_pacing()` (double sleep). Overlay/installer keep the unpaced
+   swap path.
+9. Settings tabs cycle with L1/R1; Network OSK stores the target AP in `pass_ap`; System
+   modal owns input while visible.
 
 ## Traps and known gaps
 
-- `rcore_playos.c` deliberately has **no `wl_surface_frame` pacing** — the compositor presents at
-  its own cadence.
-- Do not open a second trusted connection before `QueryStatus`: the single-connection server blocks
-  on the unused fd and deadlocks the shell (`src/main.c:796-799`).
-- Ally reserved buttons are momentary taps (press+release inside one poll) — tap semantics, not
-  hold detection (`src/main.c:860-868`).
-- Screenshots of a running game must use `zwlr_screencopy_manager_v1`; `LoadImageFromScreen()`
-  only sees the shell's own surface (`src/screencopy.c:1-14`).
-- The ALC294/CS35L41 card appears seconds after boot, so audio init is retried per frame with a
-  1 s cooldown (`src/main.c:136-210`).
-- `UPDATE_PROGRESS` events arrive as a bare type string, so the progress gauge reads 0 %
-  (`src/main.c:1006-1016`).
-- LVGL is **BGR in memory** while raylib RGB888 is RGB — see `G-032`.
-- The repo's `AGENTS.md` still calls the screens stubs and references a `launcher.c` that does
-  not exist; launch is `playos_trusted_launch_game(-1, game_id)` in
-  `src/screen_game_detail.c:53`.
+- **Library covers must be PNG**: target Raylib failed to upload JPEG covers; all 12 covers
+  under `assets/xmb/library/` are 384×384 PNG.
+- **Shared libraylib symbol drift**: `playos-shell` links `libraylib.so.600`; adding a symbol
+  to `rcore_playos.c` requires rebuilding/binding the matching raylib before deploying the
+  shell or the loader aborts with `symbol not found` and init's restart cap can trip.
+- **Game Library entries are placeholders**: `library_placeholder.c` holds 12 fictional
+  entries (sizes/install/demo flags) until a real library/store backend exists; Store tile
+  and quick-card store actions are placeholders.
+- **Frame callback timeout is deliberate**: the backend bounds its `wl_surface_frame` wait by
+  the 60 Hz deadline so a hidden/stalled surface cannot deadlock.
+- Ally reserved buttons are momentary taps (press+release inside one poll) — tap semantics,
+  not hold detection.
+- Screenshots of a running game use `zwlr_screencopy_manager_v1`; `LoadImageFromScreen()` only
+  sees the shell's own surface (`src/screencopy.c`).
+- The ALC294/CS35L41 audio card appears seconds after boot; audio init retries with a 1 s
+  cooldown.
+- Virtual-pad injection (`playos-dev input`) uses `TR`/`TL` for R1/L1 and `DPAD_*`; the shell
+  prefers a pad named `PlayOS Virtual Gamepad` when present. Destroying the virtual pad while
+  the shell runs leaves its fd hung-up (poll spinner) — restart the shell after `input destroy`.
+- PERF scene records (S73): shell windows are single-scene; a screen change discards partial
+  intervals and restarts the ≥5 s window. Devd profile blocks concurrent input, so idle scene
+  profiles truthfully measure ~1 fps. `suites/shell-scenes.json` + baseline cover
+  users/home/library/settings; QEMU is schema/boot smoke only.
+- Archived `issues.md` keeps SHELL-01 (UI/loop test coverage) and SHELL-05 (blocking
+  mount/sysfs scan on render thread) open; S74 tracks modal typography/warning polish.
 
 ## Where to change what
 
 | Want to change | File |
 |---|---|
-| add/change a screen | `src/screen_<name>.c` + decl in `include/shell.h` + switch in `src/main.c` |
-| button/axis mapping | `src/input.c` |
-| global state or screen enum | `include/shell.h` |
-| install flow | `src/screen_installer.c` (+ `src/lv_screen_installer.c`) |
-| Wayland/EGL/presentation | `external/raylib/src/platforms/rcore_playos.c` |
-| theme | `src/theme.c` (+ LVGL style sets) |
-
-## Read next
-
-ADR-0006 (raylib), ADR-0007 (audio), ADR-0013 (input delivery) in [`../ADRS.md`](../../ADRS.md) ·
-[`../08-gotchas.md`](../../08-gotchas.md) `G-032`, `G-033` · [`../09-next-steps.md`](../../09-next-steps.md)
-for the on-device validation loop
+| event loop, pacing hooks, idle/busy policy, PERF scene reset | `src/main.c`, `include/shell.h` |
+| Wayland/EGL/presentation pacing, MSAA | `external/raylib/src/platforms/rcore_playos.c` |
+| add/change a screen | `src/screen_<name>.c` + decl in `include/shell.h` + switches in `src/main.c` |
+| tokens/palettes/theme descriptors | `src/shell_tokens.h`, `src/shell_theme.c/.h` |
+| OpenXMB visual kit / classic chrome | `src/xmb_ui.c/.h`, `xmb_layout.c/.h`, `ui_chrome.c/.h`, `shell_background.c/.h` |
+| login/profile management | `src/screen_users.c` (+ `settings.c` profile store, trusted `set_active_profile`) |
+| Home / Game Library | `src/screen_home.c`, `home_model.c`, `screen_library_view.c`, `library_model.c`, `library_placeholder.c` |
+| Network/System | `src/screen_network.c`, `screen_network_view.c`, `screen_system.c`, `screen_system_view.c` |
+| classic screens | `src/screen_{settings,gallery,game_detail,about,time,recovery,installer}.c` |
+| PERF record format/scene | `src/perf_stats.c/.h`, `src/main.c`, `playos-spec/src/performance-metrics.md` |
+| memory map | this page + [`architecture.md`](architecture.md), [`devquality.md`](devquality.md), [`issues.md`](issues.md), [`restructure.md`](restructure.md) |

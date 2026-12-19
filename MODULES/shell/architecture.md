@@ -1,109 +1,164 @@
 # playos-shell — architecture
 
-> **scope** internal structure, control flow, state machines, ownership and the seams of the shell
-> process · **last-verified** 2026-11-12 · **source of truth** `playos-shell/src/` + `include/` (read) ·
-> **cost** ~2k tokens
+> **scope** internal structure, control flow, state ownership and seams of the shell process ·
+> **last-verified** 2026-12-19 · **source of truth** `playos-shell/src/` + `include/` (read) ·
+> **cost** ~2.8k tokens
 
-The shell is one process, one thread, one event loop. Below is how that loop is carved into screens
-and who owns which state — where the design is cleanest, and where it is already drifting.
+The shell is one process, one thread, one event loop. After Sprints 68–73 it has one UI kit:
+OpenXMB screens (`screen_users`, `screen_home`, `screen_library_view`,
+`screen_network_view`, `screen_system_view`) render over `xmb_ui`, while classic panels
+(`screen_settings`, `screen_gallery`, `screen_game_detail`, `screen_about`, `screen_time`,
+`screen_recovery`, `screen_installer`) use `ui_chrome` + `shell_background`. Both families
+share `shell_tokens.h` and `shell_theme`.
 
 ## Internal structure
 
-Two parallel UI stacks in one process. The default is the raylib screens (`screen_*.c`); the optional
-LVGL stack (`lv_screen_*.c` + `theme.c` + `shell_lvgl.c`) renders into a raylib texture, gated at
-runtime by `/data/config/lvgl-shell` (`shell_lvgl.c:45`). Both are driven by the same loop in `main.c`
-— LVGL replaces only screen update/draw, never the input or lifecycle plumbing.
+`src/` + `include/` is 72 C/header files, ~21.6k lines. Key seams:
 
-Shared seams (not duplicated): `render_util.c` is the only file that calls raylib draw primitives;
-`gamepad_db.c` maps pad name → icon and remap; `screencopy.c` owns the single
-`zwlr_screencopy_manager_v1` path; `input.c` owns evdev. Screens otherwise call JSON, sysfs and
-`mount()` directly rather than through a data layer — the abstraction stops at rendering.
+- `shell_tokens.h` — the single token header: OpenXMB palette/design units (`XMB_*`, 1280×720
+  reference with `u = H/720`), classic fractional layout/type roles (`UI_*`,
+  `ui_font_scale`), and semantic `SHELL_COLOR_*`/`SHELL_SCRIM_ALPHA` values. `ui_tokens.h`,
+  `xmb_tokens.h` and `login_design.h` are removed.
+- `shell_theme.c/.h` — ordered palette/accent descriptor registry (`blue`, `dark`,
+  `high-contrast`, `oled`, `midnight`; accents `auto`/fixed) plus `SHELL_THEME_SLOT_*`;
+  Settings Appearance consumes descriptors directly.
+- `shell_background.c/.h` — themed gradient/ribbons/glows for classic screens;
+  `shell_background_static_draw` is the no-wave path for Recovery/Installer.
+- `xmb_ui.c/.h`, `xmb_layout.c/.h` — OpenXMB backdrop/waves/glow/topbar/footer/hint-row kit
+  and pure footer geometry (host-tested).
+- `ui_chrome.c/.h`, `layout_math.c/.h` — classic glass/focus/chip/header helpers, one
+  primitive-only outline hint renderer, and pure safe-area/hit-test geometry.
+- `shell_hud.c` + `hud_model.c` — top status strip and shared OpenXMB brand/telemetry
+  capsules; `shell_icons.c` + `icon_registry.c` load the icon set with procedural fallbacks.
+- `shell_screen_state.h/.c` — plain-C screen/input controller state embedded in
+  `struct playos_shell` (`home`, `library_view`, `users`, `gallery`, `about`, `time`,
+  `input`, `network`, `system_view`) with reset hooks; Gallery GPU handles stay in its local
+  resource cache. `json_util.c/.h` is the shared tolerant JSON reader.
+- `render_util.c` wraps primitive draws/fonts; existing direct Raylib calls are limited to
+  texture/ring helpers in `screen_gallery.c`, `xmb_ui.c`, `screen_home.c`, `screen_users.c`,
+  `shell_icons.c`, `screen_library*.c`, `cover_registry.c`, `main.c` thumbnail.
+- `screen_library.c` loads installed-game manifests/icons/playtime/favorites/search;
+  `library_placeholder.c` + `library_model.c` + `cover_registry.c` provide the current
+  placeholder Game Library provider until a real library/store backend exists.
+- `perf_stats.c/.h` computes rendered-frame windows and formats `PERF` lines with optional
+  shell `scene` (S73); devd/CLI consume them.
 
-State lives in one `struct playos_shell` (`include/shell.h:50`): the screen enum `:27-34`, **both**
-`previous_screen` `:53` and `prev_screen` `:117` (see "Where this design will bend"), and the
-reserved-fd table `:41-46` (`SHELL_MAX_RESERVED_FDS 8`). File-scope globals break the one-struct
-rule: audio `main.c:77-92`, the network panel `screen_network.c:51-79`, input remap `input.c:120-121`.
-
-## Control flow
-
-One iteration of the loop, `main.c:847-1166`, in order:
+Two UI families, one screen router:
 
 ```mermaid
 graph TD
-  POLL[shell_input_poll — evdev decode] --> GEST[reserved-button gestures: screenshot / overlay]
-  GEST --> AUDIO[audio bootstrap + defaults + UI sounds]
-  AUDIO --> LIFE[lifecycle poll — PLAYOS_LIFECYCLE_FD]
-  LIFE --> TRUST[trusted event poll — shell_poll_json]
-  TRUST --> UPD{suspended or LVGL?}
-  UPD -->|no| SCREEN[screen_NAME_update]
-  UPD -->|yes| SKIP[skip screen update]
-  SCREEN --> DRAW[damage-driven draw]
-  SKIP --> DRAW
-  DRAW --> THROTTLE{idle?}
-  THROTTLE -->|yes| SLEEP[usleep 4000]
-  THROTTLE -->|no| POLL
-  SLEEP --> POLL
+  LOOP[main.c event loop] --> USERS[screen_users.c OpenXMB login]
+  LOOP --> HOME[screen_home.c OpenXMB Home]
+  LOOP --> LIB[screen_library_view.c OpenXMB Library]
+  LOOP --> NET[screen_network_view.c OpenXMB Network]
+  LOOP --> SYS[screen_system_view.c OpenXMB System/Power]
+  LOOP --> CLASSIC[classic panels: settings, gallery, detail, about, time, recovery, installer]
+  HOME --> XMB[xmb_ui.c / xmb_tokens via shell_tokens.h]
+  LIB --> XMB
+  NET --> XMB
+  SYS --> XMB
+  CLASSIC --> CHROME[ui_chrome.c + shell_background.c + shell_tokens.h]
+  XMB --> RUTIL[render_util.c -> Raylib -> rcore_playos.c]
+  CHROME --> RUTIL
+  HUD[shell_hud.c] --> RUTIL
 ```
 
-Input is polled **every** iteration (`main.c:853`); only the draw is throttled — idle frames do
-`usleep(4000)` after the damage check (`main.c:1104-1112`). Trusted events arrive as JSON and dispatch
-in one long `if/else` chain (`main.c:935-1042`); reserved SYSTEM/QUICK_MENU taps are one-poll gestures (`main.c:869-890`), never hold detection.
+## Control flow
+
+One iteration of `main.c`:
+
+```mermaid
+graph TD
+  WAKE[block in shell_wait_for_events poll] --> POLL[shell_input_poll: evdev decode]
+  POLL --> GEST[reserved-button gestures: screenshot / overlay]
+  GEST --> AUDIO[audio bootstrap + defaults + UI tones]
+  AUDIO --> LIFE[lifecycle poll: PLAYOS_LIFECYCLE_FD]
+  LIFE --> TRUST[trusted event poll: shell_poll_json]
+  TRUST --> SUSP{suspended?}
+  SUSP -->|no| UPDATE[screen_NAME_update]
+  UPDATE --> BUSY{busy? input 0.6s, screen change 0.7s, toast, modals, update, active-screen animations}
+  BUSY -->|no| IDLE[block in poll until idle tick / input, 1 fps ceiling]
+  BUSY -->|yes| DRAW[screen_NAME_draw + HUD/status bar + toast/thumb]
+  IDLE --> TIMING[timing + PERF/FPS log]
+  DRAW --> SWAP[render_end_frame -> rcore_playos SwapScreenBuffer 60 Hz pacing]
+  SWAP --> TIMING
+```
+
+- Idle/suspended block in `shell_wait_for_events()` (`poll()` on gamepad, reserved-key,
+  inotify, lifecycle, shell-listener fds) until input or the 1 s idle tick; no busy loop.
+- `busy` combines the input 0.6 s window, screen-change 0.7 s window, toast/flash, update
+  flow, power/restart/installer modals, animation hooks **guarded by current screen**
+  (`screen_home_busy` only on `SCREEN_HOME`, `screen_users_busy` only on `SCREEN_USERS`),
+  and the Settings Input live diagnostic. Background phase advances only while busy and not
+  `reduce_motion`.
+- `SwapScreenBuffer()` in `rcore_playos.c` opts into frame-callback pacing: request
+  `wl_surface_frame` before swap, wait with `poll()` bounded by the absolute 60 Hz deadline,
+  sleep remainder with `clock_nanosleep(TIMER_ABSTIME)`, advance by 1/60 s; overlay and
+  installer keep the unpaced path. `SetTargetFPS(0)`.
+- Dev instrumentation: with `/etc/playos/devd.enable`, rendered-frame intervals feed
+  `perf_window_add`; each loop checks `shell_perf_scene(current_screen)` and on change calls
+  `perf_window_reset()` before add/tick. Every emitted ≥5 s window has one scene value
+  (`users`, `home`, `library`, `settings`, `gallery`, `game_detail`, `network`, `system`,
+  `recovery`, `installer`, `about`, `time`); idle/suspended emit no intervals. Production
+  images emit nothing.
 
 ## State machines / lifecycles
 
-Screens form a shallow graph, not a stack. Navigation goes through `shell_switch_screen`
-(`main.c:650-663`), which records `previous_screen`, sets `current_screen`, then calls the target's
-`_enter` via a switch:
+Every non-initial transition goes through `shell_switch_screen()` (sets
+`previous_screen`/`current_screen`, owns the 0.7 s full-rate window, runs target `_enter`);
+only early startup defaults write `previous/current` directly.
 
 ```mermaid
 stateDiagram-v2
-  [*] --> HOME
-  HOME --> LIBRARY
-  LIBRARY --> GAME_DETAIL
-  HOME --> SETTINGS
-  SETTINGS --> RECOVERY
-  SETTINGS --> INSTALLER
+  [*] --> USERS : boot picker
+  USERS --> HOME : A sign in / create / guest
+  HOME --> GAME_DETAIL : A on a game tile
+  HOME --> LIBRARY : A on Library tile
+  HOME --> GALLERY : Media nav pill
+  HOME --> NETWORK : Network nav pill
+  HOME --> SYSTEM : Y Options
+  HOME --> SETTINGS : Settings nav pill
+  HOME --> USERS : B back to picker
   GAME_DETAIL --> HOME
-  RECOVERY --> HOME
-  INSTALLER --> HOME
+  LIBRARY --> HOME
+  GALLERY --> HOME
+  NETWORK --> HOME
+  SYSTEM --> HOME
+  SETTINGS --> HOME
+  HOME --> RECOVERY : PLAYOS_RECOVERY / recovery flow
+  HOME --> INSTALLER : System -> Install PlayOS
+  USERS --> [*] : switch/logout returns to picker
 ```
 
-The lifecycle state machine is external — init/compositor drive it and the shell only reacts.
-Foreground changes flip audio ownership: release the PCM when a game starts, re-acquire on exit or
-crash (`main.c:233-250`, ADR-0007). `SUSPEND`/`RESUME` toggle a flag that skips screen update
-(`main.c:1055-1064`) while input and trusted polling keep running.
+- `SCREEN_HOME` is just Home: tile carousel (Store placeholder, recent games, Library tile),
+  hero metadata/quick cards, top nav Games/Media/Network/Settings; `home_model.c` builds the
+  recent list. `home.nav` 0..3 selects top-nav pills; B preserves `tile`/`focus`/`nav` when
+  returning from Library/Network/System.
+- `SCREEN_LIBRARY` is the OpenXMB Game Library over `library_model` + placeholder provider;
+  filters All/Installed/Demos via L1/R1, D-pad grid, A select, B Home.
+- `SCREEN_NETWORK` uses the `screen_network.c` model (`s->network`, `net_*` API taking
+  `struct playos_shell *`): connection card, AP/action list, OSK passphrase (`pass_ap`
+  targets the selected AP), Y rescan, X disconnect, B Home.
+- `SCREEN_SYSTEM` is a 13-row two-column System + Power grid (`screen_system.c` helpers,
+  `system_view` cursor); modals from `screen_system_update_modal/draw_modal` own input while
+  active.
+- `SCREEN_SETTINGS` is the five-tab classic panel; **L1/R1 cycles tabs** (Display/Audio/Power/
+  Input/Appearance), tab-specific D-pad/L-R/A edits; B Home. Home Performance quick card opens
+  the Power tab.
+- State ownership: screen controller structs live in `include/shell_screen_state.h`
+  (`home`, `library_view`, `system_view`, `network`, `users`, `gallery`, `about`, `time`,
+  `input`) with reset hooks in `shell_screen_state.c`; `screen_network.c` has no file-scope
+  controller state; `screen_network_state_reset` restores scan sentinels (`-1`).
 
-## Concurrency and ownership
+## External boundaries
 
-Single-threaded: no threads, no locks, no atomics. Sequencing is explicit order in the loop.
-Ownership:
-
-- evdev fds → `input.c`, one per node, opened once and tracked in the reserved-fd table.
-- audio PCM → the shell, but yielded to a foreground game (ADR-0007).
-- the trusted control connection → one persistent connection; a second one before `QueryStatus`
-  deadlocks the single-connection server (`main.c:795-799`).
-- Wayland/EGL surfaces → the vendored `rcore_playos.c` backend, not the shell.
-
-The cost of single-threaded design is that any blocking call in a `_enter` (mount, sysfs scan) stalls
-input for its duration — see "Where this design will bend".
-
-## Invariants that shape the design
-
-1. The shell never exits except on unrecoverable init failure; init supervises it.
-2. B is always back, A is always select; navigation is controller-only.
-3. No direct control-socket use — go through `libplayos`; evdev is the documented exception.
-4. One audio owner at a time (ADR-0007).
-5. 60 fps target; idle redraw throttled while input stays at full rate.
-6. Every screen implements the `screen_NAME_enter/update/draw` trio and is wired into the switch.
-
-## Where this design will bend
-
-- **Two "previous screen" fields** (`previous_screen` `shell.h:53` vs `prev_screen` `shell.h:117`)
-  already drift — several transitions set `current_screen` directly instead of calling
-  `shell_switch_screen` (`screen_settings.c:585-586,626-627`, `screen_home.c:43-47`).
-- **File-scope mutable state** in `screen_network.c` and `input.c` fights the one-struct rule; a
-  second gamepad or a re-entrant network scan will expose it.
-- **Three JSON parsers** (`main.c:45-71`, `screen_network.c:91-121`, `screen_library.c:34-107`) with
-  three tolerance levels; two reject valid JSON with a space before `:`.
-- **Blocking `_enter`** (`screen_settings.c:351-399` mounts `/sys/class/block`) is tolerable at
-  startup but a slow device becomes a dropped input frame.
+- Wayland `WAYLAND_DISPLAY=playos-0`, `XDG_RUNTIME_DIR=/run/playos`; `libplayos` for system/
+  storage/lifecycle/power/display/audio/OSK/logging; `libplayos-trusted` for shell events,
+  launch/terminate, overlay, profiles, update/install.
+- Direct evdev for gamepad/reserved/vendor keys (trusted exception): ROG Ally face-button
+  swap, virtual pad preference by exact name `PlayOS Virtual Gamepad` (`TR`/`TL` = R1/L1).
+- Files: `/EFI/playos/boot.json` (read), `/data/config/`, `/data/profiles/`,
+  `/data/updates/`, screenshots under active profile; dev PERF to `/data/log/shell-stderr.log`.
+- PERF contract: `playos-spec/src/performance-metrics.md`; devd parses scene (`devd_scene_valid`)
+  and profile reports expose `summary.scenes`; `suites/shell-scenes.json` + baseline record
+  Ally scene evidence (idle scenes truthfully ~1 fps; devd profile blocks concurrent input).

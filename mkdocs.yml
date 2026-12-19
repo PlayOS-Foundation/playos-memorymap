@@ -104,6 +104,7 @@ nav:
           - Architecture: MODULES/shell/architecture.md
           - Dev quality: MODULES/shell/devquality.md
           - Issues: MODULES/shell/issues.md
+          - Restructuring: MODULES/shell/restructure.md
       - platform-api — libplayos:
           - Overview: MODULES/platform-api/index.md
           - Architecture: MODULES/platform-api/architecture.md
