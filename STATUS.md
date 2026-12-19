@@ -86,13 +86,13 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 | compositor | `c1c6430` | `c1c6430` | — (S62 PERF records) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `e9acf0b` | `e9acf0b` | — (S21 storage helpers) |
-| shell | `f685f42` | `f685f42` | — (S68–S80 OpenXMB + Stitch parity; capsule-free chrome; no bottom hints; typography scale; unified Shell Bar; selected-text halo; Game Library 3x2 grid + sidebar; Settings header titles only) |
+| shell | `8122dfd` | `8122dfd` | — (S68–S80 OpenXMB + Stitch parity; capsule-free chrome; no bottom hints; typography scale; unified Shell Bar; selected-text halo; Game Library 3x2 grid + sidebar; Settings titles only; shell_effects waves/stars toggle) |
 | samples | `a0956d2` | `a0956d2` | — (S62 optional PERF helper in sdk-reference) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
 Kernel `6.12.103`. `versions.lock` is the contract for fresh clones and CI; the workspace
 builds the working tree because `src/playos-*` are symlinks to the sibling repos.
-The Ally currently has the S80 shell hot-swapped (sha256 `a4ff1587…`; plus bind-mounted `libraylib.so.6.0.0`; binds last until reboot) on top of the `dev-v0.3.10` image; `/etc/playos/build-info` remains `dev`/`0.3.10`. Baseline `baselines/ally-1080p.json` (S63) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded from this device. `dev-v0.3.10` is the latest published dev tag; `dev-v0.3.3` is broken (no `/EFI`).
+The Ally currently has the S80 shell hot-swapped (sha256 `c737b1c8…`; plus bind-mounted `libraylib.so.6.0.0`; binds last until reboot) on top of the `dev-v0.3.10` image; `/etc/playos/build-info` remains `dev`/`0.3.10`. Baseline `baselines/ally-1080p.json` (S63) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded from this device. `dev-v0.3.10` is the latest published dev tag; `dev-v0.3.3` is broken (no `/EFI`).
 
 ## Parked checks (code done, proof missing)
 
