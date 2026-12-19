@@ -67,7 +67,7 @@
 | **73** | **done** | host + QEMU + Ally | Per-scene shell PERF attribution 2026-12-19: optional `scene` + single-scene window reset (`perf_window_reset`/`perf_format_record_scene`), devd parser/summary.scenes/bench/perf scene, playos-dev monitor `scene=`/suite `expect_scene`/baseline scenes, `shell-scenes` suite + Ally baseline; shell `e5e8876`, tools `f185847`, refdistro `e4aefbe`; host 16/16 + devd 1/1 + Python 36/36; QEMU rootfs boot check; Ally scene profiles all 1 fps idle after busy-hook fix |
 | **74** | **done** | host + Ally | Shell residual polish/warning cleanup 2026-12-19: System/update/power modal on `ui_font_scale` roles + theme colours (track `t->text_*` 0.10, accent fill), stale installer comment fixed, all 23 shell-source warnings cleared (raylib `jar_mod.h` out of scope); shell `ba2e061`, spec `f8db318`, refdistro `13c7f29`; clean host build zero shell warnings + ctest 16/16, Buildroot shell rebuild, Ally power-confirm/update-available modal screenshots/OCR at 1920×1080 |
 | **75** | **done** | host + Ally | SDF vector primitives 2026-12-19: analytic GLES3 SDF shader for rounded rects/capsules (fill/outward outline), circles, rings/sectors/arcs; `sdf_math` pure formulas + test; raw `DrawRing`/`DrawCircleSector` migrated and `users_draw_pill` single capsule; default-shader-ID failure check + Raylib fallback with `rlDrawRenderBatchActive` uniform flushing; shell `b13cf7a`, spec `d95e482`, refdistro `503ade2`; host zero shell warnings + ctest 17/17, Buildroot shell rebuild/hot-swap, Ally shader load + forced invalid-shader fallback, users/Home/System modal screenshots, `shell-scenes` all scenes 1 fps idle; active interaction perf not separately measured (devd serializes input) |
-| **76** | **spec** | — | SVG asset rasterization and texture cache (vendored PlutoVG/PlutoSVG, cached straight-alpha SVG icon textures, PNG/procedural fallback) — see `playos-spec/src/sprints/Sprint-76.md` |
+| **76** | **done** | host + Ally | SVG icon rasterization/cache 2026-12-19: vendored PlutoVG `557a818` (C11 target) + PlutoSVG `fd8a080`; `shell_svg` straight-alpha RGBA8 rasterizer + `test_svg` (18th suite); SVG-first `shell_icons` cached 256×256 textures with PNG/procedural fallback and `icon_registry_svg_paths()`; licenses installed; shell `a2cab7c`, spec `352503f`, aadf65b; host zero shell warnings + ctest 18/18, Buildroot rebuild/hot-swap, Ally icon screenshots/no fallback warnings, `shell-scenes` 1 fps idle; on-device forced missing/malformed fallback parked (host-tested) |
 | **77** | **spec** | — | Vector renderer evaluation spike: NanoVG vs nanovgXC, measurements, ADR-0022 GO/NO-GO and adoption trigger — see `playos-spec/src/sprints/Sprint-77.md` |
 | **63** | **done** | host + QEMU + device | Dev companion profiling/tune/monitor/baseline complete 2026-12-18: devd `metrics.c` parser + truthful `bench` targets, richer `perf` (games/GPU/thermal/power/audio), `logs game:<id>`, `profile` JSON+CSV reports (20 retained, `reports/…` download), capability; CLI/MCP `bench --target`/`logs game:`/`profile`/`tune`/`monitor`/`compare`, suite thresholds + `profile` step, baseline compare/update + `suites/bench-smoke.json` + populated `baselines/ally-1080p.json`; fixed log-tail ring buffer and empty-window timestamp reset. Evidence: devd-util 1/1, Python 33/33, check-sprints/mdbook/check-map clean; QEMU schema/profile/tune/game helper; Ally `dev-s63-20261218b` (slot A good) real bench 8.09 fps/119.78 fps game, profile/tune/power/GPU/audio, `bench-smoke` baseline update + two passes. Parked: production image rebuild/lint; QEMU TCG FPS thresholds |
 
@@ -78,18 +78,18 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `d95e482` | `d95e482` | — (S75 close-out) |
+| spec | `352503f` | `352503f` | — (S76 close-out) |
 | init | `b31d88c` | `b31d88c` | — (S23.4 relative update slot) |
 | compositor | `c1c6430` | `c1c6430` | — (S62 PERF records) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `e9acf0b` | `e9acf0b` | — (S21 storage helpers) |
-| shell | `b13cf7a` | `b13cf7a` | — (S68–S75 OpenXMB/token/scene PERF + modal/warnings + SDF primitives) |
+| shell | `a2cab7c` | `a2cab7c` | — (S68–S76 OpenXMB/token/scene PERF + modal/warnings + SDF + SVG icons) |
 | samples | `a0956d2` | `a0956d2` | — (S62 optional PERF helper in sdk-reference) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
 Kernel `6.12.103`. `versions.lock` is the contract for fresh clones and CI; the workspace
 builds the working tree because `src/playos-*` are symlinks to the sibling repos.
-The Ally currently has the S75 shell hot-swapped (sha256 `eaf24d00…`; plus bind-mounted `libraylib.so.6.0.0`; binds last until reboot) on top of the `dev-v0.3.10` image; `/etc/playos/build-info` remains `dev`/`0.3.10`. Baseline `baselines/ally-1080p.json` (S63) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded from this device. `dev-v0.3.10` is the latest published dev tag; `dev-v0.3.3` is broken (no `/EFI`).
+The Ally currently has the S76 shell hot-swapped (sha256 `fa2b829f…`; plus bind-mounted `libraylib.so.6.0.0`; binds last until reboot) on top of the `dev-v0.3.10` image; `/etc/playos/build-info` remains `dev`/`0.3.10`. Baseline `baselines/ally-1080p.json` (S63) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded from this device. `dev-v0.3.10` is the latest published dev tag; `dev-v0.3.3` is broken (no `/EFI`).
 
 ## Parked checks (code done, proof missing)
 
@@ -106,10 +106,11 @@ The Ally currently has the S75 shell hot-swapped (sha256 `eaf24d00…`; plus bin
 11. **S53 METracker human checks** — physical controller walk-through/feel, audible audio quality and the real overlay background/suspend/resume path (automated launch/audio/1080p/119–120 fps/TERMINATE already verified).
 12. **S62/S63 production-image gating and QEMU FPS thresholds** — dev images verified on QEMU/ROG Ally; production images were not rebuilt/linted (dev-marker-gated paths), and QEMU TCG/softpipe is too slow for FPS thresholds (schema/tooling only).
 13. **S75 active-interaction frame timing** — SDF primitives passed idle scene profiles and visual checks; an active frame-time comparison was not separately captured because devd profile/bench serializes input (S73 baseline is idle-scene only).
+14. **S76 on-device icon fallback exercise** — host tests cover malformed/missing SVG and PNG/procedural fallback; forcing a broken/missing SVG on the read-only device rootfs was not performed.
 
 ## Next up
 
-1. **Lane H — S76 → S77** (ADR-0021): SVG asset rasterization/cache, then the timeboxed NanoVG/nanovgXC evaluation spike and ADR-0022 (S75 SDF primitives done).
+1. **Lane H — S77** (ADR-0021): timeboxed NanoVG/nanovgXC evaluation spike and ADR-0022 (S75 SDF primitives and S76 SVG icon cache done).
 2. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
 3. **S24 marketplace v1** (S23 + the Store screen are ready).
 4. **S64** — Benchmark workloads and regression CI (next in the profiling lane; then optional S65 profiling image and S66 HUD) — see roadmap lane D.

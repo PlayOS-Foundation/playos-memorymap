@@ -124,7 +124,7 @@ python3 ../playos-tools/tools/playos-dev/playos_dev.py --host <ally> deploy \
      --assets ../playos-refdistro/output/ally/target/usr/share/playos-shell/assets
 ```
 
-Host suites: `library_view theme timezone settings gallery update_flow shader_compat sdf_math
+Host suites: `library_view theme timezone settings gallery update_flow shader_compat sdf_math svg
 layout_math xmb_layout library_model home_model json_util shell_state hud_model icons
 perf_stats`. Verification on device: [`../../RECIPES/05-verify-on-ally.md`](../../RECIPES/05-verify-on-ally.md);
 debug screens via `PLAYOS_DEBUG_SCREEN=<name>` (dev file `/data/config/shell-debug-screen`).
