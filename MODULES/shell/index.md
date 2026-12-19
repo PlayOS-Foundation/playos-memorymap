@@ -8,8 +8,9 @@
 
 ## What it is
 
-The console UI. Boot starts on the OpenXMB PS5 user picker (`SCREEN_USERS`); sign-in
-switches to OpenXMB Home (`SCREEN_HOME` — Store placeholder tile, recent games, Library tile,
+The console UI. Normal boot shows the PS5-style boot splash overlay first (`screen_splash.c`,
+1.8 s hold + 0.55 s cross-fade over the already-prepared picker; A skips; debug-screen/recovery
+skip it), then lands on the OpenXMB PS5 user picker (`SCREEN_USERS`); sign-in switches to OpenXMB Home (`SCREEN_HOME` — Store placeholder tile, recent games, Library tile,
 top nav Games/Media/Network/Settings, quick cards). Explicit screens cover Game Library
 (`SCREEN_LIBRARY`, placeholder provider), Network (`SCREEN_NETWORK`, Wi-Fi model/OSK),
 System + Power (`SCREEN_SYSTEM`), Settings (five tabs, L1/R1 cycles tabs), Game Detail,
@@ -19,7 +20,7 @@ game transition — init spawns it once and restarts it only if it crashes.
 Rendering is Raylib 6.0 through the custom PlayOS Wayland/EGL backend
 (`external/raylib/src/platforms/rcore_playos.c`), with frame-callback 60 Hz pacing. The shell
 has no LVGL layer since Sprint 28/ADR-0014 (`playos-lvgl` serves only the overlay OSK).
-Current tree: 72 C/header files, ~21.6k lines in `src/` + `include/`, 16 host test suites,
+Current tree: 73 C/header files, ~21.9k lines in `src/` + `include/`, 18 host test suites,
 fonts/icons/library covers under `assets/` (plus retained `assets/media_bar/icons/` fallback).
 
 ## Boundaries
@@ -77,6 +78,7 @@ graph LR
 | `src/xmb_ui.c/.h`, `xmb_layout.c/.h` | OpenXMB backdrop/waves/glow/topbar/footer/hint kit + pure footer geometry |
 | `src/ui_chrome.c/.h`, `layout_math.c/.h` | classic glass/focus/chip/header helpers, primitive outline hints, pure layout math |
 | `src/screen_users.c` | OpenXMB login picker carousel, add/manage/recolour/delete profiles, OSK entry, power menu |
+| `src/screen_splash.c` | PS5-style boot splash overlay: OpenXMB backdrop, ribbons/particles, SVG logo cache, hint, 1.8 s hold + 0.55 s fade, A skip |
 | `src/screen_home.c` + `home_model.c` | OpenXMB Home carousel/hero/quick cards, recent list model |
 | `src/screen_library_view.c` + `library_model.c` + `library_placeholder.c` + `cover_registry.c` | OpenXMB Game Library and placeholder provider/cover cache |
 | `src/screen_network.c` + `screen_network_view.c` | Wi-Fi model/actions/OSK (`s->network`, `net_*` API) and OpenXMB Network screen |
@@ -85,7 +87,7 @@ graph LR
 | `src/screen_settings.c`, `screen_gallery.c`, `screen_game_detail.c`, `screen_about.c`, `screen_time.c`, `screen_recovery.c`, `screen_installer.c` | classic screens (enter/update/draw; Recovery/Installer static backdrop) |
 | `src/shell_hud.c`, `shell_icons.c`, `icon_registry.c`, `hud_model.c` | top HUD + icons + pure HUD model |
 | `src/json_util.c/.h`, `perf_stats.c/.h`, `update_flow.c`, `settings.c`, `gallery_scan.c`, `library_view.c`, `timezone.c`, `gamepad_db.c`, `screencopy.c` | shared/tested helpers and hardware boundaries |
-| `assets/` | fonts (Inter, Space Grotesk, Ubuntu, Space Mono; OFL/UFL), XMB icons + 12 library covers, README/LICENSE files |
+| `assets/` | fonts (Inter, Space Grotesk, Ubuntu, Space Mono; OFL/UFL), XMB icons + boot logo SVG (`assets/xmb/boot/playos-logo.svg`) + 12 library covers, README/LICENSE files |
 | `protocols/playos-v1.xml` | mirror of the canonical XML in `playos-runtime` |
 
 ## Interfaces

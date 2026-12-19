@@ -6,7 +6,8 @@
 
 The shell is one process, one thread, one event loop. After Sprints 68–73 it has one UI kit:
 OpenXMB screens (`screen_users`, `screen_home`, `screen_library_view`,
-`screen_network_view`, `screen_system_view`) render over `xmb_ui`, while classic panels
+`screen_network_view`, `screen_system_view`) render over `xmb_ui`, with the `screen_splash`
+boot overlay drawn above the picker while `s->splash.active`, while classic panels
 (`screen_settings`, `screen_gallery`, `screen_game_detail`, `screen_about`, `screen_time`,
 `screen_recovery`, `screen_installer`) use `ui_chrome` + `shell_background`. Both families
 share `shell_tokens.h` and `shell_theme`.
@@ -32,7 +33,7 @@ share `shell_tokens.h` and `shell_theme`.
   capsules; `shell_icons.c` + `icon_registry.c` load the icon set with procedural fallbacks.
 - `shell_screen_state.h/.c` — plain-C screen/input controller state embedded in
   `struct playos_shell` (`home`, `library_view`, `users`, `gallery`, `about`, `time`,
-  `input`, `network`, `system_view`) with reset hooks; Gallery GPU handles stay in its local
+  `input`, `network`, `system_view`, `splash`) with reset hooks; Gallery GPU handles stay in its local
   resource cache. `json_util.c/.h` is the shared tolerant JSON reader.
 - `render_util.c` wraps primitive draws/fonts; existing direct Raylib calls are limited to
   texture/ring helpers in `screen_gallery.c`, `xmb_ui.c`, `screen_home.c`, `screen_users.c`,
@@ -48,6 +49,7 @@ Two UI families, one screen router:
 ```mermaid
 graph TD
   LOOP[main.c event loop] --> USERS[screen_users.c OpenXMB login]
+  LOOP --> SPLASH[screen_splash.c boot overlay] --> USERS
   LOOP --> HOME[screen_home.c OpenXMB Home]
   LOOP --> LIB[screen_library_view.c OpenXMB Library]
   LOOP --> NET[screen_network_view.c OpenXMB Network]

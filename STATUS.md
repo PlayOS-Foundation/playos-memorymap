@@ -78,18 +78,18 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `c2ca97b` | `c2ca97b` | — (S77 evaluation close-out + ADR-0022) |
+| spec | `3d81541` | `3d81541` | — (boot splash spec) |
 | init | `b31d88c` | `b31d88c` | — (S23.4 relative update slot) |
 | compositor | `c1c6430` | `c1c6430` | — (S62 PERF records) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `e9acf0b` | `e9acf0b` | — (S21 storage helpers) |
-| shell | `a2cab7c` | `a2cab7c` | — (S68–S76 OpenXMB/token/scene PERF + modal/warnings + SDF + SVG icons) |
+| shell | `8cc5559` | `8cc5559` | — (S68–S76 + TPS5-style boot splash overlay) |
 | samples | `a0956d2` | `a0956d2` | — (S62 optional PERF helper in sdk-reference) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
 Kernel `6.12.103`. `versions.lock` is the contract for fresh clones and CI; the workspace
 builds the working tree because `src/playos-*` are symlinks to the sibling repos.
-The Ally currently has the S76 shell hot-swapped (sha256 `fa2b829f…`; plus bind-mounted `libraylib.so.6.0.0`; binds last until reboot) on top of the `dev-v0.3.10` image; `/etc/playos/build-info` remains `dev`/`0.3.10`. Baseline `baselines/ally-1080p.json` (S63) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded from this device. `dev-v0.3.10` is the latest published dev tag; `dev-v0.3.3` is broken (no `/EFI`).
+The Ally currently has the S76+boot-splash shell hot-swapped (sha256 `3e9c8613…`; plus bind-mounted `libraylib.so.6.0.0`; binds last until reboot) on top of the `dev-v0.3.10` image; `/etc/playos/build-info` remains `dev`/`0.3.10`. Baseline `baselines/ally-1080p.json` (S63) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded from this device. `dev-v0.3.10` is the latest published dev tag; `dev-v0.3.3` is broken (no `/EFI`).
 
 ## Parked checks (code done, proof missing)
 
