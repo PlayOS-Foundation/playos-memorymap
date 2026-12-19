@@ -81,6 +81,10 @@ remaining debt is UI/loop test coverage (SHELL-01) and blocking scans on enter (
 - **SVG asset rasterization (S76)** — `shell_svg.c` wraps vendored PlutoVG/PlutoSVG to
   rasterize shipped SVG sources to cached straight-alpha RGBA textures on first icon load;
   PNG and procedural glyphs remain fallbacks, and third-party licenses ship in assets.
+- **Vector renderer decision (S77/ADR-0022)** — isolated NanoVG/nanovgXC spike measured
+  classic NanoVG fastest and cleanest (1.04 ms avg 1080p), XC slower with a small-icon GL
+  artifact; naive RLGL interop corrupted the next raylib frame, so adoption is **NO-GO now**
+  (S75 SDF + S76 SVG remain production) with a documented runtime-vector trigger.
 
 ## Honest note
 
