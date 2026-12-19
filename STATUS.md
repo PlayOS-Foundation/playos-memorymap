@@ -66,6 +66,9 @@
 | **72** | **done** | host + QEMU + device | Classic token/chrome convergence 2026-12-19: single `shell_tokens.h`, theme palette/accent descriptors, primitive outline hint renderer, seven classic screens migrated to UI font roles/theme/semantic colours; Recovery/Installer static/no-GL; 16 host suites |
 | **73** | **done** | host + QEMU + Ally | Per-scene shell PERF attribution 2026-12-19: optional `scene` + single-scene window reset (`perf_window_reset`/`perf_format_record_scene`), devd parser/summary.scenes/bench/perf scene, playos-dev monitor `scene=`/suite `expect_scene`/baseline scenes, `shell-scenes` suite + Ally baseline; shell `e5e8876`, tools `f185847`, refdistro `e4aefbe`; host 16/16 + devd 1/1 + Python 36/36; QEMU rootfs boot check; Ally scene profiles all 1 fps idle after busy-hook fix |
 | **74** | **done** | host + Ally | Shell residual polish/warning cleanup 2026-12-19: System/update/power modal on `ui_font_scale` roles + theme colours (track `t->text_*` 0.10, accent fill), stale installer comment fixed, all 23 shell-source warnings cleared (raylib `jar_mod.h` out of scope); shell `ba2e061`, spec `f8db318`, refdistro `13c7f29`; clean host build zero shell warnings + ctest 16/16, Buildroot shell rebuild, Ally power-confirm/update-available modal screenshots/OCR at 1920×1080 |
+| **75** | **spec** | — | SDF vector primitives for shell UI (rounded rects/capsules, circles/rings/arcs; analytic AA shader + Raylib fallback; `sdf_math` host tests) — see `playos-spec/src/sprints/Sprint-75.md` |
+| **76** | **spec** | — | SVG asset rasterization and texture cache (vendored PlutoVG/PlutoSVG, cached straight-alpha SVG icon textures, PNG/procedural fallback) — see `playos-spec/src/sprints/Sprint-76.md` |
+| **77** | **spec** | — | Vector renderer evaluation spike: NanoVG vs nanovgXC, measurements, ADR-0022 GO/NO-GO and adoption trigger — see `playos-spec/src/sprints/Sprint-77.md` |
 | **63** | **done** | host + QEMU + device | Dev companion profiling/tune/monitor/baseline complete 2026-12-18: devd `metrics.c` parser + truthful `bench` targets, richer `perf` (games/GPU/thermal/power/audio), `logs game:<id>`, `profile` JSON+CSV reports (20 retained, `reports/…` download), capability; CLI/MCP `bench --target`/`logs game:`/`profile`/`tune`/`monitor`/`compare`, suite thresholds + `profile` step, baseline compare/update + `suites/bench-smoke.json` + populated `baselines/ally-1080p.json`; fixed log-tail ring buffer and empty-window timestamp reset. Evidence: devd-util 1/1, Python 33/33, check-sprints/mdbook/check-map clean; QEMU schema/profile/tune/game helper; Ally `dev-s63-20261218b` (slot A good) real bench 8.09 fps/119.78 fps game, profile/tune/power/GPU/audio, `bench-smoke` baseline update + two passes. Parked: production image rebuild/lint; QEMU TCG FPS thresholds |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
@@ -75,7 +78,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `f8db318` | `f8db318` | — (S74 close-out) |
+| spec | `f8db318` | `78c0c5c` | docs only: Lane H S75–S77 + ADR-0021 not in pinned image |
 | init | `f9c8f85` | `f9c8f85` | — (S62 dev-gated PLAYOS_METRICS) |
 | compositor | `c1c6430` | `c1c6430` | — (S62 PERF records) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
@@ -105,9 +108,10 @@ The Ally currently has the S74 shell hot-swapped (plus bind-mounted `libraylib.s
 
 ## Next up
 
-1. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
-2. **S24 marketplace v1** (S23 + the Store screen are ready).
-3. **S64** — Benchmark workloads and regression CI (next in the profiling lane; then optional S65 profiling image and S66 HUD) — see roadmap lane D.
+1. **Lane H — S75 → S76 → S77** (ADR-0021): SDF vector primitives, SVG asset rasterization/cache, then the timeboxed NanoVG/nanovgXC evaluation spike and ADR-0022.
+2. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
+3. **S24 marketplace v1** (S23 + the Store screen are ready).
+4. **S64** — Benchmark workloads and regression CI (next in the profiling lane; then optional S65 profiling image and S66 HUD) — see roadmap lane D.
 
 ## Settled — do not re-investigate
 
