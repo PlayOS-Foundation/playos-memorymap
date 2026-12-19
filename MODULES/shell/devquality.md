@@ -17,7 +17,7 @@ screens, token convergence, PERF scene attribution, scoped busy hooks, Settings 
 | C Errors/robustness | **B** | Shared tolerant `json_util` replaces six readers, bounded screencopy, hold-to-confirm, timeout-bounded frame callback, fallback fonts; SHELL-05 blocking mount/sysfs scan on screen enter remains open. |
 | D Resource mgmt | **B−** | Bounded buffers and explicit texture/font fallbacks; startup fallback fd leak fixed (S70), Gallery GPU handles unloaded/reset; cover/icon caches are process-lifetime by design. |
 | E Consistency | **B** | One token header, one theme descriptor registry, one hint renderer, explicit `shell_switch_screen`; legacy Media Bar removed; System modal uses UI roles/theme and the shell build is warning-free (S74). |
-| F Testability | **C+** | 18 host suites cover pure models/helpers (`update_flow`, `hud_model`, `library_model`, `home_model`, `perf_stats`, `layout_math`, `xmb_layout`, `shell_state`, `json_util`, `gallery`, `settings`, `theme`, `timezone`, `icons`, `shader_compat`, `sdf_math`, `svg`, `library_view`); screen drawing/evdev/loop still mostly device-verified. |
+| F Testability | **C+** | 19 host suites cover pure models/helpers (`update_flow`, `hud_model`, `library_model`, `home_model`, `perf_stats`, `layout_math`, `xmb_layout`, `shell_state`, `json_util`, `gallery`, `settings`, `theme`, `timezone`, `icons`, `shader_compat`, `sdf_math`, `svg`, `screen_wiring`, `library_view`); screen drawing/evdev/loop still mostly device-verified. |
 | G Docs | **B+** | `AGENTS.md` and memory-map refreshed for OpenXMB, token kit, state ownership, scene PERF and 16 suites; `Sprint-74.md` closed residual polish (modal roles, stale comment, 23 warnings). |
 
 Overall **B−** (up from C+): structure/consistency/testability improved through S68–S73;
@@ -85,6 +85,10 @@ remaining debt is UI/loop test coverage (SHELL-01) and blocking scans on enter (
   classic NanoVG fastest and cleanest (1.04 ms avg 1080p), XC slower with a small-icon GL
   artifact; naive RLGL interop corrupted the next raylib frame, so adoption is **NO-GO now**
   (S75 SDF + S76 SVG remain production) with a documented runtime-vector trigger.
+- **Stitch consistency (S78)** — contract/recipe map Stitch labels/tokens to shell; `screen_wiring`
+  guards 13 enum screens; Settings uses the OpenXMB Kit; Store placeholder is wired from
+  Home; Stitch-only gaps (Cloud & Remote, Downloads, Wi-Fi detail, full Media, Login
+  variants) are recorded in the contract gap register.
 
 ## Honest note
 

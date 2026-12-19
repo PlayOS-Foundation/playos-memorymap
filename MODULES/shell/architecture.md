@@ -6,11 +6,12 @@
 
 The shell is one process, one thread, one event loop. After Sprints 68–73 it has one UI kit:
 OpenXMB screens (`screen_users`, `screen_home`, `screen_library_view`,
-`screen_network_view`, `screen_system_view`) render over `xmb_ui`, with the `screen_splash`
-boot overlay drawn above the picker while `s->splash.active`, while classic panels
-(`screen_settings`, `screen_gallery`, `screen_game_detail`, `screen_about`, `screen_time`,
-`screen_recovery`, `screen_installer`) use `ui_chrome` + `shell_background`. Both families
-share `shell_tokens.h` and `shell_theme`.
+`screen_network_view`, `screen_system_view`, `screen_settings`, `screen_store`) render over
+`xmb_ui`, with the `screen_splash` boot overlay drawn above the picker while
+`s->splash.active`, while classic panels (`screen_gallery`, `screen_game_detail`,
+`screen_about`, `screen_time`, `screen_recovery`, `screen_installer`) use `ui_chrome` +
+`shell_background`. Both families share `shell_tokens.h` and `shell_theme`; the Stitch →
+shell contract and `tools/check-screen-wiring.sh` enforce screen registration.
 
 ## Internal structure
 
@@ -35,6 +36,9 @@ share `shell_tokens.h` and `shell_theme`.
   `struct playos_shell` (`home`, `library_view`, `users`, `gallery`, `about`, `time`,
   `input`, `network`, `system_view`, `splash`) with reset hooks; Gallery GPU handles stay in its local
   resource cache. `json_util.c/.h` is the shared tolerant JSON reader.
+- `docs/stitch-screen-contract.md` maps Stitch labels/tokens/components to shell; `tools/check-screen-wiring.sh`
+  verifies every enum screen has prototypes, definitions, switches, PERF scene, debug route
+  and state reset.
 - `render_util.c` wraps primitive draws/fonts; existing direct Raylib calls are limited to
   texture/ring helpers in `screen_gallery.c`, `xmb_ui.c`, `screen_home.c`, `screen_users.c`,
   `shell_icons.c`, `screen_library*.c`, `cover_registry.c`, `main.c` thumbnail.
@@ -54,6 +58,7 @@ graph TD
   LOOP --> LIB[screen_library_view.c OpenXMB Library]
   LOOP --> NET[screen_network_view.c OpenXMB Network]
   LOOP --> SYS[screen_system_view.c OpenXMB System/Power]
+  LOOP --> STORE[screen_store.c OpenXMB Store placeholder]
   LOOP --> CLASSIC[classic panels: settings, gallery, detail, about, time, recovery, installer]
   HOME --> XMB[xmb_ui.c / xmb_tokens via shell_tokens.h]
   LIB --> XMB
