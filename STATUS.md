@@ -79,7 +79,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `3d81541` | `24d8a0b` | docs only: S78 Stitch-to-shell pipeline spec |
+| spec | `3d81541` | `14730df` | docs only: S78 Stitch-to-shell pipeline spec (reviewed) |
 | init | `b31d88c` | `b31d88c` | — (S23.4 relative update slot) |
 | compositor | `c1c6430` | `c1c6430` | — (S62 PERF records) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
