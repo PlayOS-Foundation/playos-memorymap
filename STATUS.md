@@ -78,7 +78,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `f8db318` | `78c0c5c` | docs only: Lane H S75–S77 + ADR-0021 not in pinned image |
+| spec | `f8db318` | `fc544d0` | docs only: Lane H S75–S77 + ADR-0021/S75 review not in pinned image |
 | init | `f9c8f85` | `f9c8f85` | — (S62 dev-gated PLAYOS_METRICS) |
 | compositor | `c1c6430` | `c1c6430` | — (S62 PERF records) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
