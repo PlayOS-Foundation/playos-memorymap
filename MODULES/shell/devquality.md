@@ -17,7 +17,7 @@ screens, token convergence, PERF scene attribution, scoped busy hooks, Settings 
 | C Errors/robustness | **B** | Shared tolerant `json_util` replaces six readers, bounded screencopy, hold-to-confirm, timeout-bounded frame callback, fallback fonts; SHELL-05 blocking mount/sysfs scan on screen enter remains open. |
 | D Resource mgmt | **B−** | Bounded buffers and explicit texture/font fallbacks; startup fallback fd leak fixed (S70), Gallery GPU handles unloaded/reset; cover/icon caches are process-lifetime by design. |
 | E Consistency | **B** | One token header, one theme descriptor registry, one hint renderer, explicit `shell_switch_screen`; legacy Media Bar removed; System modal uses UI roles/theme and the shell build is warning-free (S74). |
-| F Testability | **C+** | 16 host suites cover pure models/helpers (`update_flow`, `hud_model`, `library_model`, `home_model`, `perf_stats`, `layout_math`, `xmb_layout`, `shell_state`, `json_util`, `gallery`, `settings`, `theme`, `timezone`, `icons`, `shader_compat`, `library_view`); screen drawing/evdev/loop still mostly device-verified. |
+| F Testability | **C+** | 17 host suites cover pure models/helpers (`update_flow`, `hud_model`, `library_model`, `home_model`, `perf_stats`, `layout_math`, `xmb_layout`, `shell_state`, `json_util`, `gallery`, `settings`, `theme`, `timezone`, `icons`, `shader_compat`, `sdf_math`, `library_view`); screen drawing/evdev/loop still mostly device-verified. |
 | G Docs | **B+** | `AGENTS.md` and memory-map refreshed for OpenXMB, token kit, state ownership, scene PERF and 16 suites; `Sprint-74.md` closed residual polish (modal roles, stale comment, 23 warnings). |
 
 Overall **B−** (up from C+): structure/consistency/testability improved through S68–S73;
@@ -74,6 +74,10 @@ remaining debt is UI/loop test coverage (SHELL-01) and blocking scans on enter (
   screens; classic fractional roles (`UI_*`, `ui_font_scale`) for classic panels.
 - **Direct evdev trusted input** with remap DB, calibration and virtual-pad preference; no
   Raylib gamepad lag for shell navigation.
+- **Analytic SDF primitives (S75)** — `sdf_math.c` mirrors the GLES3 SDF shader in
+  `render_util.c`; rounded rects/capsules, circles, rings/sectors and arcs use per-quad
+  uniform updates with explicit rlgl flush, and Raylib default-shader-ID detection keeps a
+  runtime fallback.
 
 ## Honest note
 
