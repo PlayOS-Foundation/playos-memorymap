@@ -83,7 +83,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 |---|---|---|---|
 | spec | `c924b5f` | `c924b5f` | — (S79 close-out) |
 | init | `b31d88c` | `b31d88c` | — (S23.4 relative update slot) |
-| compositor | `c1c6430` | `c1c6430` | — (S62 PERF records) |
+| compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `e9acf0b` | `e9acf0b` | — (S21 storage helpers) |
 | shell | `f97e8ab` | `f97e8ab` | — (S68–S80 OpenXMB + Stitch parity; capsule-free chrome; no bottom hints; typography scale; unified Shell Bar; selected-text halo; Game Library 3x2 grid + sidebar; Settings titles only; shell_effects waves/stars toggle; palette/accent-driven XMB tokens) |
