@@ -86,7 +86,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `e9acf0b` | `e9acf0b` | — (S21 storage helpers) |
-| shell | `19aca22` | `19aca22` | — (S68–S80 OpenXMB + Stitch parity; capsule-free chrome; no bottom hints; typography scale; unified Shell Bar; selected-text halo; Game Library 3x2 grid + sidebar; Settings titles only; shell_effects waves/stars toggle; palette/accent-driven XMB tokens; Home recent row 10 games) |
+| shell | `4d6e39f` | `4d6e39f` | — (S68–S80 OpenXMB + Stitch parity; capsule-free chrome; no bottom hints; typography scale; unified Shell Bar; selected-text halo; Game Library 3x2 grid + sidebar; Settings titles only; shell_effects waves/stars toggle; palette/accent-driven XMB tokens; Home recent row 10 games) |
 | samples | `a0956d2` | `a0956d2` | — (S62 optional PERF helper in sdk-reference) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
