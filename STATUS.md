@@ -1,7 +1,7 @@
 # STATUS
 
 > **scope** the only current-state document in this map ·
-> **last-verified** 2026-12-19 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
+> **last-verified** 2026-12-21 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
 > **cost** ~5.5k tokens
 >
 > States: `done` · `progress` · `spec` (specified, no code) · `parked` (code done, verification open).
@@ -71,7 +71,8 @@
 | **77** | **done** | host + Ally | Vector renderer evaluation 2026-12-19: isolated GLES3/EGL harness on host llvmpipe + Ally radeonsi for classic NanoVG and nanovgXC vtex/gl/no-ext; ADR-0022 **NO-GO now** with adoption trigger (S75 SDF + S76 SVG stay production). Ally 1080p classic 1.04ms avg/1.09 p95 vs XC vtex 2.23/2.74, XC gl 2.71/2.94 (small-icon artifacts, 4K p95 17.2ms), XC no-ext 3.61/4.38; temporary shell link +141KB, EGL stencil+4× MSAA config works, naive RLGL bridge corrupts next raylib frame; prototype removed, shell `a2cab7c` restored, spec `c2ca97b`, refdistro `2e1ef87` |
 | **78** | **done** | host + Ally | Stitch-to-shell consistency implemented 2026-12-19: `docs/stitch-screen-contract.md` + `RECIPES/18-stitch-to-shell.md` (six-field procedure), `tools/check-screen-wiring.sh` ctest `screen_wiring` (13 enum screens, injected-failure verified), explicit debug routes/aliases `time/settings/store/login/game-library/media` + unknown-name log, Settings migrated to OpenXMB with all five tabs/L1-R1 behavior preserved, `SCREEN_STORE` placeholder wired from both Home Store paths (debug `store`, scene `store`, B→Home); shell `2f4c68b`, spec `00423e3`, refdistro `f2d07a6`; host zero shell warnings + ctest 19/19, Buildroot shell rebuild/hot-swap, Ally Settings all-tab + Store/Home navigation screenshots, `shell-scenes` suite; Cloud & Remote/Downloads/Wi-Fi detail/full Media/login variants remain gap register |
 | **79** | **done** | host + Ally | Typography scale and status HUD 2026-12-19: `ui_metrics` global text scale + nearest-even quantize (16px floor), centered small-role boost (`<17px` +`(17-d)*0.42`), per-user `text_scale` 100/110/120 (default 110 ROG/Ally) in profile settings + Settings→Appearance `Text size`, telemetry 28u icons/18u text/42u pill + larger battery body, top-bar 42u cluster; shell `830a9f4`, spec `c924b5f`, refdistro pin updated; host ctest 19/19 zero shell warnings, Buildroot+Ally default-110 screenshots/appearance 100/110/120, `"text_scale":110` persisted, `shell-scenes` ok, Stitch album refreshed; 720p QEMU smoke parked |
-| **S80** | **done** | host + Ally | Unified Shell Bar 2026-12-19: `shell_bar_draw_status()` is the single status-item renderer/visibility model for Time/Wi-Fi/Battery/Profile/Hz across Login, XMB top bars and classic screens; Status bar Off hides the cluster everywhere; per-item checkboxes in Settings → Appearance (`status_time/wifi/battery/profile/hz`) persisted per profile; shell `5f30461`, refdistro pin updated; host ctest 19/19 zero shell warnings, Ally Off/On + Time toggle + classic screen verified |
+| **Bar** | **done** | host + Ally | Unified Shell Bar 2026-12-19: `shell_bar_draw_status()` is the single status-item renderer/visibility model for Time/Wi-Fi/Battery/Profile/Hz across Login, XMB top bars and classic screens; Status bar Off hides the cluster everywhere; per-item checkboxes in Settings → Appearance (`status_time/wifi/battery/profile/hz`) persisted per profile; shell `5f30461`, refdistro pin updated; host ctest 19/19 zero shell warnings, Ally Off/On + Time toggle + classic screen verified |
+| **80** | **done** | host + Ally | Appearance font family selector 2026-12-20: pure `shell_fonts` registry (`PlayOS Default`, `Inter`, `Ubuntu`, `IBM Plex Sans`), per-profile `font` setting + Appearance dropdown with live atlas reload, missing-file fallback and availability guard, bundled IBM Plex Sans/Mono + OFL license; also shipped OpenXMB Media launcher (e4e8646), User Profile screen + selectable/clickable top-bar user pill (9de479a/ee8e826), unified theme tokens (445b0e8), and Home carousel polish (selection growth/title/glow/timing); shell a1e05f5, spec 3495832; host ctest 19/19, Ally screenshots verified |
 | **63** | **done** | host + QEMU + device | Dev companion profiling/tune/monitor/baseline complete 2026-12-18: devd `metrics.c` parser + truthful `bench` targets, richer `perf` (games/GPU/thermal/power/audio), `logs game:<id>`, `profile` JSON+CSV reports (20 retained, `reports/…` download), capability; CLI/MCP `bench --target`/`logs game:`/`profile`/`tune`/`monitor`/`compare`, suite thresholds + `profile` step, baseline compare/update + `suites/bench-smoke.json` + populated `baselines/ally-1080p.json`; fixed log-tail ring buffer and empty-window timestamp reset. Evidence: devd-util 1/1, Python 33/33, check-sprints/mdbook/check-map clean; QEMU schema/profile/tune/game helper; Ally `dev-s63-20261218b` (slot A good) real bench 8.09 fps/119.78 fps game, profile/tune/power/GPU/audio, `bench-smoke` baseline update + two passes. Parked: production image rebuild/lint; QEMU TCG FPS thresholds |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
@@ -81,18 +82,18 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `c924b5f` | `c924b5f` | — (S79 close-out) |
+| spec | `3495832` | `3495832` | — (S80 font selector + Media/Profile/theme docs) |
 | init | `b31d88c` | `b31d88c` | — (S23.4 relative update slot) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
-| platform-api | `e9acf0b` | `e9acf0b` | — (S21 storage helpers) |
-| shell | `ce6fcc5` | `ce6fcc5` | — (S68–S80 OpenXMB + Stitch parity; capsule-free chrome; no bottom hints; typography scale; unified Shell Bar; selected-text halo; Game Library 3x2 grid + sidebar; Settings titles only; shell_effects waves/stars toggle; palette/accent-driven XMB tokens; Home recent row 10 games) |
+| platform-api | `7ace45e` | `7ace45e` | — (S62 display info from EDID) |
+| shell | `a1e05f5` | `a1e05f5` | — (OpenXMB + Stitch parity: Media launcher, User Profile, clickable/selectable user pill, unified theme tokens, Appearance font dropdown + IBM Plex, Home carousel polish, top-bar glow tuning; 10 recent games) |
 | samples | `a0956d2` | `a0956d2` | — (S62 optional PERF helper in sdk-reference) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
 Kernel `6.12.103`. `versions.lock` is the contract for fresh clones and CI; the workspace
 builds the working tree because `src/playos-*` are symlinks to the sibling repos.
-The Ally currently has the S80 shell hot-swapped (sha256 `fed528e6…`; plus bind-mounted `libraylib.so.6.0.0`; binds last until reboot) on top of the `dev-v0.3.10` image; `/etc/playos/build-info` remains `dev`/`0.3.10`. Baseline `baselines/ally-1080p.json` (S63) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded from this device. `dev-v0.3.10` is the latest published dev tag; `dev-v0.3.3` is broken (no `/EFI`).
+The Ally currently runs the dev image with the shell hot-swapped from the workspace (latest verified shell before `a1e05f5` was `ce6fcc5`); baselines `baselines/ally-1080p.json` (S63) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded on this device. Latest published dev tag is `dev-v0.3.20`; `dev-v0.3.21` (shell `a1e05f5`) build was triggered 2026-12-21. `dev-v0.3.3` is broken (no `/EFI`).
 
 ## Parked checks (code done, proof missing)
 
