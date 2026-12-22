@@ -1,7 +1,7 @@
 # STATUS
 
 > **scope** the only current-state document in this map ·
-> **last-verified** 2026-12-21 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
+> **last-verified** 2026-12-22 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
 > **cost** ~5.5k tokens
 >
 > States: `done` · `progress` · `spec` (specified, no code) · `parked` (code done, verification open).
@@ -73,6 +73,7 @@
 | **79** | **done** | host + Ally | Typography scale and status HUD 2026-12-19: `ui_metrics` global text scale + nearest-even quantize (16px floor), centered small-role boost (`<17px` +`(17-d)*0.42`), per-user `text_scale` 100/110/120 (default 110 ROG/Ally) in profile settings + Settings→Appearance `Text size`, telemetry 28u icons/18u text/42u pill + larger battery body, top-bar 42u cluster; shell `830a9f4`, spec `c924b5f`, refdistro pin updated; host ctest 19/19 zero shell warnings, Buildroot+Ally default-110 screenshots/appearance 100/110/120, `"text_scale":110` persisted, `shell-scenes` ok, Stitch album refreshed; 720p QEMU smoke parked |
 | **Bar** | **done** | host + Ally | Unified Shell Bar 2026-12-19: `shell_bar_draw_status()` is the single status-item renderer/visibility model for Time/Wi-Fi/Battery/Profile/Hz across Login, XMB top bars and classic screens; Status bar Off hides the cluster everywhere; per-item checkboxes in Settings → Appearance (`status_time/wifi/battery/profile/hz`) persisted per profile; shell `5f30461`, refdistro pin updated; host ctest 19/19 zero shell warnings, Ally Off/On + Time toggle + classic screen verified |
 | **80** | **done** | host + Ally | Appearance font family selector 2026-12-20: pure `shell_fonts` registry (`PlayOS Default`, `Inter`, `Ubuntu`, `IBM Plex Sans`), per-profile `font` setting + Appearance dropdown with live atlas reload, missing-file fallback and availability guard, bundled IBM Plex Sans/Mono + OFL license; also shipped OpenXMB Media launcher (e4e8646), User Profile screen + selectable/clickable top-bar user pill (9de479a/ee8e826), unified theme tokens (445b0e8), and Home carousel polish (selection growth/title/glow/timing); shell a1e05f5, spec 3495832; host ctest 19/19, Ally screenshots verified |
+| **83** | **done** | host + QEMU + emulator + Ally installed | Linux 7.4 kernel upgrade 2026-12-22 (S83): `LINUX_VERSION=7.4` (v7.x source, sha `59e4…`), headers-as-kernel + custom 7_1 series, tarball hash via `board/patches/linux/linux.hash` + `linux-headers.hash`, Ally/QEMU/Intel configs migrated (scratch `olddefconfig`: 0 dropped/0 changed; `DRM_AMD_DC_FP`, `HID_PLAYSTATION` LED chain, `SECCOMP` retained); builds QEMU/emulator/Intel/Ally dev+prod on `7.4.0`; QEMU boot + pivot + update E2E 21/21 + shell update E2E 26/26 + boot-manager fallback pass; emulator bunnymark PASS; installed kernels regenerated (`2dd8c127…` dev, `1faa5144…` prod); v3 bundle `playos-0.3.22` applied to Ally slot b, `uname -r 7.4.0`, `playos.installed=1`, DCN 3.1.4/CS35L41/MT7921E/xpad/AMD-Vi/microcode/sandbox verified, boot ready 2.953 s (baseline 3.118 s), bunnymark launch foreground; tampered bundle rejected `invalid_bundle`; parked: Ally live-USB boots + on-device 3-strike rollback (QEMU covers rollback) |
 | **63** | **done** | host + QEMU + device | Dev companion profiling/tune/monitor/baseline complete 2026-12-18: devd `metrics.c` parser + truthful `bench` targets, richer `perf` (games/GPU/thermal/power/audio), `logs game:<id>`, `profile` JSON+CSV reports (20 retained, `reports/…` download), capability; CLI/MCP `bench --target`/`logs game:`/`profile`/`tune`/`monitor`/`compare`, suite thresholds + `profile` step, baseline compare/update + `suites/bench-smoke.json` + populated `baselines/ally-1080p.json`; fixed log-tail ring buffer and empty-window timestamp reset. Evidence: devd-util 1/1, Python 33/33, check-sprints/mdbook/check-map clean; QEMU schema/profile/tune/game helper; Ally `dev-s63-20261218b` (slot A good) real bench 8.09 fps/119.78 fps game, profile/tune/power/GPU/audio, `bench-smoke` baseline update + two passes. Parked: production image rebuild/lint; QEMU TCG FPS thresholds |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
@@ -82,18 +83,18 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `3495832` | `3495832` | — (S80 font selector + Media/Profile/theme docs) |
+| spec | `46eccec` | `46eccec` | — (S83 result + roadmap close-out) |
 | init | `b31d88c` | `b31d88c` | — (S23.4 relative update slot) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `7ace45e` | `7ace45e` | — (S62 display info from EDID) |
-| shell | `a1e05f5` | `a1e05f5` | — (OpenXMB + Stitch parity: Media launcher, User Profile, clickable/selectable user pill, unified theme tokens, Appearance font dropdown + IBM Plex, Home carousel polish, top-bar glow tuning; 10 recent games) |
+| shell | `eb53728` | `eb53728` | — (S81 transition timing helpers) |
 | samples | `a0956d2` | `a0956d2` | — (S62 optional PERF helper in sdk-reference) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
-Kernel `6.12.103`. `versions.lock` is the contract for fresh clones and CI; the workspace
+Kernel `7.4` (pinned on the `linux74` branch; production readback and Ally live-USB boot remain parked). `versions.lock` is the contract for fresh clones and CI; the workspace
 builds the working tree because `src/playos-*` are symlinks to the sibling repos.
-The Ally currently runs the dev image with the shell hot-swapped from the workspace (latest verified shell before `a1e05f5` was `ce6fcc5`); baselines `baselines/ally-1080p.json` (S63) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded on this device. Latest published dev tag is `dev-v0.3.20`; `dev-v0.3.21` (shell `a1e05f5`) build was triggered 2026-12-21. `dev-v0.3.3` is broken (no `/EFI`).
+The Ally currently runs the 7.4 dev image on installed slot b (`playos-0.3.22` bundle, kernel `7.4.0`, `playos.installed=1`); baselines `baselines/ally-1080p.json` (S63) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded on this device. Latest published dev tag is `dev-v0.3.20`; `dev-v0.3.21` (shell `a1e05f5`) build was triggered 2026-12-21. `dev-v0.3.3` is broken (no `/EFI`).
 
 ## Parked checks (code done, proof missing)
 
@@ -111,6 +112,7 @@ The Ally currently runs the dev image with the shell hot-swapped from the worksp
 12. **S62/S63 production-image gating and QEMU FPS thresholds** — dev images verified on QEMU/ROG Ally; production images were not rebuilt/linted (dev-marker-gated paths), and QEMU TCG/softpipe is too slow for FPS thresholds (schema/tooling only).
 13. **S75 active-interaction frame timing** — SDF primitives passed idle scene profiles and visual checks; an active frame-time comparison was not separately captured because devd profile/bench serializes input (S73 baseline is idle-scene only).
 14. **S76 on-device icon fallback exercise** — host tests cover malformed/missing SVG and PNG/procedural fallback; forcing a broken/missing SVG on the read-only device rootfs was not performed.
+15. **S83 Ally live-USB boots and on-device 3-strike rollback** — dev/production live USB images on 7.4 were built and production booted in QEMU, but not flashed to hardware (requires explicit flash authorization); the Ally was validated on the installed-path 7.4 kernel, and pivot/rollback + boot-manager fallback were verified in QEMU.
 
 ## Next up
 
