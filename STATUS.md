@@ -86,7 +86,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `189832d` | `189832d` | — (S81/S82 transition specs reviewed) |
+| spec | `fef5dc5` | `fef5dc5` | — (remaining implementation order tracked) |
 | init | `f031cee` | `f031cee` | — (S23.4 update check retry + no_network reason) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
@@ -121,12 +121,20 @@ The Ally currently runs the S84 dev image on installed slot a (`playos-0.3.23` b
 
 ## Next up
 
-1. **Lane I complete** — S78 Stitch-to-shell pipeline: contract/recipe, 13-screen wiring guard (19 tests), Settings OpenXMB, Store placeholder; Network matches all four Stitch tabs (Overview, Wi-Fi live, Downloads/Cloud & Remote placeholders); remaining gaps (full Media, Login variants) need backends/entry decisions.
-2. **Lane H complete** — S75 SDF primitives, S76 SVG rasterization and S77 NanoVG/nanovgXC evaluation (ADR-0022 NO-GO now; trigger documented).
-3. **Lane J — S81 → S82 shell screen transitions** — S81-T2 pure timing/easing helpers landed (`shell eb53728`); S81 engine (T1/T3–T5) and S82 choreography are reviewed implementation-ready (2026-12-23).
-4. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
-5. **S24 marketplace v1** (S23 + the Store screen are ready).
-6. **S65 / S66 (optional)** — profiling image and on-device performance HUD after S64; S64 is closed out (workflow dispatch/QEMU schema/prod lint parked) — see roadmap lane D.
+Tracked implementation queue (synced with roadmap "Remaining implementation order",
+2026-12-23; sequential default 1 → 9):
+
+1. **S81 — Shell Screen Transition Framework** (`playos-shell`) — in progress: S81-T2 timing/easing helpers + `test_transition` landed (`shell eb53728`); finish T1/T3–T5 and close-out.
+2. **S82 — Screen Transition Choreography and Motion Polish** — ready; blocked on the S81 engine.
+3. **S27 — Identity Backbone (Keycloak)** (`playos-cloud`) — ready; can run in parallel with S81/S82 (disjoint repos).
+4. **S25 — PlayOSUniverse P1 (device linking)** — Phase A + daemon/init/shell pieces can start now (T1, T2 → T5–T7); auth T3/T4/T8 after S27 T1–T4; S21/S23/S47 gates are satisfied.
+5. **S26 — Website rewrite + SignUp/SignIn** (`playos-foundation`) — frontend-only, independent; backend wiring after S27; can run in parallel with S27/S81/S82.
+6. **S24 — Marketplace v1 (P1 + P2)** — ready (S23 + S28 done); run after S82 to avoid `playos-shell` overlap; P1 may parallel Lane B; P2 entitlements consume S27 roles later.
+7. **S65 — Opt-in profiling image and deep diagnostics** — optional, independent; can run in parallel.
+8. **S66 — Optional on-device performance HUD** — optional; after S62–S64 soak; independent of S65.
+9. **S20 — Media/browser strategy assessment** — post-MVP assessment only, unscheduled.
+
+Lane I (S78/S79) and Lane H (S75–S77) are complete; parked verification/follow-ups are listed in §Parked above.
 
 ## Settled — do not re-investigate
 
