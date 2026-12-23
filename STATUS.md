@@ -86,7 +86,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `60913a0` | `60913a0` | — (S85 build/release skill close-out) |
+| spec | `189832d` | `189832d` | — (S81/S82 transition specs reviewed) |
 | init | `f031cee` | `f031cee` | — (S23.4 update check retry + no_network reason) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
@@ -123,9 +123,10 @@ The Ally currently runs the S84 dev image on installed slot a (`playos-0.3.23` b
 
 1. **Lane I complete** — S78 Stitch-to-shell pipeline: contract/recipe, 13-screen wiring guard (19 tests), Settings OpenXMB, Store placeholder; Network matches all four Stitch tabs (Overview, Wi-Fi live, Downloads/Cloud & Remote placeholders); remaining gaps (full Media, Login variants) need backends/entry decisions.
 2. **Lane H complete** — S75 SDF primitives, S76 SVG rasterization and S77 NanoVG/nanovgXC evaluation (ADR-0022 NO-GO now; trigger documented).
-3. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
-4. **S24 marketplace v1** (S23 + the Store screen are ready).
-5. **S65 / S66 (optional)** — profiling image and on-device performance HUD after S64; S64 is closed out (workflow dispatch/QEMU schema/prod lint parked) — see roadmap lane D.
+3. **Lane J — S81 → S82 shell screen transitions** — S81-T2 pure timing/easing helpers landed (`shell eb53728`); S81 engine (T1/T3–T5) and S82 choreography are reviewed implementation-ready (2026-12-23).
+4. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
+5. **S24 marketplace v1** (S23 + the Store screen are ready).
+6. **S65 / S66 (optional)** — profiling image and on-device performance HUD after S64; S64 is closed out (workflow dispatch/QEMU schema/prod lint parked) — see roadmap lane D.
 
 ## Settled — do not re-investigate
 
