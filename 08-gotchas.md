@@ -1,7 +1,7 @@
 # 08 — Gotchas & Lessons Learned
 
 > **scope** accumulated traps and lessons, one entry per symptom ·
-> **last-verified** 2026-12-18 · **source of truth** observed behaviour on QEMU/Ally ·
+> **last-verified** 2026-12-23 · **source of truth** observed behaviour on QEMU/Ally ·
 > **cost** ~13k tokens — index only
 
 Do not read top to bottom: scan the index, find your symptom, jump to the `G-###` entry.
@@ -55,45 +55,33 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-043 | QEMU emulator: bad playos_overlay_v1 version | stale packages, protocol | G-043 |
 | G-044 | EGL/Vulkan works as root, fails sandboxed | glvnd, Vulkan ICD, Landlock | G-044 |
 | G-045 | raylib GL43 segfaults at IP 0 right after EGL init; `KHRONOS_APIENTRY` errors | GLAD, khrplatform, load order, libraylib-gl43, `eglGetProcAddress`, no libGL/GLESv2 | G-045 |
+| G-046 | Buildroot bump: missing `flit_core`, `objcopy` "file format not recognized", QEMU panic `write error` in `do_populate_rootfs`, stale Mesa libs | host-python 3.15 stamps, binutils 2.46 `--output-target`, embedded initramfs vs `-initrd`, OpenSSL 3.5.10, S84 Wi-Fi reconnect | G-046 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
-- **A NULL listener slot aborts the process.** libwayland-client prints
-  `listener function for opcode N of <interface> is NULL` and then calls
-  `abort()`. It is not a warning. This killed the shell on hardware: we bound
-  `zwlr_screencopy_manager_v1` at **version 3** but only filled the version-1
-  events in the generated frame listener, so the compositor's `linux_dmabuf`
-  offer (opcode 5) hit a NULL slot → SIGABRT → shell dead → empty compositor
-  scene ("blue screen"). Two rules: **fill every member of a generated listener
-  struct**, and **bind the protocol version you actually implement** (we now
-  bind screencopy at v1, where wl_shm is guaranteed and the client copies
-  directly from the `buffer` event; v3 requires waiting for `buffer_done`).
-- **Honour the `wl_shm` format — it is not always `XRGB8888`.** The screencopy
-  `buffer` event names the format the compositor will fill, and the byte order
-  follows it: little-endian `XRGB8888`/`ARGB8888` memory is `B,G,R,X`, but
-  `XBGR8888`/`ABGR8888` memory is `R,G,B,X`. Assuming `B,G,R,X` unconditionally
-  swapped red and blue on hardware (the UI's navy `(20,41,76)` background was
-  written as `(76,40,20)`, orange highlights came out blue). Verify colour
-  paths by sampling a PNG pixel and comparing with the colour the UI source
-  draws, not by eye.
-- **Roles must be released on disconnect.** The compositor kept `shell_client`
-  set after the client died, so the supervisor's restart was rejected with
-  `shell role already taken` and ran untrusted for the whole session. Fixed with
-  `wl_client_add_destroy_listener` (`3862e4d`). Any time a trusted role is
-  claimed, add a destroy handler for it.
-- **Append-only logs hide boot boundaries.** `/data/log/shell-stderr.log`
-  survives restarts, so a crash is found via `grep -n "entering main loop"` to
-  locate boots and `init.log`'s `shell PID N exited: code=-1 signal=6`
-  (signal 6 = SIGABRT) to confirm a crash.
-- **"Suspended" stops drawing, not logic.** The shell's screen `_update()`
-  handlers used to run while a game was foreground, so they reacted to buttons
-  the game was using — the game-detail screen's B ("back") calls
-  `playos_trusted_terminate_game()`, and pressing B during gameplay killed the
-  game (`shell 639b73d`). Gate every input-consuming loop on `!is_suspended`;
-  the only things that may act mid-game are the reserved-button gestures and
-  the volume keys. When a game dies, read *how*: `signal=15` means something
-  else terminated it (`TerminateGame from fd=N` in `init.log` — fd 10 is the
-  shell's control connection), `code=0` means the game exited on its own.
+- **A NULL listener slot aborts.** libwayland-client prints
+  `listener function for opcode N of <interface> is NULL` then `abort()`. We
+  bound `zwlr_screencopy_manager_v1` v3 but filled only v1 events; the
+  `linux_dmabuf` offer (opcode 5) hit NULL → SIGABRT → shell dead → empty scene.
+  **Fill every generated listener member and bind the version you implement**
+  (screencopy now v1: wl_shm guaranteed; v3 needs `buffer_done`).
+- **Honour the `wl_shm` format.** `XRGB8888`/`ARGB8888` little-endian is
+  `B,G,R,X`; `XBGR8888`/`ABGR8888` is `R,G,B,X`. Assuming `B,G,R,X` swapped
+  red/blue on hardware (navy `(20,41,76)` drawn `(76,40,20)`). Verify by
+  sampling a PNG pixel, not by eye.
+- **Roles must be released on disconnect.** `shell_client` stayed set after
+  death → restart rejected `shell role already taken` and ran untrusted. Fixed
+  with `wl_client_add_destroy_listener` (`3862e4d`); add a destroy handler for
+  every trusted role.
+- **Append-only logs hide boots.** Find crashes via `grep -n "entering main loop"`
+  in `/data/log/shell-stderr.log` and `shell PID N exited: code=-1 signal=6`
+  in `init.log` (signal 6 = SIGABRT).
+- **"Suspended" stops drawing, not logic.** `_update()` ran under a foreground
+  game, so B ("back") called `playos_trusted_terminate_game()` and killed the
+  game (`shell 639b73d`). Gate input loops on `!is_suspended`; only
+  reserved-button gestures and volume keys act mid-game. When a game dies, read
+  *how*: `signal=15` = someone terminated it (`TerminateGame from fd=N`; fd 10
+  = shell); `code=0` = self-exit.
 ## G-002 — Recovery / no-GPU path → blue screen and crash loop
 
 - **Read `/proc/cmdline` only after `playos_mount_virtual()`.** `playos.recovery` was checked before `/proc` existed and silently returned 0 every boot; the button-hold entry used evdev and hid it. Init now logs the cmdline at boot.
@@ -797,3 +785,10 @@ Symptom: GL43 raylib logs `EGL 1.5 initialized`, then `segfault at 0 ip ...0000`
 Fix 1: GLAD's khrplatform claims `__khrplatform_h_` but omits `KHRONOS_APIENTRY`, so `<EGL/egl.h>` after `rlgl.h` in the same TU fails — define `KHRONOS_APIENTRY` before the EGL include under `GRAPHICS_API_OPENGL_43`.
 Fix 2: `platform_set_render_size()` calls `rlViewport`/`rlOrtho` via GLAD before `rlLoadExtensions` populated pointers; call it right after `eglMakeCurrent`, before any `rl*`/GL call.
 GL43 links Wayland client/egl, EGL, atomic, libplayos, libc — not `libGL`/`libGLESv2`. SDK: `raylib-playos.pc` (ES3, `-lraylib`) vs `raylib-playos-gl43.pc` (`-lraylib-gl43 -lm`, `-DGRAPHICS_API_OPENGL_43`); image ships both `.so.600` libs. GL43 logs `OpenGL 4.3` backend and no S54 translation line.
+
+## G-046 — Buildroot snapshot bump (S84)
+- **host-python 3.14→3.15:** old `output/<t>/build/host-python-*` stamps leave `flit_core` uninstalled; remove old dirs and stale Python scripts in `host/bin`/`share/man` or clean output.
+- **binutils 2.46:** `objcopy --target` is strict; use `--output-target=efi-app-x86_64`.
+- **Embedded initramfs:** with `BR2_TARGET_ROOTFS_INITRAMFS=y`, never pass `-initrd` again — double unpack panics in `do_populate_rootfs` (`write error`).
+- **Mesa 26.3.2:** old `libgallium-26.1.6.so`/`libz.so.*` can remain in target; remove stale libs. Expect OpenSSL 3.6.3→3.5.10; re-run update/TLS E2E instead of overriding.
+- **Wi-Fi after S84 update:** ARP/beacons worked but unicast TCP timed out until reconnect from the Network screen; check association before blaming `sshd`.
