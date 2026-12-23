@@ -88,12 +88,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `34c1a6c` | `34c1a6c` | — (S82 transition follow-up) |
+| spec | `4e4f85f` | `4e4f85f` | — (S82 PS5-style motion pass) |
 | init | `f031cee` | `f031cee` | — (S23.4 update check retry + no_network reason) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `7ace45e` | `7ace45e` | — (S62 display info from EDID) |
-| shell | `2f0eb5c` | `2f0eb5c` | — (S81/S82 screen transitions) |
+| shell | `cf4c7c9` | `cf4c7c9` | — (S81/S82 screen transitions, PS5-style pass) |
 | samples | `22bcee2` | `22bcee2` | — (S64 optional PERF telemetry in benchmark samples) |
 | raylib / buildroot | `dbc56a8` (6.0) / `b13b064` (2027.02-git) | — | — |
 
