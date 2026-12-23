@@ -1,6 +1,6 @@
 # Recipes
 
-> **scope** runnable procedures for PlayOS · **last-verified** 2026-12-19 ·
+> **scope** runnable procedures for PlayOS · **last-verified** 2026-12-23 ·
 > **source of truth** the scripts and Makefile they call · **cost** ~0.5k per recipe
 
 A recipe is a procedure an agent can execute without thinking, not an explanation. Every
@@ -38,6 +38,7 @@ explicitly. Never leave a step that silently needs `sudo` or a ROG Ally.
 | 16 | [Verify a remote update, tamper and rollback on the Ally](16-device-internet-update.md) | "update the Ally over the internet", "cannot reach the update server" |
 | 17 | [Export and use the PlayOS SDK](17-sdk-build.md) | "build a game with the SDK", "export-sdk", "pkg-config playos", "raylib framework" |
 | 18 | [Implement a Stitch screen in the shell](18-stitch-to-shell.md) | "implement this Stitch screen", "match the Stitch design", "add an OpenXMB screen" |
+| 19 | [Run benchmark workloads and regression compare](19-benchmark-regression.md) | "run the benchmark", "bench-full", "did performance regress?" |
 
 Adding a recipe: copy the six-field shape, verify the commands by running them, add the row
 above, and bump this file's `last-verified`.

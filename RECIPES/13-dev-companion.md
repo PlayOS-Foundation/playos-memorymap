@@ -40,9 +40,11 @@ python3 playos_dev.py --host <ally> tune --target game --seconds 10 --out report
 python3 playos_dev.py --host <ally> profile --seconds 5 --target shell --out shell.json
 python3 playos_dev.py --host <ally> monitor --interval 1    # live host-side view; Ctrl-C exits
 
-# benchmark suite + baseline compare (host-side compare works on saved reports too)
+# benchmark suites + baseline compare (host-side compare works on saved reports too)
 python3 playos_dev.py --host <ally> test --suite bench-smoke --baseline baselines/ally-1080p.json
-python3 playos_dev.py --host <ally> test --suite bench-smoke --update-baseline baselines/ally-1080p.json
+python3 playos_dev.py --host <ally> test --suite bench-full --baseline baselines/ally-1080p.json
+python3 playos_dev.py --host <ally> test --suite bench-full \
+  --update-baseline baselines/ally-1080p.json --baseline-target-class ally-1080p
 python3 playos_dev.py compare --run report.json --baseline baselines/ally-1080p.json
 
 # S73 per-scene shell profiling (virtual pad; ~70 s)
@@ -65,10 +67,15 @@ python3 playos_dev.py --host <ally> monitor --interval 1   # prints scene=<name>
   (1 fps per scene after the busy-hook fix) and optional per-workload `scenes` summaries.
   Remember `input destroy` leaves the shell's virtual-pad fd hung up; restart the shell
   (the suite ends with `restart_shell`) and never run concurrent input during a profile.
-- `bench-smoke` (in `suites/`) captures `shell-idle` and `bunnymark` profiles. `--baseline`
-  fails on FPS/low regression >10% (default) or p95/p99 increase >10% or GPU temp +5 °C; missing
-  metrics are reported `skipped:missing_metric`; `--update-baseline` is explicit and requires
-  one target. `baselines/ally-1080p.json` now carries the 2026-12-18 Ally run (`shell-idle` ~8.1 fps, `bunnymark` ~119.8 fps); refresh it with `--update-baseline` after material image/driver changes.
+- `bench-smoke` (in `suites/`) captures `shell-idle` and `bunnymark` profiles; `bench-full`
+  adds `shell-interaction` plus `bullet-hell`/`cel-shading`/`gl-wsi-demo`/`vulkan-wsi-demo`
+  (see recipe 19 and `playos-tools/docs/benchmarking.md`). `--baseline` fails on FPS/low
+  regression >10% (default) or p95/p99 increase >10% or GPU temp +5 °C; missing metrics are
+  reported `skipped:missing_metric`; `--update-baseline` is explicit, requires one target and
+  needs `--baseline-target-class ally-1080p` to retain the target class.
+  `baselines/ally-1080p.json` carries the full `bench-full` workload set and the
+  `shell-idle`/`bunnymark` keys used by `bench-smoke`; refresh it after material image/driver
+  changes.
 
 **Rootfs over the network (S31, dev images)**
 

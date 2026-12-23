@@ -51,7 +51,9 @@ python3 playos_dev.py test --all --suite smoke --wait-lock 60
 **CI** — `.github/workflows/device-test.yml` in `playos-refdistro` runs on a self-hosted
 runner labelled `playos-ally`, manual or nightly (`17 3 * * *`), against the repository
 variable `PLAYOS_ALLY_HOST`, and uploads the sanitized artifacts. The runner needs Python 3,
-`ssh`, and a key authorized on the dev image.
+`ssh`, and a key authorized on the dev image. `.github/workflows/device-bench.yml` runs on
+the same runner and shares the `playos-device-ally` concurrency group (nightly `bench-smoke`
+`43 4 * * *`, weekly `bench-full` `13 5 * * 0`, manual dispatch); see recipe 19.
 
 **Success signal** — `targets` lists the device with its real id and caps; `test` exits `0`
 with `"status":"passed"` in the aggregate; a concurrent run returns `busy` with a holder and
