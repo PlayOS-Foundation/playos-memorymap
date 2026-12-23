@@ -93,7 +93,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `7ace45e` | `7ace45e` | — (S62 display info from EDID) |
-| shell | `6549920` | `6549920` | — (update modal actions; transitions reverted) |
+| shell | `89e3f0a` | `89e3f0a` | — (shared Downloads queue; update modal actions; transitions reverted) |
 | samples | `22bcee2` | `22bcee2` | — (S64 optional PERF telemetry in benchmark samples) |
 | raylib / buildroot | `dbc56a8` (6.0) / `b13b064` (2027.02-git) | — | — |
 
