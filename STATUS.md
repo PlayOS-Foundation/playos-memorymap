@@ -88,12 +88,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `1bad27b` | `1bad27b` | — (overlay popup + input fallback docs) |
+| spec | `364f91a` | `364f91a` | — (overlay volume/quit docs) |
 | init | `6bbdc5e` | `6bbdc5e` | — (download pause/stop controls) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `ea74125` | `ea74125` | — (download pause/stop controls) |
 | platform-api | `7ace45e` | `7ace45e` | — (S62 display info from EDID) |
-| shell | `e6a3ecb` | `e6a3ecb` | — (single Downloads queue with row actions) |
+| shell | `986f584` | `986f584` | — (Armoury Crate toggle owned by compositor) |
 | samples | `22bcee2` | `22bcee2` | — (S64 optional PERF telemetry in benchmark samples) |
 | raylib / buildroot | `dbc56a8` (6.0) / `b13b064` (2027.02-git) | — | — |
 
