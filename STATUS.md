@@ -88,12 +88,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `9a7a26a` | `9a7a26a` | — (S81/S82 reverted to instant) |
-| init | `f031cee` | `f031cee` | — (S23.4 update check retry + no_network reason) |
+| spec | `6983edd` | `6983edd` | — (Downloads queue + pause/stop docs) |
+| init | `6bbdc5e` | `6bbdc5e` | — (download pause/stop controls) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
-| runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
+| runtime | `ea74125` | `ea74125` | — (download pause/stop controls) |
 | platform-api | `7ace45e` | `7ace45e` | — (S62 display info from EDID) |
-| shell | `89e3f0a` | `89e3f0a` | — (shared Downloads queue; update modal actions; transitions reverted) |
+| shell | `e6a3ecb` | `e6a3ecb` | — (single Downloads queue with row actions) |
 | samples | `22bcee2` | `22bcee2` | — (S64 optional PERF telemetry in benchmark samples) |
 | raylib / buildroot | `dbc56a8` (6.0) / `b13b064` (2027.02-git) | — | — |
 
