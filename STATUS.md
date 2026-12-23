@@ -79,6 +79,7 @@
 | **84** | **done** | host + QEMU + emulator + Intel + Ally installed | Buildroot and graphics stack refresh 2026-12-23 (S84): Buildroot pin `b13b064` (`2027.02-git`), all five defconfigs `..._CUSTOM_7_4=y` on kernel 7.4; Buildroot-selected Mesa 26.3.2, linux-firmware 20261124 (743 AMDGPU files), wlroots 0.20.2, wayland-protocols 1.50, wpa_supplicant 2.12.2, curl 8.24.0, dhcpcd 10.5.3, wireless-regdb 2026.09.03, libopenssl 3.5.10, binutils 2.46.1; `playos-boot.mk`/boot-manager `--output-target=efi-app-x86_64`, six QEMU/emulator scripts drop redundant `-initrd`; QEMU boot/pivot/update E2E 21/21/shell E2E 26/26 KVM/boot-manager pass, emulator bunnymark PASS, Intel PC built (i915; hardware boot not claimed), Ally dev+prod built; v3 bundle `playos-0.3.23` (rootfs `7ff8805…`, boot `2b3ddc2…` matching dev `bzImage.install`) applied to slot a; Ally `uname -r 7.4.0`, `playos.installed=1`, `gfx_probe` root+sandbox PASS (GLES 3.2 / GL 4.6 Core Mesa 26.3.2, Vulkan 1.4.363 RADV), raw GLES3/GL46/Vulkan WSI + cel-shading + Raylib GL43 (55.86 fps) rendered, DCN 3.1.4/CS35L41×2/MT7921E (20261027 firmware)/xpad+ASUS HID/AMD-Vi/microcode 0x0a704107/sandbox (uid 1001, NoNewPrivs, Seccomp=2) verified, boot ready 3.139 s (S83 2.953 s), dev squashfs 77,410,304 B (+6.35 MB) / prod 72,441,856 B; tampered bundle rejected `invalid_bundle`, slot a unchanged; parked: Ally live-USB boot, S64 baseline refresh on S84 stack, on-device 3-strike rollback (QEMU-covered) |
 | **85** | **done** | host (docs) | Agent build/validation/release skill authored 2026-12-23 (S85): canonical `playos-refdistro/.kimi-code/skills/playos-build-release/SKILL.md` (~3.6k tokens: preflight/discovery, pin/kernel/Buildroot updates, build + validation matrices, tag/release flow, S83/S84 gotchas, evidence pointers) + user shim `~/.kimi-code/skills/playos-build-release.md` + refdistro `AGENTS.md` pointer; dry-run verified `verify-versions.sh`, `bash -n` on 15 scripts, 7 `gh workflow view` checks, all cited targets/paths/frontmatter, and a non-publishing `qemu-boot-check.sh` pass; no tags/publication/flash; spec `60913a0` + refdistro `220add3` |
 | **81** | **done** | host + Ally GLES | Shell screen transition framework implemented 2026-12-23 (S81): `shell_transition` pure helpers extended (fallback/snapshot-kind) + `shell.h` transition state; `main.c` owns reused `RenderTexture2D`, `shell_draw_screen`, FADE veil (180 ms), CROSSFADE/PUSH snapshot compositor (200/220 ms), input/tones/touch lockout, reduce-motion/critical bypass, suspend settle and snapshot-failure FADE fallback; `render_capture_begin/end` suppresses nested `BeginDrawing` for offscreen draws. Host build zero warnings + ctest **20/20** (`transition` extended, `screen_wiring` pass); Ally shell sha `0459423…` (`playos-shell` `3e21ed4`): logs `CROSSFADE 0→14 snapshot=1`, `PUSH 0→12 snapshot=1`, reverse, `FADE 0↔11 snapshot=0`; slow-duration screenshots confirmed upright/blended snapshot + FADE scrim; `reduce_motion=true` instant; no snapshot/ERROR/segfault lines; p50 16 ms/p95 20 ms around transitions. Parked: QEMU/software smoke + headless-shell snapshot (no headless shell backend) |
+| **82** | **done** | host + Ally GLES | Screen transition choreography implemented 2026-12-23 (S82): `shell_transition_slide_direction_for_step` + `shell_switch_screen_dir` nav-step hints from `shell_topbar_update`/Home `home.nav_step` (wrap-aware) and touch user pill; top-level pairs with hint map to SLIDE (higher index → outgoing left, lower → right), contextual top-level entries stay FADE; PUSH compositor forward 1.0→1.04 / reverse 1.04→1.0 scale over live incoming; `shell_transition_advance` settles on reduce_motion/resize; 20/20 host tests + zero warnings. Ally shell sha `7ff7c0b7…` (`playos-shell` `d36365a`): logs `SLIDE kind=3 dir=-1 0→14`, reverse `14→0 dir=1`, wrap `0→2 dir=1`, `PUSH 0→12 dir=1`/`12→0 dir=-1`, `FADE 0↔11`, `14→0`; slow captures confirmed directional slide offset; p50 16 ms/p95 20 ms/max 20.4–21.1 ms; no ERROR/segfault. Parked: touch injection not available via `playos-dev input`, QEMU smoke |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S40; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -87,12 +88,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `5c23292` | `5c23292` | — (S82 reviewed against S81) |
+| spec | `b8f1fb6` | `b8f1fb6` | — (S82 close-out) |
 | init | `f031cee` | `f031cee` | — (S23.4 update check retry + no_network reason) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `7ace45e` | `7ace45e` | — (S62 display info from EDID) |
-| shell | `3e21ed4` | `3e21ed4` | — (S81 screen transition framework) |
+| shell | `d36365a` | `d36365a` | — (S81/S82 screen transitions) |
 | samples | `22bcee2` | `22bcee2` | — (S64 optional PERF telemetry in benchmark samples) |
 | raylib / buildroot | `dbc56a8` (6.0) / `b13b064` (2027.02-git) | — | — |
 
@@ -123,16 +124,15 @@ The Ally currently runs the S84 dev image on installed slot a (`playos-0.3.23` b
 ## Next up
 
 Tracked implementation queue (synced with roadmap "Remaining implementation order",
-2026-12-23; sequential default 1 → 9):
+2026-12-23; sequential default 1 → 7):
 
-1. **S82 — Screen Transition Choreography and Motion Polish** (`playos-shell`) — **next**; S81 framework delivered (`shell 3e21ed4`).
-2. **S27 — Identity Backbone (Keycloak)** (`playos-cloud`) — ready; can run in parallel with S82 (disjoint repos).
-3. **S25 — PlayOSUniverse P1 (device linking)** — Phase A + daemon/init/shell pieces can start now (T1, T2 → T5–T7); auth T3/T4/T8 after S27 T1–T4; S21/S23/S47 gates are satisfied.
-4. **S26 — Website rewrite + SignUp/SignIn** (`playos-foundation`) — frontend-only, independent; backend wiring after S27; can run in parallel with S27/S82.
-5. **S24 — Marketplace v1 (P1 + P2)** — ready (S23 + S28 done); run after S82 to avoid `playos-shell` overlap; P1 may parallel Lane B; P2 entitlements consume S27 roles later.
-6. **S65 — Opt-in profiling image and deep diagnostics** — optional, independent; can run in parallel.
-7. **S66 — Optional on-device performance HUD** — optional; after S62–S64 soak; independent of S65.
-8. **S20 — Media/browser strategy assessment** — post-MVP assessment only, unscheduled.
+1. **S27 — Identity Backbone (Keycloak)** (`playos-cloud`) — **next**; ready.
+2. **S25 — PlayOSUniverse P1 (device linking)** — Phase A + daemon/init/shell pieces can start now (T1, T2 → T5–T7); auth T3/T4/T8 after S27 T1–T4; S21/S23/S47 gates are satisfied.
+3. **S26 — Website rewrite + SignUp/SignIn** (`playos-foundation`) — frontend-only, independent; backend wiring after S27; can run in parallel with S27/S25.
+4. **S24 — Marketplace v1 (P1 + P2)** — ready (S23 + S28 done); S81/S82 shell transitions complete; P1 may parallel Lane B; P2 entitlements consume S27 roles later.
+5. **S65 — Opt-in profiling image and deep diagnostics** — optional, independent; can run in parallel.
+6. **S66 — Optional on-device performance HUD** — optional; after S62–S64 soak; independent of S65.
+7. **S20 — Media/browser strategy assessment** — post-MVP assessment only, unscheduled.
 
 Lane I (S78/S79) and Lane H (S75–S77) are complete; parked verification/follow-ups are listed in §Parked above.
 
