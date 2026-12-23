@@ -1,7 +1,7 @@
 # STATUS
 
 > **scope** the only current-state document in this map ·
-> **last-verified** 2026-12-22 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
+> **last-verified** 2026-12-23 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
 > **cost** ~5.5k tokens
 >
 > States: `done` · `progress` · `spec` (specified, no code) · `parked` (code done, verification open).
@@ -75,6 +75,7 @@
 | **80** | **done** | host + Ally | Appearance font family selector 2026-12-20: pure `shell_fonts` registry (`PlayOS Default`, `Inter`, `Ubuntu`, `IBM Plex Sans`), per-profile `font` setting + Appearance dropdown with live atlas reload, missing-file fallback and availability guard, bundled IBM Plex Sans/Mono + OFL license; also shipped OpenXMB Media launcher (e4e8646), User Profile screen + selectable/clickable top-bar user pill (9de479a/ee8e826), unified theme tokens (445b0e8), and Home carousel polish (selection growth/title/glow/timing); shell a1e05f5, spec 3495832; host ctest 19/19, Ally screenshots verified |
 | **83** | **done** | host + QEMU + emulator + Ally installed | Linux 7.4 kernel upgrade 2026-12-22 (S83): `LINUX_VERSION=7.4` (v7.x source, sha `59e4…`), headers-as-kernel + custom 7_1 series, tarball hash via `board/patches/linux/linux.hash` + `linux-headers.hash`, Ally/QEMU/Intel configs migrated (scratch `olddefconfig`: 0 dropped/0 changed; `DRM_AMD_DC_FP`, `HID_PLAYSTATION` LED chain, `SECCOMP` retained); builds QEMU/emulator/Intel/Ally dev+prod on `7.4.0`; QEMU boot + pivot + update E2E 21/21 + shell update E2E 26/26 + boot-manager fallback pass; emulator bunnymark PASS; installed kernels regenerated (`2dd8c127…` dev, `1faa5144…` prod); v3 bundle `playos-0.3.22` applied to Ally slot b, `uname -r 7.4.0`, `playos.installed=1`, DCN 3.1.4/CS35L41/MT7921E/xpad/AMD-Vi/microcode/sandbox verified, boot ready 2.953 s (baseline 3.118 s), bunnymark launch foreground; tampered bundle rejected `invalid_bundle`; parked: Ally live-USB boots + on-device 3-strike rollback (QEMU covers rollback) |
 | **63** | **done** | host + QEMU + device | Dev companion profiling/tune/monitor/baseline complete 2026-12-18: devd `metrics.c` parser + truthful `bench` targets, richer `perf` (games/GPU/thermal/power/audio), `logs game:<id>`, `profile` JSON+CSV reports (20 retained, `reports/…` download), capability; CLI/MCP `bench --target`/`logs game:`/`profile`/`tune`/`monitor`/`compare`, suite thresholds + `profile` step, baseline compare/update + `suites/bench-smoke.json` + populated `baselines/ally-1080p.json`; fixed log-tail ring buffer and empty-window timestamp reset. Evidence: devd-util 1/1, Python 33/33, check-sprints/mdbook/check-map clean; QEMU schema/profile/tune/game helper; Ally `dev-s63-20261218b` (slot A good) real bench 8.09 fps/119.78 fps game, profile/tune/power/GPU/audio, `bench-smoke` baseline update + two passes. Parked: production image rebuild/lint; QEMU TCG FPS thresholds |
+| **64** | **done** | host + Ally | Benchmark workloads and regression CI implemented 2026-12-23: `suites/bench-full.json` (shell-idle/interaction + bunnymark/bullet-hell/cel-shading/gl-wsi/vulkan-wsi), full `baselines/ally-1080p.json` from a green Ally run on image 0.3.22 (bunnymark 119.78 fps; other games 53.8–55.6; shell 1 fps idle), `bench-smoke --baseline` green, optional `playos_perf_frame()` in five samples + mirrored `playos_perf.h` in the sample package, live instrumented bunnymark `PERF` 120.11 fps, `device-bench.yml` (nightly smoke/weekly full, shared `playos-device-ally` group, offline `device_unavailable`), `docs/benchmarking.md`, recipe 19, `testing.md`; Python 37/37, check-map clean; tools `7d755d4`, samples `22bcee2`, refdistro `45ec597`, spec `68277c5`. Parked: workflow dispatch after merge to default branch, QEMU schema run, production image rebuild/lint, S84 baseline refresh |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S40; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -83,18 +84,18 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `46eccec` | `46eccec` | — (S83 result + roadmap close-out) |
-| init | `b31d88c` | `b31d88c` | — (S23.4 relative update slot) |
+| spec | `68277c5` | `68277c5` | — (S64 benchmark CI close-out) |
+| init | `f031cee` | `f031cee` | — (S23.4 update check retry + no_network reason) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
 | platform-api | `7ace45e` | `7ace45e` | — (S62 display info from EDID) |
 | shell | `eb53728` | `eb53728` | — (S81 transition timing helpers) |
-| samples | `a0956d2` | `a0956d2` | — (S62 optional PERF helper in sdk-reference) |
+| samples | `22bcee2` | `22bcee2` | — (S64 optional PERF telemetry in benchmark samples) |
 | raylib / buildroot | `dbc56a8` (6.0) / `d38b4915` | — | — |
 
 Kernel `7.4` (pinned on the `linux74` branch; production readback and Ally live-USB boot remain parked). `versions.lock` is the contract for fresh clones and CI; the workspace
 builds the working tree because `src/playos-*` are symlinks to the sibling repos.
-The Ally currently runs the 7.4 dev image on installed slot b (`playos-0.3.22` bundle, kernel `7.4.0`, `playos.installed=1`); baselines `baselines/ally-1080p.json` (S63) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded on this device. Latest published dev tag is `dev-v0.3.20`; `dev-v0.3.21` (shell `a1e05f5`) build was triggered 2026-12-21. `dev-v0.3.3` is broken (no `/EFI`).
+The Ally currently runs the 7.4 dev image on installed slot b (`playos-0.3.22` bundle, kernel `7.4.0`, `playos.installed=1`); baselines `baselines/ally-1080p.json` (S64 full workload set, recorded 2026-12-23) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded on this device. Latest published dev tag is `dev-v0.3.22`. `dev-v0.3.3` is broken (no `/EFI`).
 
 ## Parked checks (code done, proof missing)
 
@@ -113,6 +114,7 @@ The Ally currently runs the 7.4 dev image on installed slot b (`playos-0.3.22` b
 13. **S75 active-interaction frame timing** — SDF primitives passed idle scene profiles and visual checks; an active frame-time comparison was not separately captured because devd profile/bench serializes input (S73 baseline is idle-scene only).
 14. **S76 on-device icon fallback exercise** — host tests cover malformed/missing SVG and PNG/procedural fallback; forcing a broken/missing SVG on the read-only device rootfs was not performed.
 15. **S83 Ally live-USB boots and on-device 3-strike rollback** — dev/production live USB images on 7.4 were built and production booted in QEMU, but not flashed to hardware (requires explicit flash authorization); the Ally was validated on the installed-path 7.4 kernel, and pivot/rollback + boot-manager fallback were verified in QEMU.
+16. **S64 benchmark follow-ups** — `device-bench.yml` dispatch needs the workflow on the default branch; QEMU schema validation waits for a freshly built dev image with the WSI sample set; production image rebuild/lint and an S84 Buildroot/Mesa baseline refresh remain open.
 
 ## Next up
 
@@ -120,7 +122,7 @@ The Ally currently runs the 7.4 dev image on installed slot b (`playos-0.3.22` b
 2. **Lane H complete** — S75 SDF primitives, S76 SVG rasterization and S77 NanoVG/nanovgXC evaluation (ADR-0022 NO-GO now; trigger documented).
 3. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
 4. **S24 marketplace v1** (S23 + the Store screen are ready).
-5. **S64** — Benchmark workloads and regression CI (next in the profiling lane; then optional S65 profiling image and S66 HUD) — see roadmap lane D.
+5. **S65 / S66 (optional)** — profiling image and on-device performance HUD after S64; S64 is closed out (workflow dispatch/QEMU schema/prod lint parked) — see roadmap lane D.
 
 ## Settled — do not re-investigate
 
