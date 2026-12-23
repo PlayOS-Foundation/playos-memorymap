@@ -77,6 +77,7 @@
 | **63** | **done** | host + QEMU + device | Dev companion profiling/tune/monitor/baseline complete 2026-12-18: devd `metrics.c` parser + truthful `bench` targets, richer `perf` (games/GPU/thermal/power/audio), `logs game:<id>`, `profile` JSON+CSV reports (20 retained, `reports/…` download), capability; CLI/MCP `bench --target`/`logs game:`/`profile`/`tune`/`monitor`/`compare`, suite thresholds + `profile` step, baseline compare/update + `suites/bench-smoke.json` + populated `baselines/ally-1080p.json`; fixed log-tail ring buffer and empty-window timestamp reset. Evidence: devd-util 1/1, Python 33/33, check-sprints/mdbook/check-map clean; QEMU schema/profile/tune/game helper; Ally `dev-s63-20261218b` (slot A good) real bench 8.09 fps/119.78 fps game, profile/tune/power/GPU/audio, `bench-smoke` baseline update + two passes. Parked: production image rebuild/lint; QEMU TCG FPS thresholds |
 | **64** | **done** | host + Ally | Benchmark workloads and regression CI implemented 2026-12-23: `suites/bench-full.json` (shell-idle/interaction + bunnymark/bullet-hell/cel-shading/gl-wsi/vulkan-wsi), full `baselines/ally-1080p.json` from a green Ally run on image 0.3.22 (bunnymark 119.78 fps; other games 53.8–55.6; shell 1 fps idle), `bench-smoke --baseline` green, optional `playos_perf_frame()` in five samples + mirrored `playos_perf.h` in the sample package, live instrumented bunnymark `PERF` 120.11 fps, `device-bench.yml` (nightly smoke/weekly full, shared `playos-device-ally` group, offline `device_unavailable`), `docs/benchmarking.md`, recipe 19, `testing.md`; Python 37/37, check-map clean; tools `7d755d4`, samples `22bcee2`, refdistro `45ec597`, spec `68277c5`. Parked: workflow dispatch after merge to default branch, QEMU schema run, production image rebuild/lint, S84 baseline refresh |
 | **84** | **done** | host + QEMU + emulator + Intel + Ally installed | Buildroot and graphics stack refresh 2026-12-23 (S84): Buildroot pin `b13b064` (`2027.02-git`), all five defconfigs `..._CUSTOM_7_4=y` on kernel 7.4; Buildroot-selected Mesa 26.3.2, linux-firmware 20261124 (743 AMDGPU files), wlroots 0.20.2, wayland-protocols 1.50, wpa_supplicant 2.12.2, curl 8.24.0, dhcpcd 10.5.3, wireless-regdb 2026.09.03, libopenssl 3.5.10, binutils 2.46.1; `playos-boot.mk`/boot-manager `--output-target=efi-app-x86_64`, six QEMU/emulator scripts drop redundant `-initrd`; QEMU boot/pivot/update E2E 21/21/shell E2E 26/26 KVM/boot-manager pass, emulator bunnymark PASS, Intel PC built (i915; hardware boot not claimed), Ally dev+prod built; v3 bundle `playos-0.3.23` (rootfs `7ff8805…`, boot `2b3ddc2…` matching dev `bzImage.install`) applied to slot a; Ally `uname -r 7.4.0`, `playos.installed=1`, `gfx_probe` root+sandbox PASS (GLES 3.2 / GL 4.6 Core Mesa 26.3.2, Vulkan 1.4.363 RADV), raw GLES3/GL46/Vulkan WSI + cel-shading + Raylib GL43 (55.86 fps) rendered, DCN 3.1.4/CS35L41×2/MT7921E (20261027 firmware)/xpad+ASUS HID/AMD-Vi/microcode 0x0a704107/sandbox (uid 1001, NoNewPrivs, Seccomp=2) verified, boot ready 3.139 s (S83 2.953 s), dev squashfs 77,410,304 B (+6.35 MB) / prod 72,441,856 B; tampered bundle rejected `invalid_bundle`, slot a unchanged; parked: Ally live-USB boot, S64 baseline refresh on S84 stack, on-device 3-strike rollback (QEMU-covered) |
+| **85** | **done** | host (docs) | Agent build/validation/release skill authored 2026-12-23 (S85): canonical `playos-refdistro/.kimi-code/skills/playos-build-release/SKILL.md` (~3.6k tokens: preflight/discovery, pin/kernel/Buildroot updates, build + validation matrices, tag/release flow, S83/S84 gotchas, evidence pointers) + user shim `~/.kimi-code/skills/playos-build-release.md` + refdistro `AGENTS.md` pointer; dry-run verified `verify-versions.sh`, `bash -n` on 15 scripts, 7 `gh workflow view` checks, all cited targets/paths/frontmatter, and a non-publishing `qemu-boot-check.sh` pass; no tags/publication/flash; spec `60913a0` + refdistro `220add3` |
 
 Execution order is **not** numeric: the roadmap's "Implementation Order" lanes win
 (A = shell modernization, complete through S40; B = identity S27→S25/S26; C = profiles/updates/store).
@@ -85,7 +86,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `de12cc5` | `de12cc5` | — (S84 close-out + S85 reviewed) |
+| spec | `60913a0` | `60913a0` | — (S85 build/release skill close-out) |
 | init | `f031cee` | `f031cee` | — (S23.4 update check retry + no_network reason) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
@@ -96,7 +97,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 Kernel `7.4` (S83; production readback and Ally live-USB boot remain parked). `versions.lock` is the contract for fresh clones and CI; the workspace
 builds the working tree because `src/playos-*` are symlinks to the sibling repos.
-The Ally currently runs the S84 dev image on installed slot a (`playos-0.3.23` bundle, kernel `7.4.0`, `playos.installed=1`; slot b `0.3.22` good); baselines `baselines/ally-1080p.json` (S64 full workload set, recorded 2026-12-23 on 0.3.22) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded on this device. Latest published dev tag is `dev-v0.3.22`. `dev-v0.3.3` is broken (no `/EFI`).
+The Ally currently runs the S84 dev image on installed slot a (`playos-0.3.23` bundle, kernel `7.4.0`, `playos.installed=1`; slot b `0.3.22` good); baselines `baselines/ally-1080p.json` (S64 full workload set, recorded 2026-12-23 on 0.3.22) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded on this device. Latest published dev tag is `dev-v0.3.22`. `dev-v0.3.3` is broken (no `/EFI`). Distribution build/validation/release playbook: `playos-refdistro/.kimi-code/skills/playos-build-release/SKILL.md` (user shim `~/.kimi-code/skills/playos-build-release.md`; S85).
 
 ## Parked checks (code done, proof missing)
 
@@ -125,7 +126,6 @@ The Ally currently runs the S84 dev image on installed slot a (`playos-0.3.23` b
 3. **S27 → S25 → S26** (identity backbone → PlayOSUniverse linking → website backend).
 4. **S24 marketplace v1** (S23 + the Store screen are ready).
 5. **S65 / S66 (optional)** — profiling image and on-device performance HUD after S64; S64 is closed out (workflow dispatch/QEMU schema/prod lint parked) — see roadmap lane D.
-6. **S85 agent build/validation/release skill** — specified on `main`; implement after S84 close-out (documentation/skill only).
 
 ## Settled — do not re-investigate
 
