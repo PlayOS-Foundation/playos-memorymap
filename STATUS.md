@@ -88,7 +88,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `6983edd` | `6983edd` | — (Downloads queue + pause/stop docs) |
+| spec | `718d545` | `718d545` | — (overlay popup + quit confirmation docs) |
 | init | `6bbdc5e` | `6bbdc5e` | — (download pause/stop controls) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `ea74125` | `ea74125` | — (download pause/stop controls) |
