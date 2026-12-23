@@ -85,7 +85,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `5db5938` | `5db5938` | — (S84 Buildroot/graphics close-out) |
+| spec | `de12cc5` | `de12cc5` | — (S84 close-out + S85 reviewed) |
 | init | `f031cee` | `f031cee` | — (S23.4 update check retry + no_network reason) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `e680f2f` | `e680f2f` | — (S21 profile wrappers) |
