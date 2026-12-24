@@ -93,7 +93,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `c48f9f3` | `c48f9f3` | — (Sprint-80 shape + Lane A complete) |
+| spec | `2f2e7fb` | `2f2e7fb` | — (tracked order: optionals after L/M) |
 | init | `6bbdc5e` | `6bbdc5e` | — (download pause/stop controls) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `ea74125` | `ea74125` | — (download pause/stop controls) |
@@ -129,15 +129,12 @@ The Ally currently runs the S84 dev image on installed slot a (`playos-0.3.23` b
 ## Next up
 
 Tracked queue (synced with roadmap "Remaining implementation order", 2026-12-24;
-sequential 1 → 7):
+sequential 1 → 4, then lanes L/M, optionals last):
 
 1. **S27 — Identity Backbone (Keycloak)** (`playos-cloud`) — **next**; ready.
 2. **S25 — PlayOSUniverse P1 (device linking)** — Phase A + daemon/init/shell pieces can start now (T1, T2 → T5–T7); auth T3/T4/T8 after S27 T1–T4; S21/S23/S47 gates are satisfied.
 3. **S26 — Website rewrite + SignUp/SignIn** (`playos-foundation`) — frontend-only, independent; backend wiring after S27; can run in parallel with S27/S25.
 4. **S24 — Marketplace v1 (P1 + P2)** — ready (S23 + S28 done); P1 may parallel Lane B; P2 entitlements consume S27 roles later.
-5. **S65 — Opt-in profiling image and deep diagnostics** — optional, independent; can run in parallel.
-6. **S66 — Optional on-device performance HUD** — optional; after S62–S64 soak; independent of S65.
-7. **S20 — Media/browser strategy assessment** — post-MVP assessment only, unscheduled.
 
 Lane I (S78/S79) and Lane H (S75–S77) are complete; parked verification/follow-ups are listed in §Parked above.
 
@@ -150,6 +147,10 @@ sprint; profiles remain metadata until S89 closes consumer migration.
 (`playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md`, design/feature page `MODULES/sdk.md`).
 S92/S93 may overlap; S95 content work can start after S90/S91. Current review gaps and
 implemented-vs-planned details are in `MODULES/sdk.md`.
+
+**Optional / assessment (after the lanes, or filling gaps):** S65 (opt-in profiling image) →
+S66 (on-device performance HUD); S20 (media/browser strategy) is assessment only and
+unscheduled.
 
 ## Settled — do not re-investigate
 
