@@ -83,6 +83,7 @@
 | 88 | spec | — | Runtime Device Profile Loader and Public Device API; after S87 |
 | 89 | spec | — | Consumer Migration, Hardware Quirks and Profile Diagnostics; after S88 |
 | 90–95 | spec | — | SDK lane S90–S95 (docs/skills → CLI → bundle → `.gpk` → deploy → content/API/agent); `MODULES/sdk.md`, roadmap Lane M |
+| 96–100 | spec | — | ROG Ally 7.4 hardware lane (ASUS WMI/Armoury + profiles → suspend/S0i3 → battery/TDP/display → Bluetooth → DRM panic); roadmap Lane N |
 | **81** | **reverted** | host + Ally GLES | Reverted 2026-12-23 (`shell 4675bef`): transitions removed after UX feedback — instant screen cuts. Historical: Shell screen transition framework implemented 2026-12-23 (S81): `shell_transition` pure helpers extended (fallback/snapshot-kind) + `shell.h` transition state; `main.c` owns reused `RenderTexture2D`, `shell_draw_screen`, FADE veil (180 ms), CROSSFADE/PUSH snapshot compositor (200/220 ms), input/tones/touch lockout, reduce-motion/critical bypass, suspend settle and snapshot-failure FADE fallback; `render_capture_begin/end` suppresses nested `BeginDrawing` for offscreen draws. Host build zero warnings + ctest **20/20** (`transition` extended, `screen_wiring` pass); Ally shell sha `0459423…` (`playos-shell` `3e21ed4`): logs `CROSSFADE 0→14 snapshot=1`, `PUSH 0→12 snapshot=1`, reverse, `FADE 0↔11 snapshot=0`; slow-duration screenshots confirmed upright/blended snapshot + FADE scrim; `reduce_motion=true` instant; no snapshot/ERROR/segfault lines; p50 16 ms/p95 20 ms around transitions. Parked: QEMU/software smoke + headless-shell snapshot (no headless shell backend) |
 | **82** | **reverted** | host + Ally GLES | Reverted 2026-12-23 with S81 (`shell 4675bef`): instant cuts restored. Historical: Screen transition choreography implemented 2026-12-23 (S82): `shell_transition_slide_direction_for_step` + `shell_switch_screen_dir` nav-step hints from `shell_topbar_update`/Home `home.nav_step` (wrap-aware) and touch user pill; top-level pairs with hint map to SLIDE (higher index → outgoing left, lower → right), contextual top-level entries stay FADE; PUSH compositor forward 1.0→1.04 / reverse 1.04→1.0 scale over live incoming; `shell_transition_advance` settles on reduce_motion/resize; 20/20 host tests + zero warnings. Ally shell sha `7ff7c0b7…` (`playos-shell` `d36365a`): logs `SLIDE kind=3 dir=-1 0→14`, reverse `14→0 dir=1`, wrap `0→2 dir=1`, `PUSH 0→12 dir=1`/`12→0 dir=-1`, `FADE 0↔11`, `14→0`; slow captures confirmed directional slide offset; p50 16 ms/p95 20 ms/max 20.4–21.1 ms; no ERROR/segfault. Parked: touch injection not available via `playos-dev input`, QEMU smoke |
 
@@ -93,7 +94,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `7a03baa` | `7a03baa` | — (roadmap review: S24/S93 order and statuses) |
+| spec | `a0ba18d` | `a0ba18d` | — (ROG Ally 7.4 lane S96–S100) |
 | init | `6bbdc5e` | `6bbdc5e` | — (download pause/stop controls) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `ea74125` | `ea74125` | — (download pause/stop controls) |
@@ -128,28 +129,29 @@ The Ally currently runs the S84 dev image on installed slot a (`playos-0.3.23` b
 
 ## Next up
 
-Tracked queue (synced with roadmap "Remaining implementation order", 2026-12-24;
-sequential 1 → 10, then device-profile lane, optionals last):
+Tracked queue (roadmap order, 2026-12-24; 1 → 15, then device-profile, optionals last):
 
 1. **S27 — Identity Backbone (Keycloak)** (`playos-cloud`) — **next**; ready.
-2. **S25 — PlayOSUniverse P1 (device linking)** — Phase A + daemon/init/shell pieces start now; auth T3/T4/T8 after S27 T1–T4.
-3. **S26 — Website rewrite + SignUp/SignIn** (`playos-foundation`) — frontend independent; backend after S27.
-4. **S90 — SDK Truth, Documentation and Agent Surface** — independent; starts the SDK chain that delivers S24's P1.
-5. **S91 — Unified `playos` CLI and Project Scaffolding** — after S90.
-6. **S93 — Deterministic `.gpk` Packaging, Signing and Store Tooling** — after S91; canonical P1 for S24, gates S94.
-7. **S24 — Marketplace v1 (P2 store client/official store/E2E)** — after S93 + S27 roles; P1 CLI from S93.
-8. **S92 — Reproducible Standalone SDK Distribution and Versioning** — after S91; may overlap S93.
-9. **S94 — SDK Device Deploy, Run and Log Loop** — after S91 + S93.
-10. **S95 — SDK Developer Content, API Cookbook and Agent Integration** — after S94/S92; docs can start earlier.
+2. **S25 — PlayOSUniverse P1 (device linking)** — Phase A starts now; auth after S27.
+3. **S26 — Website rewrite + SignUp/SignIn** (`playos-foundation`) — frontend only; backend after S27.
+4. **S96 — ROG Ally ASUS WMI/Armoury Enablement and Firmware Power Profiles** — platform_profile/EPP mapping; gates S97/S98.
+5. **S97 — ROG Ally Suspend/S0i3 and MCU Wake** — after S96.
+6. **S98 — ROG Ally Battery Care, TDP and Display Controls** — after S96.
+7. **S99 — ROG Ally Bluetooth (MT7922) Radio and Controller Support** — after S96.
+8. **S100 — ROG Ally DRM Panic Diagnostics** — after S96.
+9. **S90 — SDK Truth, Documentation and Agent Surface** — independent.
+10. **S91 — Unified `playos` CLI and Project Scaffolding** — after S90.
+11. **S93 — Deterministic `.gpk` Packaging, Signing and Store Tooling** — after S91; gates S24 P2/S94.
+12. **S24 — Marketplace v1 (P2 store client/official store/E2E)** — after S93 + S27 roles.
+13. **S92 — Reproducible Standalone SDK Distribution and Versioning** — after S91.
+14. **S94 — SDK Device Deploy, Run and Log Loop** — after S91 + S93.
+15. **S95 — SDK Developer Content, API Cookbook and Agent Integration** — after S94/S92.
 
-Lane I (S78/S79) and Lane H (S75–S77) are complete; parked checks are in §Parked above.
+Lanes H/I complete; parked checks in §Parked.
 
-**Device-profile lane (independent, parallel-safe):** S86 → S87 → S88 → S89
-(`MODULES/device-profiles.md`); can start alongside S27 if portability is prioritised;
-profiles remain metadata until S89.
+**Device-profile lane:** S86 → S87 → S88 → S89 (`MODULES/device-profiles.md`, parallel-safe).
 
-**Optional / assessment (after lanes, or gap-filling):** S65 → S66; S20 assessment only,
-unscheduled.
+**Optional:** S65 → S66; S20 assessment only.
 
 ## Settled — do not re-investigate
 

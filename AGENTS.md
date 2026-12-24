@@ -36,6 +36,7 @@ annotate the wrong claim.
 | change the game-facing API | [`RECIPES/08-add-public-api-symbol.md`](RECIPES/08-add-public-api-symbol.md) | `playos-platform-api/include/playos/` |
 | understand or change hardware device profiles / portability | [`MODULES/device-profiles.md`](MODULES/device-profiles.md) ~1.6k | `playos-reference-devices/AGENTS.md`; sprints 86–89 in `playos-spec` |
 | work on SDK tooling/docs/templates, packaging, or AI-agent game developer experience | [`MODULES/sdk.md`](MODULES/sdk.md) ~1.8k | `playos-tools/AGENTS.md`; sprints 90–95 in `playos-spec` |
+| enable or tune ROG Ally-specific Linux 7.4 features (ASUS WMI/Armoury, suspend/S0i3, battery/TDP, Bluetooth, DRM panic) | `playos-spec/src/sprints/Sprint-96.md`–`Sprint-100.md` | `playos-refdistro/br2-external/board/ally/linux.config`; roadmap Lane N |
 | change the OS image, packages, kernel, defconfigs | [`10-build-system.md`](10-build-system.md) ~3k | `playos-refdistro/br2-external/` |
 | spec a new sprint, or change what should be built | `playos-spec/src/sprints/_TEMPLATE.md` | [`RECIPES/11-write-a-sprint.md`](RECIPES/11-write-a-sprint.md) |
 | onboard a human, or get the 10-minute version | [`README.md`](README.md) | [`ONBOARDING.md`](ONBOARDING.md) |
