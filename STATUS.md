@@ -94,7 +94,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `a0ba18d` | `a0ba18d` | — (ROG Ally 7.4 lane S96–S100) |
+| spec | `2a64d69` | `2a64d69` | — (device-profile lane first) |
 | init | `6bbdc5e` | `6bbdc5e` | — (download pause/stop controls) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `ea74125` | `ea74125` | — (download pause/stop controls) |
@@ -129,29 +129,29 @@ The Ally currently runs the S84 dev image on installed slot a (`playos-0.3.23` b
 
 ## Next up
 
-Tracked queue (roadmap order, 2026-12-24; 1 → 15, then device-profile, optionals last):
+Queue (2026-12-24; 1 → 19):
 
 1. **S27 — Identity Backbone (Keycloak)** (`playos-cloud`) — **next**; ready.
-2. **S25 — PlayOSUniverse P1 (device linking)** — Phase A starts now; auth after S27.
-3. **S26 — Website rewrite + SignUp/SignIn** (`playos-foundation`) — frontend only; backend after S27.
-4. **S96 — ROG Ally ASUS WMI/Armoury Enablement and Firmware Power Profiles** — platform_profile/EPP mapping; gates S97/S98.
-5. **S97 — ROG Ally Suspend/S0i3 and MCU Wake** — after S96.
-6. **S98 — ROG Ally Battery Care, TDP and Display Controls** — after S96.
-7. **S99 — ROG Ally Bluetooth (MT7922) Radio and Controller Support** — after S96.
-8. **S100 — ROG Ally DRM Panic Diagnostics** — after S96.
-9. **S90 — SDK Truth, Documentation and Agent Surface** — independent.
-10. **S91 — Unified `playos` CLI and Project Scaffolding** — after S90.
-11. **S93 — Deterministic `.gpk` Packaging, Signing and Store Tooling** — after S91; gates S24 P2/S94.
-12. **S24 — Marketplace v1 (P2 store client/official store/E2E)** — after S93 + S27 roles.
-13. **S92 — Reproducible Standalone SDK Distribution and Versioning** — after S91.
-14. **S94 — SDK Device Deploy, Run and Log Loop** — after S91 + S93.
-15. **S95 — SDK Developer Content, API Cookbook and Agent Integration** — after S94/S92.
+2. **S25 — PlayOSUniverse P1 (device linking)** — Phase A now; auth after S27.
+3. **S26 — Website rewrite + SignUp/SignIn** (`playos-foundation`).
+4. **S86 — Device Profile Contract and Schema** — profile/schema + capability ids.
+5. **S87 — Build-Time Profile Export and Image Selection** — after S86.
+6. **S88 — Runtime Device Profile Loader and Public Device API** — after S87.
+7. **S89 — Consumer Migration, Hardware Quirks and Profile Diagnostics** — after S88.
+8. **S96 — ROG Ally ASUS WMI/Armoury Enablement and Firmware Power Profiles** — platform_profile/EPP mapping.
+9. **S97 — ROG Ally Suspend/S0i3 and MCU Wake** — after S96.
+10. **S98 — ROG Ally Battery Care, TDP and Display Controls** — after S96 + S89.
+11. **S99 — ROG Ally Bluetooth (MT7922) Radio and Controller Support** — after S96 + S89.
+12. **S100 — ROG Ally DRM Panic Diagnostics** — after S96.
+13. **S90 — SDK Truth, Documentation and Agent Surface** — independent.
+14. **S91 — Unified `playos` CLI and Project Scaffolding** — after S90.
+15. **S93 — Deterministic `.gpk` Packaging, Signing and Store Tooling**.
+16. **S24 — Marketplace v1 (P2 store client/official store/E2E)** — after S93 + S27 roles.
+17. **S92 — Reproducible Standalone SDK Distribution and Versioning**.
+18. **S94 — SDK Device Deploy, Run and Log Loop** — after S91 + S93.
+19. **S95 — SDK Developer Content, API Cookbook and Agent Integration** — after S94/S92.
 
-Lanes H/I complete; parked checks in §Parked.
-
-**Device-profile lane:** S86 → S87 → S88 → S89 (`MODULES/device-profiles.md`, parallel-safe).
-
-**Optional:** S65 → S66; S20 assessment only.
+**Optional:** S65 → S66; S20.
 
 ## Settled — do not re-investigate
 
