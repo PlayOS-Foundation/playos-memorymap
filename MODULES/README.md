@@ -27,6 +27,7 @@
 | Page | One line |
 |---|---|
 | [device-profiles](device-profiles.md) | per-device TOML profile contract → build-time exported image artifact → runtime loader/API → consumer mappings/quirks/diagnostics (Sprint 86–89) |
+| [sdk](sdk.md) | SDK developer/AI-agent experience: layered build truth, unified `playos` CLI, standalone bundle/versioning, `.gpk` packaging/store, dev deploy loop, content/API/agent docs (Sprint 90–95) |
 
 **Not modules** (no runtime code): `playos-spec` (contracts), `playos-memorymap` (this map),
 `playos-reference-devices` (hardware notes and profile authoring source), `playos-cloud` /

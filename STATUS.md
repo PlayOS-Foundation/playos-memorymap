@@ -82,6 +82,7 @@
 | 87 | spec | — | Build-Time Profile Export and Image Selection; after S86 |
 | 88 | spec | — | Runtime Device Profile Loader and Public Device API; after S87 |
 | 89 | spec | — | Consumer Migration, Hardware Quirks and Profile Diagnostics; after S88 |
+| 90–95 | spec | — | SDK lane S90–S95 (docs/skills → CLI → bundle → `.gpk` → deploy → content/API/agent); `MODULES/sdk.md`, roadmap Lane M |
 | **81** | **reverted** | host + Ally GLES | Reverted 2026-12-23 (`shell 4675bef`): transitions removed after UX feedback — instant screen cuts. Historical: Shell screen transition framework implemented 2026-12-23 (S81): `shell_transition` pure helpers extended (fallback/snapshot-kind) + `shell.h` transition state; `main.c` owns reused `RenderTexture2D`, `shell_draw_screen`, FADE veil (180 ms), CROSSFADE/PUSH snapshot compositor (200/220 ms), input/tones/touch lockout, reduce-motion/critical bypass, suspend settle and snapshot-failure FADE fallback; `render_capture_begin/end` suppresses nested `BeginDrawing` for offscreen draws. Host build zero warnings + ctest **20/20** (`transition` extended, `screen_wiring` pass); Ally shell sha `0459423…` (`playos-shell` `3e21ed4`): logs `CROSSFADE 0→14 snapshot=1`, `PUSH 0→12 snapshot=1`, reverse, `FADE 0↔11 snapshot=0`; slow-duration screenshots confirmed upright/blended snapshot + FADE scrim; `reduce_motion=true` instant; no snapshot/ERROR/segfault lines; p50 16 ms/p95 20 ms around transitions. Parked: QEMU/software smoke + headless-shell snapshot (no headless shell backend) |
 | **82** | **reverted** | host + Ally GLES | Reverted 2026-12-23 with S81 (`shell 4675bef`): instant cuts restored. Historical: Screen transition choreography implemented 2026-12-23 (S82): `shell_transition_slide_direction_for_step` + `shell_switch_screen_dir` nav-step hints from `shell_topbar_update`/Home `home.nav_step` (wrap-aware) and touch user pill; top-level pairs with hint map to SLIDE (higher index → outgoing left, lower → right), contextual top-level entries stay FADE; PUSH compositor forward 1.0→1.04 / reverse 1.04→1.0 scale over live incoming; `shell_transition_advance` settles on reduce_motion/resize; 20/20 host tests + zero warnings. Ally shell sha `7ff7c0b7…` (`playos-shell` `d36365a`): logs `SLIDE kind=3 dir=-1 0→14`, reverse `14→0 dir=1`, wrap `0→2 dir=1`, `PUSH 0→12 dir=1`/`12→0 dir=-1`, `FADE 0↔11`, `14→0`; slow captures confirmed directional slide offset; p50 16 ms/p95 20 ms/max 20.4–21.1 ms; no ERROR/segfault. Parked: touch injection not available via `playos-dev input`, QEMU smoke |
 
@@ -144,6 +145,11 @@ Lane I (S78/S79) and Lane H (S75–S77) are complete; parked verification/follow
 (`playos-spec/src/sprints/Sprint-86.md`–`Sprint-89.md`, design/feature page
 `MODULES/device-profiles.md`). It can start alongside S27 without waiting for a product-lane
 sprint; profiles remain metadata until S89 closes consumer migration.
+
+**SDK maturity lane (new, independent, parallel-safe):** S90 → S91 → S92 → S93 → S94 → S95
+(`playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md`, design/feature page `MODULES/sdk.md`).
+S92/S93 may overlap; S95 content work can start after S90/S91. Current review gaps and
+implemented-vs-planned details are in `MODULES/sdk.md`.
 
 ## Settled — do not re-investigate
 

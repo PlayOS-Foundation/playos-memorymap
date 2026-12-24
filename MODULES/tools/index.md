@@ -139,5 +139,6 @@ Stateless scripts.
 
 ## Read next
 
+[SDK developer-experience feature page](../sdk.md) ·
 [`../MODULES/samples.md`](../samples/index.md) · [`../RECIPES/08`](../../RECIPES/08-add-public-api-symbol.md) ·
 [`../08-gotchas.md`](../../08-gotchas.md) `G-034` (truncated commit), `G-015` (mirrors)
