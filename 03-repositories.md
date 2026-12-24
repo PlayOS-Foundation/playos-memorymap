@@ -21,7 +21,7 @@ workspace root is a directory of checkouts.
 | **playos-tools** | SDK (musl toolchain, headers, libs, pkg-config, build profiles) + small tools | `sdk/`, `sdk/scripts/`, `tools/sync-playos-protocol.sh`, `docs/sdk.md` | yes |
 | **playos-memorymap** | this map | `AGENTS.md`, `STATUS.md`, `RECIPES/` | **this file** |
 | **playos-reference-devices** | hardware bring-up notes per device | `asus-ultrabook/`, `rog-ally/`, `generic-desktop/` | yes |
-| **playos-cloud** | cloud services (accounts, saves, telemetry) — spec/scaffolding | docs | yes |
+| **playos-cloud** | self-hostable cloud services — Sprint 27 identity reference stack (Keycloak/PostgreSQL/Caddy, realm as code, contract tests) is implemented in `identity/`; other services remain spec/scaffolding | `identity/`, `tests/identity/`, `docs/identity-selfhost.md`, `.github/workflows/identity.yml` | no |
 | **playos-marketplace** | store/marketplace — spec/scaffolding | docs | yes |
 | **playos-foundation** | website, governance, branding | `site/` | yes |
 
