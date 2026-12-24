@@ -1,7 +1,7 @@
 # Modules
 
 > **scope** one page per code-bearing repository, written for agents ·
-> **last-verified** 2026-12-19 (shell pages refreshed; other pages 2026-11-12) ·
+> **last-verified** 2026-12-24 (device-profiles feature page added; shell pages 2026-12-19; other pages 2026-11-12) ·
 > **source of truth** the code it describes · **cost** ~1k tokens
 >
 > These pages **supersede the repo-local `AGENTS.md` status headers**, which are stale in
@@ -22,9 +22,15 @@
 | [samples](samples/index.md) | nothing | 15 reference games that define "correct API usage" |
 | [tools](tools/index.md) | nothing | SDK build profiles, protocol-mirror sync, deletion guard |
 
+## Cross-cutting feature pages
+
+| Page | One line |
+|---|---|
+| [device-profiles](device-profiles.md) | per-device TOML profile contract → build-time exported image artifact → runtime loader/API → consumer mappings/quirks/diagnostics (Sprint 86–89) |
+
 **Not modules** (no runtime code): `playos-spec` (contracts), `playos-memorymap` (this map),
-`playos-reference-devices` (hardware notes), `playos-cloud` / `playos-marketplace` (spec and
-scaffolding), `playos-foundation` (website).
+`playos-reference-devices` (hardware notes and profile authoring source), `playos-cloud` /
+`playos-marketplace` (spec and scaffolding), `playos-foundation` (website).
 
 ## The page contract
 

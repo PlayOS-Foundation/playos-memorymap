@@ -34,6 +34,7 @@ annotate the wrong claim.
 | change boot, mounts, IPC, supervision, sandbox | [`02-architecture.md`](02-architecture.md) ~1.5k | `playos-init/src/`, `playos-spec/src/security-model.md` |
 | change rendering, input intercept, OSK | [`02-architecture.md`](02-architecture.md) | `playos-compositor/src/`, ADR-0004/0013 |
 | change the game-facing API | [`RECIPES/08-add-public-api-symbol.md`](RECIPES/08-add-public-api-symbol.md) | `playos-platform-api/include/playos/` |
+| understand or change hardware device profiles / portability | [`MODULES/device-profiles.md`](MODULES/device-profiles.md) ~1.6k | `playos-reference-devices/AGENTS.md`; sprints 86–89 in `playos-spec` |
 | change the OS image, packages, kernel, defconfigs | [`10-build-system.md`](10-build-system.md) ~3k | `playos-refdistro/br2-external/` |
 | spec a new sprint, or change what should be built | `playos-spec/src/sprints/_TEMPLATE.md` | [`RECIPES/11-write-a-sprint.md`](RECIPES/11-write-a-sprint.md) |
 | onboard a human, or get the 10-minute version | [`README.md`](README.md) | [`ONBOARDING.md`](ONBOARDING.md) |
@@ -52,7 +53,7 @@ for the sprint number or the `G-###` from `INTENTS.md`.
 | `INTENTS.md` | symptom / question → destination | ~1.5k | 2026-11-12 |
 | `ADRS.md` | 13 decisions, what each one forbids you | ~1k | 2026-11-12 |
 | `ARCHITECTURE.md` | system context, boot, game lifecycle, IPC, storage, updates, build — mermaid | ~3k | 2026-11-12 |
-| `MODULES/` | one page per code repo: boundaries, entry points, interfaces, invariants, gaps | ~1.5k each | 2026-11-12 |
+| `MODULES/` | one page per code repo: boundaries, entry points, interfaces, invariants, gaps; plus cross-cutting `device-profiles.md` | ~1.5k each | 2026-12-24 (device-profiles) |
 | `CODE-REVIEW.md` | quality grades, cross-cutting defects, ranked fixes | ~4k | 2026-11-12 |
 | `RECIPES/` | trigger-driven procedures, six fixed fields each | ~0.5k each | 2026-11-12 |
 | `01-overview.md` | what PlayOS is, hardware, glossary | ~1k | 2026-11-12 |
