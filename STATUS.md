@@ -93,7 +93,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `4146559` | `4146559` | — (SDK lane 90-95) |
+| spec | `c48f9f3` | `c48f9f3` | — (Sprint-80 shape + Lane A complete) |
 | init | `6bbdc5e` | `6bbdc5e` | — (download pause/stop controls) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `ea74125` | `ea74125` | — (download pause/stop controls) |
@@ -128,8 +128,8 @@ The Ally currently runs the S84 dev image on installed slot a (`playos-0.3.23` b
 
 ## Next up
 
-Tracked implementation queue (synced with roadmap "Remaining implementation order",
-2026-12-23; sequential default 1 → 7):
+Tracked queue (synced with roadmap "Remaining implementation order", 2026-12-24;
+sequential 1 → 7):
 
 1. **S27 — Identity Backbone (Keycloak)** (`playos-cloud`) — **next**; ready.
 2. **S25 — PlayOSUniverse P1 (device linking)** — Phase A + daemon/init/shell pieces can start now (T1, T2 → T5–T7); auth T3/T4/T8 after S27 T1–T4; S21/S23/S47 gates are satisfied.
