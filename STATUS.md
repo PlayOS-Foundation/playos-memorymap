@@ -34,7 +34,7 @@
 | 37 | parked | host tests | versioned settings store, migration, backup; on-device migration parked (Ally offline) |
 | 38 | parked | host tests | screenshot gallery: scan tests pass; device grid/viewer/delete/memory parked |
 | 23 | done | device + QEMU + CI | internet updates: 23.1–23.4 complete; **`dev-v0.3.4` on the Ally** (both slots 0.3.4 good, active A, `/EFI` mounted). Device verified: 0.3.2→0.3.4 apply; tampered manifest → `checksum_mismatch`, nothing staged; broken-rootfs bundle → 3-strike rollback (`slot_a boot_count 3 / bad`, active B) without USB, then slot A repaired. QEMU shell-driven E2E 26/26. Fixed on the way: clean-install `boot.json` version (init `30e5b68`), missing `/EFI` rootfs + uninitialized apply state (init `91e9752`, post-build `/EFI`) |
-| 24–26 | spec | — | marketplace v1 (P2 after S93); S25 ready; website rewrite (frontend) |
+| 24–26 | spec | — | marketplace v1 (P2 after S93); S25 **reviewed implementation-ready** (2026-12-24, all gates satisfied — S27 done, start at T1); website rewrite (frontend) |
 | **27** | **done** | host + LAN HTTPS | identity backbone implemented in `playos-cloud` `identity/` (commit `90b9c64`): pinned Keycloak 26.1.5 / PostgreSQL 16.15 / Caddy 2.8.4, realm as code (`playos-web` PKCE S256 + `playos-device` device grant + S25 password grant; roles admin/player/publisher with default `player`; claims sub/email/email_verified/preferred_username/roles/tenant in ID+access tokens; Google/GitHub `trustEmail=false`), render/apply/secrets/drift/scan scripts, 12/12 localhost contract tests, 11/11 LAN HTTPS tests (`auth.playos.lan:8443`, internal CA, Caddy LAN-IP-bound/Keycloak loopback), drift stable twice, verified-email negative fixture (explicit link, no auto-link), tenant-2 realm verified; guide `docs/identity-selfhost.md`, CI `.github/workflows/identity.yml` (not run on GitHub here); live Google/GitHub smoke pending tunnel/public callback; host ufw unmodified; separate clean VM not performed; Discord/Facebook post-v1 |
 | 39 | parked | device | local-only Galaga PSP port: musl+glibc builds, install, launch, 4× fill with a widened 480 px field and 20-column/80-enemy formation, uncapped per-press fire, smooth ship movement, bullet shimmer + exhaust trails + acceleration, 99 lives + dual start (1920×1088, 8 px overscan), 120 Hz render/60 Hz logic; controller/audio human check parked |
 | 40 | done | device (user) | HDMI hotplug fix (per-output listeners/addons) + Mirror / Only External policy + Display row; runtime bind-mount/devd deploy, user-confirmed with 4K monitor |
@@ -95,7 +95,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `a7c9af7` | `a7c9af7` | — (S27 identity backbone result) |
+| spec | `f6eef67` | `f6eef67` | — (S25 reviewed implementation-ready; S27 done) |
 | init | `6bbdc5e` | `6bbdc5e` | — (download pause/stop controls) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `ea74125` | `ea74125` | — (download pause/stop controls) |
@@ -133,7 +133,7 @@ The Ally currently runs the S84 dev image on installed slot a (`playos-0.3.23` b
 Queue (2026-12-24; 1 → 19):
 
 1. **S27 — Identity Backbone (Keycloak)** (`playos-cloud`) — **done 2026-12-24** (live social smoke via tunnel pending).
-2. **S25 — PlayOSUniverse P1 (device linking)** — **next**; auth backend ready (S27 done).
+2. **S25 — PlayOSUniverse P1 (device linking)** — **next**; reviewed implementation-ready 2026-12-24 (S27 done, all gates satisfied); start at T1 OpenAPI + TLS mock.
 3. **S26 — Website rewrite + SignUp/SignIn** (`playos-foundation`).
 4. **S86 — Device Profile Contract and Schema** — profile/schema + capability ids.
 5. **S87 — Build-Time Profile Export and Image Selection** — after S86.
