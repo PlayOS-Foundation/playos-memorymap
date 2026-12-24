@@ -1,7 +1,7 @@
 # playos-shell — issues
 
 > **scope** issue register for the shell module: severity, evidence, status ·
-> **last-verified** 2026-12-19 · **source of truth** [`../../CODE-REVIEW.md`](../../CODE-REVIEW.md) +
+> **last-verified** 2026-12-24 · **source of truth** [`../../CODE-REVIEW.md`](../../CODE-REVIEW.md) +
 > `playos-shell/src/` (read) · **cost** ~1.4k tokens
 
 Severity rubric:
@@ -18,7 +18,7 @@ cites paths/lines in the 2026-12-19 shell source or a `G-###` gotcha from
 
 | ID | Sev | Issue | Evidence | Impact | Status |
 |---|---|---|---|---|---|
-| SHELL-01 | Medium | 16 pure-helper suites exist, but screen drawing, evdev input, carousel math and the main loop are still largely untested | `CMakeLists.txt` (16 `add_test`), `src/` vs `tests/` | UI/state/pacing regressions still ship device-only | open |
+| SHELL-01 | Medium | 21 pure-helper suites exist, but screen drawing, evdev input, carousel math and the main loop are still largely untested | `CMakeLists.txt` (21 `add_test`), `src/` vs `tests/` | UI/state/pacing regressions still ship device-only | open |
 | SHELL-02 | Medium | Screen transitions bypassed `shell_switch_screen`, so `previous_screen` and `prev_screen` drifted | S70: `main.c` `shell_switch_screen` owns the 0.7 s change window; `prev_screen` removed; direct writes only early startup defaults | back-nav/redraw window drift | fixed 2026-12-19 (S70) |
 | SHELL-03 | Medium | Three JSON parsers with different whitespace/escape tolerance | S70: shared `json_util.c/.h` replaces event/boot/status/network/manifest/profile/settings readers; host-tested | valid manifest/Wi-Fi/event data dropped | fixed 2026-12-19 (S70) |
 | SHELL-04 | Medium | Screen/controller state lived in file-scope `static struct g` and caches outside owned state | S70 moved home/library_view/users/gallery/about/time/input to `shell_screen_state`; S71 added network/system_view; Gallery GPU handles remain local resources by design | reset/profile switch and host tests | fixed 2026-12-19 (S70/S71) |

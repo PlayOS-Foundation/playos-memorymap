@@ -1,6 +1,6 @@
 # PlayOS memory map
 
-> **scope** human door into the map · **last-verified** 2026-11-12 ·
+> **scope** human door into the map · **last-verified** 2026-12-24 ·
 > **source of truth** `playos-spec/` · **cost** ~1k tokens
 
 A map of the PlayOS solution under `/home/nikmes/playos`: 14 independent git repositories
@@ -28,7 +28,7 @@ someone.
 AGENTS.md        router for agents (precedence, intents, freshness contract)
 STATUS.md        the only current state: sprints, pins, parked checks, next
 INTENTS.md       symptom / question → the file that answers it
-ADRS.md          13 architecture decisions and what they forbid
+ADRS.md          22 architecture decisions and what they forbid
 RECIPES/         copy-pasteable procedures (tests, images, flash, pins, API, debug)
 01-overview      what PlayOS is, hardware, glossary
 02-architecture  boot flow, process tree, IPC, storage, sandbox
@@ -51,5 +51,5 @@ tools/           check-map.sh (acceptance), token-audit.sh (cost)
 3. **A trap someone already hit is worth 10k tokens of rediscovery.** Add a `G-###` entry when
    you burn an hour on something.
 
-Repo-specific build and editing rules live in each repo's `AGENTS.md` (`playos-init` and this
-repo have none — for `playos-init`, see `06-conventions.md`).
+Repo-specific build and editing rules live in each repo's `AGENTS.md` (`playos-init` has none —
+see `06-conventions.md`; this repo's router is [`AGENTS.md`](AGENTS.md)).

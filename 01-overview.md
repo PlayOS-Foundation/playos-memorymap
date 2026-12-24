@@ -1,6 +1,6 @@
 # 01 — PlayOS overview
 
-> **scope** what the system is, hardware targets, glossary · **last-verified** 2026-11-12 ·
+> **scope** what the system is, hardware targets, glossary · **last-verified** 2026-12-24 ·
 > **source of truth** `playos-spec/src/architecture.md` · **cost** ~1k tokens
 
 PlayOS is a minimal, console-style operating system for gaming handhelds. It boots straight
@@ -47,7 +47,7 @@ There is **no separate installer image**: the live USB installs itself (ADR-0010
 
 ## Repositories
 
-14 independent git repositories, all on `main`; 12 carry their own `AGENTS.md`. See
+14 independent git repositories, all on `main`; most carry their own `AGENTS.md`. See
 [`03-repositories.md`](03-repositories.md) for the map, [`ADRS.md`](ADRS.md) for the decisions
 that constrain how they fit together.
 

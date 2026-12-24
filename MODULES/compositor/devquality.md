@@ -1,7 +1,7 @@
 # playos-compositor — development quality
 
 > **scope** quality assessment of `playos-compositor`: grades, strengths, weaknesses, patterns ·
-> **last-verified** 2026-11-12 · **source of truth** the review in
+> **last-verified** 2026-12-24 (two test targets now; grades from the 2026-11-12 review) · **source of truth** the review in
 > [`CODE-REVIEW.md`](../../CODE-REVIEW.md), claims re-read in `playos-compositor/src/` ·
 > **cost** ~1k tokens
 
@@ -17,7 +17,7 @@ what matter.
 | Errors | C+ | raw `fprintf` bypasses logging; `nested` silently becomes headless |
 | Resources | B− | explicit teardown, pre-inited links — the multi-output listener corruption |
 | Conventions | C+ | naming held, but the one-global-state and logging rules are broken |
-| Tests | C− | only `gpu-select` registered; headless/nested built but never run |
+| Tests | C− | `gpu-select` + `perf-stats` registered; headless/nested built but never run |
 | Docs | B | mostly current — the trust docblock and `AGENTS.md` mislead |
 | **Overall** | **B−** | readable and disciplined, undermined by unenforced conventions and copy-paste |
 
@@ -28,7 +28,7 @@ what matter.
 - `compositor.c:250-257` — layered DRM → software → headless fallback with a bounded
   10 × 500 ms GPU-discovery retry.
 - `gpu_score.c:1-53` + `tests/test_gpu_select.c:1-121` — pure, fully unit-tested GPU scoring, the
-  only ctest-registered test.
+  one of two ctest-registered tests (`gpu-select`, `perf-stats`).
 - `input.c:431` — discrete-input activity counting (anti-drift; raw evdev traffic is never an
   idle signal).
 - `compositor.c:571-686` — first-frame rule documented *and* enforced; listener links pre-inited
@@ -38,7 +38,8 @@ what matter.
 
 1. `compositor.c:671-676` — `frame`/`present` are single `wl_listener`s re-added per output; a
    second output aliases the link into two lists, destroy removes from one. Latent on handhelds,
-   a real crash on a dock. → `issues.md` COMP-01.
+   a real crash on a dock — fixed in S40 by per-output `struct playos_output` listeners →
+   `issues.md` COMP-01 (fixed).
 2. `trusted_client.c:5-12` + `state_machine.c:177-181` — stale docblocks misdescribe the trust
    mechanism and the `GameExited` source. Misleads exactly where correctness matters most.
 3. Raw `fprintf(stderr)` bypasses `playos_diag_*`/`wlr_log` at `compositor.c:379,384,387,501,578`,

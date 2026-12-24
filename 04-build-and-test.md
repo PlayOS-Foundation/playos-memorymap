@@ -1,7 +1,7 @@
 # 04 — Build and test quick reference
 
 > **scope** the fastest correct command for each repo; procedures live in `RECIPES/` ·
-> **last-verified** 2026-12-04 (commands run or read from the Makefile; CI triggers from `.github/workflows/`) ·
+> **last-verified** 2026-12-24 (test counts from `ctest -N` on the workspace trees; CI triggers from `.github/workflows/`) ·
 > **source of truth** the repos' `CMakeLists.txt` and `playos-refdistro/Makefile` ·
 > **cost** ~1k tokens
 
@@ -11,11 +11,11 @@ Every C repo is C99 + CMake and builds out of tree in `build/`.
 
 | Repo | Configure + build | Tests (verified 2026-11-12) |
 |---|---|---|
-| `playos-init` | `cmake -B build -DBUILD_TESTS=ON && cmake --build build` | 6 pass: `init_state`, `boot_media`, `hwmon_names`, `cmdline`, `boot_slot`, `security` |
-| `playos-runtime` | `cmake -B build && cmake --build build` | 1 pass: `trusted-control` |
-| `playos-platform-api` | `cmake -B build -DPLAYOS_BACKEND=stub && cmake --build build` | 3 pass (stub only): `test_power`, `test_gamepad_db`, `test_desktop_shim` |
-| `playos-compositor` | see below (wlroots 0.20) | 1 pass: `gpu-select` (headless/nested are built, not registered) |
-| `playos-shell` | `cmake -B build && cmake --build build` | none — build is the check |
+| `playos-init` | `cmake -B build -DBUILD_TESTS=ON && cmake --build build` | 12 pass: `init_state`, `boot_media`, `hwmon_names`, `time_sync`, `cmdline`, `boot_slot`, `update_v3`, `version`, `update_policy`, `dev_env`, `profiles`, `security` |
+| `playos-runtime` | `cmake -B build && cmake --build build` | 2 pass: `trusted-control`, `profile-client` |
+| `playos-platform-api` | `cmake -B build -DPLAYOS_BACKEND=stub && cmake --build build` | 6 pass (stub): `test_power`, `test_gamepad_db`, `test_desktop_shim`, `test_storage`, `test_storage_profile`, `test_storage_env` |
+| `playos-compositor` | see below (wlroots 0.20) | 2 pass: `gpu-select`, `perf-stats` (headless/nested are built, not registered) |
+| `playos-shell` | `cmake -B build -DBUILD_TESTS=ON && cmake --build build` | 21 pass (needs `libplayos` + trusted IPC + vendored raylib) |
 | `playos-samples` | per sample: `cmake -B build && cmake --build build` | none |
 | `playos-spec` | `mdbook build` → `book/` | render check |
 
@@ -28,7 +28,7 @@ Full procedure, expected output and failure meanings:
 [`RECIPES/01-run-host-tests.md`](RECIPES/01-run-host-tests.md).
 
 **Compositor / shell host builds** need wlroots 0.20 from `/opt/playos-deps` (not in Ubuntu
-24.04) and, for the shell, `libplayos` discoverable:
+24.04) and, for the shell, `libplayos` + trusted IPC discoverable (shell tests need `-DBUILD_TESTS=ON`):
 [`RECIPES/02-build-compositor-host.md`](RECIPES/02-build-compositor-host.md).
 
 ## Images

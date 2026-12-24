@@ -1,7 +1,7 @@
 # 09 — Resuming work
 
 > **scope** how to pick the work back up: validation loop, residuals, follow-ups ·
-> **last-verified** 2026-11-12 · **source of truth** sprint docs + `playos-refdistro/docs/evidence` ·
+> **last-verified** 2026-12-24 · **source of truth** sprint docs + `playos-refdistro/docs/evidence` ·
 > **cost** ~1.2k tokens
 >
 > **The open list is not here.** What is unfinished lives in [`STATUS.md`](STATUS.md) §Parked and
@@ -35,10 +35,10 @@ without a hash match and a quoted log line is not evidence.
 
 ## Residuals — accepted, not pending
 
-1. **Boot time.** Installed path is **3.28 s** to shell-ready (was 10.55 s), under the 5 s
-   target; the live path is 5.63 s and device-bound (the dock's USB hub means the stick's
-   partitions are unusable until ~4.6 s). The remaining lever is shipping a minimal initramfs
-   kernel as the install payload — optional, not critical.
+1. **Boot time.** Installed path was 3.28 s to shell-ready at S13 and measured **3.139 s** on
+   the S84 image (S83: 2.953 s), under the 5 s target; the live path is 5.63 s and device-bound
+   (the dock's USB hub means the stick's partitions are unusable until ~4.6 s). The remaining
+   lever is shipping a minimal initramfs kernel as the install payload — optional, not critical.
 2. **F3 no-DRM case.** Recovery needs no GL, but a machine with *no* DRM device at all would
    still need a kernel-console text UI.
 3. **Samples do not ack `BACKGROUND`** within 500 ms, so init `SIGSTOP`s them. Cosmetic.

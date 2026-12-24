@@ -2,17 +2,18 @@
 
 > **module** `playos-samples` · **install** nothing from this repo; packaged as games under
 > `/data/games/<id>/` · **language** C99 + per-sample CMake, raylib 6.0 ·
-> **last-verified** 2026-11-12 · **contract** `playos-spec/src/platform-api.md`, ADR-0006 ·
+> **last-verified** 2026-12-24 · **contract** `playos-spec/src/platform-api.md`, ADR-0006 ·
 > **cost** ~1.1k tokens
 
 ## What it is
 
-15 self-contained games and apps that consume `libplayos` and nothing else. They are the
+19 self-contained games and apps that consume `libplayos` and nothing else. They are the
 executable form of the platform contract: if an API is awkward here, it is awkward for every
-third-party developer. Four are acceptance artefacts for specific sprints (`sdk-reference`,
-`osk-demo`, `touch-demo`, `invaders`); the rest are rendering and input demos.
+third-party developer. `sdk-reference`, `osk-demo`, `touch-demo` and `invaders` are acceptance
+artefacts for specific sprints; `gl-wsi-demo`/`vulkan-wsi-demo` prove the raw GL/Vulkan WSI
+contract (S56); `metracker` and `galaga-psp` are larger ports.
 
-89 tracked files, ~5.6k lines. Each sample has its own `CMakeLists.txt` and `manifest.json`;
+119 tracked files, ~19.7k lines. Each sample has its own `CMakeLists.txt` and `manifest.json`;
 there is no top-level build.
 
 ## Boundaries
@@ -54,6 +55,8 @@ graph LR
 | `bunnymark/`, `bullet-hell/`, `background-scrolling/`, `colors-palette/`, `rotating-squares/` | rendering/perf demos |
 | `cel-shading/`, `fog/`, `spotlight/` | shader references (`.vs`/`.fs`) |
 | `invaders/` | full game loop, storage, audio |
+| `gl-wsi-demo/`, `vulkan-wsi-demo/` | raw EGL/GLES3/GL46 and Vulkan 1.3 WSI clients, no raylib (S56) |
+| `metracker/`, `galaga-psp/` | larger ports (S53, S39/S50–52 local-only) |
 | `<sample>/manifest.json` | `id`, `executable: bin/game`, `api_version: 1`, `graphics`, `architecture` |
 
 ## Interfaces
@@ -102,12 +105,13 @@ Most samples keep only `bool running/suspended`; `sdk-reference` has `ReferenceS
 ## Traps and known gaps
 
 - The repo's `AGENTS.md:3` still says "pre-implementation — repository scaffold only" and lists
-  planned samples that were superseded. Fifteen are implemented.
+  planned samples that were superseded. Nineteen are implemented.
 - `touch-demo` includes only `raylib.h`: touch arrives through the raylib backend, not
   `playos_input` (that is the ADR-0013 consequence, not an oversight).
 - `osk-demo` and `touch-demo` use fixed `InitWindow(1920,1080)` and pixel coordinates, against the
   "fractions of screen size" rule — copy `sdk-reference`, not those two, for layout.
-- All 15 manifests declare `"graphics": "gles3"`, including audio-only samples.
+- All 19 manifests except `vulkan-wsi-demo` (`"graphics": "vulkan"`) declare
+  `"graphics": "gles3"`, including audio-only samples.
 - `osk-demo`/`touch-demo` `printf` instead of `PLAYOS_LOG_*`.
 
 ## Where to change what

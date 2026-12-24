@@ -1,9 +1,11 @@
 # playos-runtime — issues
 
-> **scope** the open/routed defect register for `playos-runtime`, with the severity rubric and the procedure for closing an entry · **last-verified** 2026-11-12 · **source of truth** `playos-runtime` source + [CODE-REVIEW.md](../../CODE-REVIEW.md) · **cost** ~1k tokens
+> **scope** the open/routed defect register for `playos-runtime`, with the severity rubric and the procedure for closing an entry · **last-verified** 2026-12-24 · **source of truth** `playos-runtime` source + [CODE-REVIEW.md](../../CODE-REVIEW.md) · **cost** ~1k tokens
 
-Every entry names a defect in `src/trusted_control.c` (or its docs/build). Nothing here has been
-fixed; the table is the backlog, not a changelog. Severity follows the workspace rubric.
+Every entry names a defect in `src/trusted_control.c` (or its docs/build). RT-01/02/03/04/06/07
+remain open (re-checked 2026-12-24); RT-03's `json_escape_str` helper now covers the profile
+wrappers only, and RT-05 is partially addressed by the S21 `profile-client` test (client linked,
+profile wrappers only). Severity follows the workspace rubric.
 
 ## Severity rubric
 
@@ -20,7 +22,7 @@ fixed; the table is the backlog, not a changelog. Severity follows the workspace
 | RT-02 | High | `ConnectNetworkError` / `StartInstallerError` replies return 0 (success) | `src/trusted_control.c:76-92,326,437`; contract `trusted_control.h:130-132`; symptom [G-020](../../08-gotchas.md) | a failed install/connect is reported as accepted | open |
 | RT-03 | Medium | 8 raw-`%s` JSON splice sites, no escaping (game_id, ssid/psk/security, target_disk/payload_device, path, step_name, reason) | `src/trusted_control.c:224-226,315-317,420,423-424,602,643,693-695,713-714` | a quote or backslash corrupts the frame | open |
 | RT-04 | Medium | 6 unchecked `snprintf` calls skip the truncation check | `src/trusted_control.c:315,420,423,643,693,713` | silent truncation → malformed JSON | open |
-| RT-05 | Medium | 749-line client has zero test coverage (the one test links only the vendored server) | `CMakeLists.txt:61-71` | regressions in the trusted client ship unnoticed | open |
+| RT-05 | Medium | Client test coverage is only the S21 profile wrappers (`profile-client` links `trusted_control.c`); the shell listener, update/install/network calls are untested (`trusted-control` links only the vendored server) | `CMakeLists.txt:61-92` | regressions in the trusted client ship unnoticed | open (partial) |
 | RT-06 | Low | dead `fd` parameter + unused connect/disconnect, masked by `-Wno-unused-parameter`; `CONTRIBUTING.md:33` claims `-Werror` in CI | `src/trusted_control.c:221`, `trusted_control.h:93,105,116`, `CMakeLists.txt:33`, `CONTRIBUTING.md:33` | misleading surface; dead code hides real defects | open |
 | RT-07 | Low | `AGENTS.md` declares "protocol-only / no C implementation" | `playos-runtime/AGENTS.md:3` | readers trust the wrong state | routed |
 

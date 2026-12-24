@@ -1,8 +1,13 @@
 # playos-tools — quality assessment
 
-> **scope** grades, strengths, weaknesses, patterns and the most misleading claim for this module only · **last-verified** 2026-11-12 · **source of truth** `CODE-REVIEW.md` + `playos-tools/` read end to end · **cost** ~1k tokens
+> **scope** grades, strengths, weaknesses, patterns and the most misleading claim for this module only · **last-verified** 2026-12-24 · **source of truth** `CODE-REVIEW.md` + `playos-tools/` (review 2026-11-12; S57–S59 additions re-read 2026-12-24) · **cost** ~1k tokens
 
-Grades from the review. Every claim below was read back against the file; there are no ⚠ unverified claims for this module (the review read all 15 tracked files — there is no C code, all shell/CMake/pkg-config).
+Grades from the 2026-11-12 review of the then-15 tracked shell/CMake files. The repo has since
+grown to 56 tracked files: generated-SDK export layout, `sdk/cmake/PlayOSShaders.cmake`,
+`sdk/perf/playos_perf.h` + `sdk/perf/test_playos_perf.c`, `sdk/scripts/validate-templates.sh` /
+`smoke.sh`, `templates/{gl-wsi,vulkan-wsi,raylib-game}` and `docs/graphics.md` (S57–S59). Those
+additions include host-testable pieces (the perf header test, template validation) that the
+original grades do not reflect.
 
 ## Grades
 

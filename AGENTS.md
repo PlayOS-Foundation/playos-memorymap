@@ -1,7 +1,7 @@
 # AGENTS.md — playos-memorymap
 
 > **scope** entry point and routing rules for the PlayOS memory map ·
-> **last-verified** 2026-11-12 · **source of truth** `playos-spec/` (what), `versions.lock` (which commits), this repo (where + state + how) ·
+> **last-verified** 2026-12-24 · **source of truth** `playos-spec/` (what), `versions.lock` (which commits), this repo (where + state + how) ·
 > **cost** ~2k tokens
 
 This file exists so that a question costs **two reads** (this file + one target) and under
@@ -49,23 +49,23 @@ for the sprint number or the `G-###` from `INTENTS.md`.
 |---|---|---|---|
 | `AGENTS.md` | routing, rules, freshness contract | ~2k | 2026-11-12 |
 | `README.md` | human door: what PlayOS is, how to use this map | ~1k | 2026-11-12 |
-| `STATUS.md` | **the only status**: sprints, pins drifts, parked checks, next | ~2.6k | 2026-12-15 |
-| `INTENTS.md` | symptom / question → destination | ~1.5k | 2026-11-12 |
-| `ADRS.md` | 13 decisions, what each one forbids you | ~1k | 2026-11-12 |
-| `ARCHITECTURE.md` | system context, boot, game lifecycle, IPC, storage, updates, build — mermaid | ~3k | 2026-11-12 |
-| `MODULES/` | one page per code repo: boundaries, entry points, interfaces, invariants, gaps; plus cross-cutting `device-profiles.md` | ~1.5k each | 2026-12-24 (device-profiles) |
-| `CODE-REVIEW.md` | quality grades, cross-cutting defects, ranked fixes | ~4k | 2026-11-12 |
-| `RECIPES/` | trigger-driven procedures, six fixed fields each | ~0.5k each | 2026-11-12 |
-| `01-overview.md` | what PlayOS is, hardware, glossary | ~1k | 2026-11-12 |
-| `02-architecture.md` | boot, process tree, IPC, storage, sandbox | ~1.5k | 2026-11-12 |
-| `03-repositories.md` | the 14 repos and which one owns what | ~1k | 2026-11-12 |
-| `04-build-and-test.md` | command quick reference (detail lives in recipes) | ~1k | 2026-11-12 |
-| `05-sprint-status.md` | **chronological sprint log** — evidence, not current state | ~10k | 2026-09-25 |
-| `06-conventions.md` | C99, naming, state, commits | ~1k | 2026-11-12 |
-| `07-security.md` | trust zones, sandbox, Landlock/seccomp, IPC boundary | ~1.5k | 2026-11-12 |
-| `08-gotchas.md` | `G-001`… traps, indexed by symptom | ~13k | 2026-11-12 |
-| `09-next-steps.md` | parked checks, open follow-ups, validation loop | ~3k | 2026-11-12 |
-| `10-build-system.md` | Stage A/B/C image build internals | ~3k | 2026-11-12 |
+| `STATUS.md` | **the only status**: sprints, pins drifts, parked checks, next | ~10k | 2026-12-24 |
+| `INTENTS.md` | symptom / question → destination | ~1.5k | 2026-12-24 |
+| `ADRS.md` | 22 decisions, what each one forbids you | ~1.5k | 2026-12-24 |
+| `ARCHITECTURE.md` | system context, boot, game lifecycle, IPC, storage, updates, build — mermaid | ~3k | 2026-12-24 |
+| `MODULES/` | one page per code repo: boundaries, entry points, interfaces, invariants, gaps; plus cross-cutting `device-profiles.md` | ~1.5k each | 2026-12-24 |
+| `CODE-REVIEW.md` | quality grades, cross-cutting defects, ranked fixes | ~4k | 2026-12-24 (counts; snapshot body 2026-11-12) |
+| `RECIPES/` | trigger-driven procedures, six fixed fields each | ~0.5k each | 2026-12-24 |
+| `01-overview.md` | what PlayOS is, hardware, glossary | ~1k | 2026-12-24 |
+| `02-architecture.md` | boot, process tree, IPC, storage, sandbox | ~1.5k | 2026-12-24 |
+| `03-repositories.md` | the 14 repos and which one owns what | ~1k | 2026-12-24 |
+| `04-build-and-test.md` | command quick reference (detail lives in recipes) | ~1k | 2026-12-24 |
+| `05-sprint-status.md` | **chronological sprint log** — evidence, not current state (entries cover Sprints 0–16; later evidence is in `STATUS.md`) | ~10k | 2026-12-24 |
+| `06-conventions.md` | C99, naming, state, commits | ~1k | 2026-12-24 |
+| `07-security.md` | trust zones, sandbox, Landlock/seccomp, IPC boundary | ~1.5k | 2026-12-24 |
+| `08-gotchas.md` | `G-001`… traps, indexed by symptom | ~14k | 2026-11-12 |
+| `09-next-steps.md` | parked checks, open follow-ups, validation loop | ~1.5k | 2026-12-24 |
+| `10-build-system.md` | Stage A/B/C image build internals | ~2.3k | 2026-12-24 |
 | `tools/check-map.sh` | acceptance harness for this repo | — | 2026-11-12 |
 
 ## 4. The freshness contract

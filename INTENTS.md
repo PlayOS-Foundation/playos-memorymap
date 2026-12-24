@@ -1,7 +1,7 @@
 # INTENTS — symptom or question → where the answer is
 
 > **scope** the lookup table an agent uses when the task is stated as a symptom, not a file ·
-> **last-verified** 2026-12-17 · **source of truth** the destinations it points at ·
+> **last-verified** 2026-12-24 · **source of truth** the destinations it points at ·
 > **cost** ~1.5k tokens
 
 Use this when you know *what you observe* but not *which document owns it*. Grep the Keyword

@@ -1,6 +1,6 @@
 # playos-runtime — dev quality
 
-> **scope** a read-only quality assessment of `playos-runtime`, mapped to [CODE-REVIEW.md](../../CODE-REVIEW.md) grades · **last-verified** 2026-11-12 · **source of truth** the review + `playos-runtime` source · **cost** ~1k tokens
+> **scope** a read-only quality assessment of `playos-runtime`, mapped to [CODE-REVIEW.md](../../CODE-REVIEW.md) grades · **last-verified** 2026-12-24 (profile-client test noted; grades from the 2026-11-12 review) · **source of truth** the review + `playos-runtime` source · **cost** ~1k tokens
 
 Read this before you touch the repo, and before you decide *what to fix first*. It is the
 "is this code any good" answer for the runtime module; the actionable register lives in
@@ -48,8 +48,9 @@ From [CODE-REVIEW.md](../../CODE-REVIEW.md) — `C` means "acceptable with known
 5. **Dead `fd` + dead connect/disconnect** — nearly every function ignores its `fd` (`:221`);
    `playos_trusted_connect`/`disconnect` (`:135`, `:141`) are unused, hidden by
    `-Wno-unused-parameter` (`CMakeLists.txt:33`). *C1.*
-6. **Zero client coverage** — the one test links the vendored *server* (`CMakeLists.txt:61-71`),
-   never `trusted_control.c`. *C7.*
+6. **Near-zero client coverage** — `trusted-control` links the vendored *server*; the S21
+   `profile-client` test links `trusted_control.c` but exercises only the six profile wrappers.
+   The shell listener, update/install/network calls remain untested. *C7.*
 
 ## Patterns
 

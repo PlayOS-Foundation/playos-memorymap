@@ -1,6 +1,6 @@
 # playos-runtime — architecture
 
-> **scope** how `libplayos-trusted` is put together — layers, control flow, ownership, and the invariants that shape it · **last-verified** 2026-11-12 · **source of truth** `playos-runtime/src/trusted_control.c`, `protocols/playos-v1.xml`, `include/playos-runtime/trusted_control.h` · **cost** ~1.5k tokens
+> **scope** how `libplayos-trusted` is put together — layers, control flow, ownership, and the invariants that shape it · **last-verified** 2026-12-24 (counts and profile/download additions; structure from the 2026-11-12 read) · **source of truth** `playos-runtime/src/trusted_control.c`, `protocols/playos-v1.xml`, `include/playos-runtime/trusted_control.h` · **cost** ~1.5k tokens
 
 This page goes one level below [index.md](index.md): the *shape* of the code, why it is shaped
 that way, and where that shape will crack first. It does not restate boundaries or entry points.

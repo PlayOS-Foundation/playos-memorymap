@@ -1,7 +1,7 @@
 # ADRs — what is already decided
 
-> **scope** index of the 20 architecture decisions ·
-> **last-verified** 2026-12-17 · **source of truth** `playos-spec/src/adr/` ·
+> **scope** index of the 22 architecture decisions ·
+> **last-verified** 2026-12-24 · **source of truth** `playos-spec/src/adr/` ·
 > **cost** ~1k tokens
 
 Read the ADR before proposing a change that contradicts it; re-opening a decision needs a new
@@ -29,6 +29,8 @@ superseding ADR, not a commit. The "constrains you" column is the part that save
 | [0018](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0018-lvgl-overlay-osk.md) | LVGL stays for the overlay on-screen keyboard | No LVGL in the shell; overlay OSK only |
 | [0019](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0019-time-zone-tzdata.md) | Time zones by IANA name, backed by tzdata | No fixed offsets; use named zones and tzdata |
 | [0020](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0020-renderer-agnostic-sdk.md) | Renderer-agnostic SDK and multi-API graphics stacks (GL 4.6/GLES 3.2/Vulkan 1.3; raylib optional framework) | Do not add rendering to `libplayos`; renderers follow `game-window-contract.md`; raylib stays optional with ES3/GL43 variants |
+| [0021](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0021-shell-vector-rendering.md) | Shell vector rendering: analytic SDF primitives + CPU-prerasterized cached SVG assets; a general GPU vector-path renderer is deferred | Do not add NanoVG/nanovgXC or a stencil/EGL vector layer without meeting the adoption gate; keep SDF + cached SVG as the production path |
+| [0022](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0022-shell-vector-renderer-evaluation.md) | NanoVG / nanovgXC evaluation: **NO-GO now**, deferred with an adoption trigger | Re-opening the vector renderer requires a concrete path-rendering need and a superseding ADR; the S77 measurements are the baseline |
 
 ## Open questions the ADRs do not settle
 

@@ -1,7 +1,7 @@
 # Modules
 
 > **scope** one page per code-bearing repository, written for agents ·
-> **last-verified** 2026-12-24 (device-profiles feature page added; shell pages 2026-12-19; other pages 2026-11-12) ·
+> **last-verified** 2026-12-24 (all module pages re-checked against code; device-profiles added 2026-12-24) ·
 > **source of truth** the code it describes · **cost** ~1k tokens
 >
 > These pages **supersede the repo-local `AGENTS.md` status headers**, which are stale in
@@ -19,7 +19,7 @@
 | [platform-api](platform-api/index.md) | `libplayos.so.0` | the only C ABI games may use |
 | [runtime](runtime/index.md) | `libplayos-trusted.a` + protocol XML | canonical Wayland XML, trusted control client |
 | [refdistro](refdistro/index.md) | the image | Buildroot tree, packages, disk images, pins; also hosts overlay/installer/recovery/net |
-| [samples](samples/index.md) | nothing | 15 reference games that define "correct API usage" |
+| [samples](samples/index.md) | nothing | 19 reference games that define "correct API usage" |
 | [tools](tools/index.md) | nothing | SDK build profiles, protocol-mirror sync, deletion guard |
 
 ## Cross-cutting feature pages

@@ -1,7 +1,7 @@
 # playos-init — issue register
 
 > **scope** actionable defects in `playos-init`, with severity, evidence, impact, status ·
-> **last-verified** 2026-11-12 ·
+> **last-verified** 2026-12-24 (INIT-01/02/03/07 re-checked: still present; others unchanged) ·
 > **source of truth** [`CODE-REVIEW.md`](../../CODE-REVIEW.md) cross-cutting findings + source reads ·
 > **cost** ~1k tokens
 
@@ -31,7 +31,10 @@ same header and INIT-02 reuses the `shutdown.c:46-68` escalation pattern without
 duplicated code. Then INIT-01 (the only real path-traversal hole), then INIT-02, then INIT-03
 (largest — needs a worker or state machine). INIT-06 resolves itself when any QEMU/device run
 exercises seccomp; INIT-07 and INIT-08 are cleanup to fold in whenever a file is already open.
-Nothing here is `fixed` yet — every row's evidence is a live source location.
+Nothing here is `fixed` yet — every row's evidence is a live source location. The 2026-12-24
+pass re-confirmed the cited defects in `supervisor.c`/`ipc_handler.c` (INIT-01 `valid_game_id`
+absent; INIT-02 `TODO S1-T6` no game-stop escalation; INIT-03 synchronous `update_apply`;
+INIT-05 duplicated helpers; INIT-07 `manifest_buf[4096]`).
 
 ## Closing an issue
 

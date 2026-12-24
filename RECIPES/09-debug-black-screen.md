@@ -1,7 +1,7 @@
 # 09 — Debug a black screen
 
 > **trigger** "screen is black", "the game never shows", "UI disappeared after a transition" ·
-> **last-verified** 2026-11-12 (checks derived from the compositor/gotcha entries) ·
+> **last-verified** 2026-12-24 (checks derived from the compositor/gotcha entries) ·
 > **danger** read-only
 
 **Preconditions** — a device or QEMU session you can log from (`/data/log/`), and the
@@ -32,7 +32,7 @@ tail -50 /data/log/game-*.log
 | Symptom in the log | Cause | Fix |
 |---|---|---|
 | `game=0` forever, game process gone | game died before its first commit; the session holds the old frame | fix the game; the first-frame rule means no buffer = no foreground |
-| `game=0`, process alive | client has not committed — GL context or surface size wrong | check EGL/renderer errors, try `PLAYOS_BACKEND=nested` |
+| `game=0`, process alive | client has not committed — GL context or surface size wrong | check EGL/renderer errors, try `PLAYOS_BACKEND=headless` or `wayland` (`nested` is not recognized and silently means headless) |
 | compositor on pixman, client is GL | **a GL client cannot run on the software compositor** | recovery must be a `wl_shm` client (`playos-recovery`); do not run games here |
 | `copied=0 zero-copy=9`, image wrong colours | pixel format / `wl_shm` swap | LVGL is **BGR** in memory, raylib RGB888 is RGB; uploading 3 bytes into an RGBA texture hides the image |
 | shell alive, nothing drawn | overlay shown but not committed, or a reserved-button intercept consumed the frame | check overlay visibility log + `G-` overlay entries |

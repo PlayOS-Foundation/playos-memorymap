@@ -1,7 +1,7 @@
 # 06 — Coding conventions
 
 > **scope** the cross-repo C rules; repo-local rules live in each repo's `AGENTS.md` ·
-> **last-verified** 2026-11-12 · **source of truth** the code + root `AGENTS.md` ·
+> **last-verified** 2026-12-24 · **source of truth** the code + root `AGENTS.md` ·
 > **cost** ~1k tokens
 
 These apply to every C repository. Where a repo's `AGENTS.md` adds rules, both apply; where
@@ -44,8 +44,9 @@ they conflict, the stricter one applies and the other should be fixed.
 
 - All dimensions are **fractions of screen size**, never hardcoded pixels.
 - Controller-only navigation: B is always back, A is select.
-- LVGL is a widget layer rendered into a raylib texture; it is **BGR in memory** while raylib's
-  RGB888 is RGB (see `08-gotchas.md` before touching pixel uploads).
+- LVGL is used **only by the overlay OSK** (`playos-lvgl`); the shell has been raylib-only since
+  Sprint 28 (ADR-0014/0018). LVGL's pixel format is **BGR in memory** while raylib's RGB888 is
+  RGB (see `08-gotchas.md` before touching pixel uploads).
 
 ## Workflow
 

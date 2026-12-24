@@ -1,7 +1,7 @@
 # playos-tools — SDK profiles and the two shared utilities
 
 > **module** `playos-tools` · **install** nothing · **language** POSIX shell + CMake/pkg-config
-> scaffolding, no compiled code · **last-verified** 2026-12-18 ·
+> scaffolding, no compiled code · **last-verified** 2026-12-24 ·
 > **contract** `playos-spec/src/platform-api.md`, `build-guide.md` · **cost** ~1k tokens
 
 ## What it is

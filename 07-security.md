@@ -1,7 +1,7 @@
 # 07 — Security model
 
 > **scope** trust zones, game sandbox, IPC boundary, signing ·
-> **last-verified** 2026-11-12 · **source of truth** `playos-spec/src/security-model.md` ·
+> **last-verified** 2026-12-24 · **source of truth** `playos-spec/src/security-model.md` ·
 > **implementation** `playos-init/src/security/`, `playos-compositor/src/text_input.c` ·
 > **cost** ~1.5k tokens
 
@@ -36,7 +36,7 @@ Do not weaken either further, and do not make the credential drop optional.
 | Path | Access |
 |---|---|
 | `/data/games/<id>/` | read + list + execute |
-| `/data/profiles/<profile>/saves/<id>/`, `cache/<id>/` | read/list/write/create/remove/truncate (pre-created `0700 playos-game`; Sprint 21 active profile only) |
+| `/data/profiles/<profile>/saves/<id>/`, `cache/<id>/` | read/list/write/create/remove/truncate (profile parents `0755 root`, per-game leaf `0700 playos-game`; Sprint 21 active profile only) |
 | `/tmp` | read/write/create/remove |
 | `/run/playos/` | read + execute (Wayland socket path only) |
 | `/lib`, `/usr/lib` | read + execute (musl loader, shared libs — games are dynamically linked) |
@@ -45,7 +45,9 @@ Do not weaken either further, and do not make the credential drop optional.
 | `/dev/dri` | read + write (**render node only**) |
 | `/dev`, `/sys` | directory-level listable/readable (enumeration only) |
 | `/dev/shm` | read/write/create/remove (`wl_shm` fallback) |
-| `/etc/asound.conf` | read (single-file rule) |
+| `/etc/asound.conf`, `/etc` | single-file read; `/etc` read-only (ALSA `getgrnam("audio")` under musl reads `/etc/group`) |
+| `/usr/share/alsa` | read + execute (ALSA config tree) |
+| `/usr/share/vulkan/icd.d`, `/usr/share/glvnd` | read-only (Vulkan RADV ICD manifests; Mesa EGL vendor JSON — Sprint 55) |
 
 Denied, notably: `/data/config`, other games' directories, `/proc`, `/dev/dri/card*`, and the
 control sockets. `/dev`, `/sys`, `/dev/input` and `/dev/dri` are granted at directory level

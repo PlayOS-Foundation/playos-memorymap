@@ -1,7 +1,7 @@
 # 08 — Add a public API symbol
 
 > **trigger** extending `libplayos`, adding a platform API function ·
-> **last-verified** 2026-11-12 (rules from `playos-platform-api/AGENTS.md` + ADR-0001) ·
+> **last-verified** 2026-12-24 (rules from `playos-platform-api/AGENTS.md` + ADR-0001) ·
 > **danger** none locally; ABI is permanent
 
 **Preconditions** — the symbol is specified in `playos-spec/src/platform-api.md` first. The

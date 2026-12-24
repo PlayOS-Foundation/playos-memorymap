@@ -1,7 +1,7 @@
-# playos-refdistro — the image, and four services that live in it
+# playos-refdistro — the image, and the services that live in it
 
-> **module** `playos-refdistro` · **language** GNU Make + Buildroot configs + C99 (four in-repo
-> programs) + shell · **install** the OS image itself · **last-verified** 2026-11-12 ·
+> **module** `playos-refdistro` · **language** GNU Make + Buildroot configs + C99 (embedded
+> services) + shell · **install** the OS image itself · **last-verified** 2026-12-24 ·
 > **contract** `playos-spec/src/build-guide.md`, `partition-layout.md`, ADR-0010, ADR-0012 ·
 > **cost** ~2k tokens
 
@@ -10,9 +10,11 @@
 The assembly layer: a `br2-external` tree, five defconfigs, kernel and board configs, package
 recipes, image/flash/update scripts, `versions.lock` — everything that turns the sibling repos
 into a bootable A/B image. It also **contains real source**, not only packaging: the overlay,
-installer, recovery UI and Wi-Fi bridge are built from here.
+installer, recovery UI, Wi-Fi bridge, boot manager, dev companion and update-fetch helper are
+built from here.
 
-149 tracked files, ~17.4k lines (5.6k C, 3.7k shell, 474 `.mk`).
+218 tracked files, ~42.7k lines. Buildroot is pinned to `b13b064` (`2027.02-git`, S84) and the
+kernel to 7.4 (S83); Mesa/wlroots/wayland are selected by Buildroot (Mesa 26.3.2, wlroots 0.20.2).
 
 ## Boundaries
 
@@ -29,7 +31,7 @@ installer, recovery UI and Wi-Fi bridge are built from here.
 ```mermaid
 graph TD
   SPEC[playos-spec] -.pin.-> LOCK[versions.lock]
-  LOCK --> BR[Buildroot 2024.x+d38b4915]
+  LOCK --> BR[Buildroot b13b064 — 2027.02-git + kernel 7.4]
   INIT[playos-init] --> BR
   RT[playos-runtime] --> BR
   COMP[playos-compositor] --> BR
@@ -42,11 +44,17 @@ graph TD
     INS[playos-installer + worker]
     REC[playos-recovery]
     NET[playos-net]
+    DEV[playos-devd]
+    UF[playos-update-fetch]
+    BOOT[playos-boot]
   end
   OVL --> BR
   INS --> BR
   REC --> BR
   NET --> BR
+  DEV --> BR
+  UF --> BR
+  BOOT --> BR
   ROOTFS --> STAGEB[Stage B: gen-*-usb-image.sh]
   STAGEB --> IMG[playos-ally-dev-usb.img]
   ROOTFS --> BUNDLE[.playosb update bundle]
@@ -57,7 +65,8 @@ graph TD
 - `Makefile:1` — the developer surface; `help` is the default target.
 - `scripts/gen-ally-usb-image.sh:59` — Stage B: GPT assembly (ESP 256 MiB, `playos-a` 2048 MiB,
   `playos-data` the rest; **no `playos-b` on live media**).
-- `scripts/qemu-boot-check.sh` — boots `-kernel bzImage -initrd rootfs.cpio` under OVMF.
+- `scripts/qemu-boot-check.sh` — boots `-kernel bzImage` with the initramfs embedded (the
+  redundant `-initrd` was dropped in S84); production path boots SeaBIOS.
 - `scripts/qemu-pivot-check.sh` — synthetic installed disk, slot pivot + forced rollback.
 - `src/playos-installer/main.c` — state machine `DISCOVERY → CONFIRM → INSTALLING → SUCCESS/ERROR`
   (raw syscalls + `mkfs`/`blockdev`/`efibootmgr`, no libplayos).
@@ -72,8 +81,11 @@ graph TD
 | `src/playos-overlay/` | `/usr/bin/playos-overlay` | pause menu, brightness, power, **OSK rendering** | trusted Wayland client; hidden by default |
 | `src/playos-installer/` | `playos-installer`, `playos-install-worker` | destructive phase of install | no-shell fallback; normally driven by the shell (ADR-0010) |
 | `src/playos-recovery/` | `playos-recovery` | recovery UI without GL | runs on the pixman compositor; writes its own PNGs |
-| `src/playos-net/` | `/usr/bin/playos-net` | Wi-Fi bridge | serves JSON over `bridge.sock`, `SO_PEERCRED` gid 1000 (ADR-0012) |
-| `src/playos-raylib/`, `src/playos-lvgl/` | library packages | pinned raylib 6.0 + LVGL config | wrappers, not sources |
+| `src/playos-net/` | `/usr/bin/playos-net` | Wi-Fi bridge | serves JSON over `/run/playos/net/bridge.sock`, `SO_PEERCRED` gid 1000 (ADR-0012) |
+| `src/playos-devd/` | `playos-devd` | dev companion service (ADR-0015) | dev-only; profiles/metrics/suites, loopback + token |
+| `src/playos-update-fetch/` | `playos-update-fetch` | HTTP download helper for internet updates (S23.3) | only process with libcurl; init speaks policy over control.sock |
+| `src/playos-boot/` | boot manager | frozen PlayOS boot manager / A/B selector (ADR-0016) | host-testable `boot_logic.c` |
+| `src/playos-raylib/`, `src/playos-lvgl/` | library packages | pinned raylib 6.0 (+ GL43 variant) + LVGL config | wrappers, not sources |
 
 ## Key files
 
@@ -82,7 +94,7 @@ graph TD
 | `Makefile` | every target; dircleans local packages before each build |
 | `versions.lock` | full-SHA pins: Buildroot, kernel, every component, raylib |
 | `br2-external/configs/*.defconfig` | qemu, ally, ally-production, intel, emulator |
-| `br2-external/package/*/` | one `.mk` + `Config.in` per package (12 PlayOS packages) |
+| `br2-external/package/*/` | one `.mk` + `Config.in` per package (16 PlayOS packages) |
 | `br2-external/board/common/rootfs-overlay/` | udev rules, `/etc/group`, dhcpcd, firmware, thermal |
 | `br2-external/board/ally/` | `linux.config`, `post-build.sh` (prod lint), `users-table.txt`, `asound.conf` |
 | `scripts/` | image assembly, QEMU checks, flash, SDK export, update bundle, host deps, signing |
@@ -116,7 +128,7 @@ No ctest. Validation is script-based; see [`../RECIPES/03`](../../RECIPES/03-bui
 
 ## State and invariants
 
-No global C state (build system + four independent programs).
+No global C state (build system + independent embedded programs).
 
 1. Every pin is a full SHA; `make verify-pins` fails on an empty or malformed pin.
 2. Local packages are `-dirclean`ed before every build, or edits silently do not ship
@@ -135,9 +147,10 @@ No global C state (build system + four independent programs).
 - Kernel **firmware** changes need `linux-firmware-rebuild`, not `-reinstall`.
 - Boot is EFI-stub only (`EFI/BOOT/BOOTX64.EFI`), no GRUB (`gen-ally-usb-image.sh:125-126`).
 - `keys/dev/` holds real dev private keys (`efi-signing-key.pem`, `manifest-key.sec`).
-- The repo's `AGENTS.md` says "Sprints 0-7 integrated", lists 7 packages (there are 12), omits
-  `playos-net`/`playos-recovery`/`playos-lvgl`, and describes systemd/OpenRC units that do not
-  exist — `playos-init` is PID 1. Read the `Makefile`, not that header.
+- The repo's `AGENTS.md` is stale on the package list (there are 16 packages, including
+  `playos-net`, `playos-recovery`, `playos-lvgl`, `playos-devd`, `playos-boot`,
+  `playos-update-fetch`), and describes systemd/OpenRC units that do not exist — `playos-init`
+  is PID 1. Read the `Makefile`, not that header.
 
 ## Where to change what
 
@@ -148,7 +161,7 @@ No global C state (build system + four independent programs).
 | add a package | `br2-external/package/<pkg>/` + `external.mk` + `Config.in` + defconfig |
 | rootfs contents/permissions | `br2-external/board/*/rootfs-overlay/` |
 | disk image or flash | `scripts/gen-*-usb-image.sh`, `scripts/flash-usb.sh` |
-| overlay / installer / recovery / net behaviour | `src/playos-{overlay,installer,recovery,net}/` |
+| overlay / installer / recovery / net / devd / update-fetch / boot-manager behaviour | `src/playos-{overlay,installer,recovery,net,devd,update-fetch,boot}/` |
 
 ## Read next
 

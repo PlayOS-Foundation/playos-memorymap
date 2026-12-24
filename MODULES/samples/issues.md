@@ -1,7 +1,7 @@
 # playos-samples — issue register
 
 > **scope** actionable issues for this module, each traced to the review or to code ·
-> **last-verified** 2026-11-12 · **source of truth**
+> **last-verified** 2026-12-24 · **source of truth**
 > [`../../CODE-REVIEW.md`](../../CODE-REVIEW.md) + the repo · **cost** ~1k tokens
 
 ## Severity rubric
@@ -15,9 +15,9 @@
 
 | ID | Sev | Issue | Evidence | Impact | Status |
 |---|---|---|---|---|---|
-| SAMP-01 | High | Backgrounded samples skip `EndDrawing()` (`WaitTime(0.05); continue;`), stopping `PollInputEvents()` | `sdk-reference/src/main.c:183-189` (+ ~11 copies); counter-doc `invaders/src/main.c:746-751` | compositor kills the client ~1.5 s later; overlay/exit never completes; hard reboot | open |
-| SAMP-02 | Medium | No `-Wall -Wextra` in any of 13 `CMakeLists.txt` | `sdk-reference/CMakeLists.txt:33-39` | silent warning drift; the "zero warnings" convention is unfalsifiable | open |
-| SAMP-03 | Medium | `osk-demo/` and `touch-demo/` ship no `CMakeLists.txt` and no `README.md` | `osk-demo/`, `touch-demo/` (only `assets/`, `manifest.json`, `src/`) | two shipped samples unbuildable via the documented per-sample flow | open |
+| SAMP-01 | High | Backgrounded samples skip `EndDrawing()`, stopping `PollInputEvents()` | `sdk-reference/src/main.c:188-194` (`WaitTime(0.05); continue;`) + nine `if (suspended) continue;` demos; counter-doc `invaders/src/main.c` | compositor kills the client ~1.5 s later; overlay/exit never completes; hard reboot | open (10/19 samples) |
+| SAMP-02 | Medium | `-Wall -Wextra` absent in 17 of 19 `CMakeLists.txt` (only `gl-wsi-demo`/`vulkan-wsi-demo` set it) | `sdk-reference/CMakeLists.txt:33-39` | silent warning drift; the "zero warnings" convention is unfalsifiable | open |
+| SAMP-03 | Medium | `osk-demo/` and `touch-demo/` shipped no `CMakeLists.txt` / `README.md` | `osk-demo/`, `touch-demo/` | two shipped samples unbuildable via the documented per-sample flow | fixed 2026-12-24 (`CMakeLists.txt` now present in all 19) |
 | SAMP-04 | Medium | Bulk allocations un-NULL-checked; `LoadTexture` not gated | `bullet-hell/src/main.c:90`, `bunnymark/src/main.c:92`, `spotlight/src/main.c:137` | OOM / texture-load failure → crash instead of a graceful message | open |
 | SAMP-05 | Low | `touch-demo` uses `printf`/`WindowShouldClose` exit and omits `playos.h` | `touch-demo/src/main.c`, `osk-demo/src/main.c:30-96` | breaks the logging/lifecycle contract; not really a PlayOS sample | open |
 | SAMP-06 | Low | Second global mutable state in the reference game | `invaders/src/main.c:111` (`s_rng`), `:100` (`Game g`) | breaks the one-global-struct convention where newcomers copy from | open |

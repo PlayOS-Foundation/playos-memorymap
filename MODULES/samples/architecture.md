@@ -2,19 +2,19 @@
 
 > **scope** internal structure, control flow, the lifecycle state machine, concurrency and
 > ownership inside one sample, and the seams the next feature will stress ·
-> **last-verified** 2026-11-12 · **source of truth** `sdk-reference/src/main.c`,
+> **last-verified** 2026-12-24 · **source of truth** `sdk-reference/src/main.c`,
 > `invaders/src/main.c` (read directly) + [`../../CODE-REVIEW.md`](../../CODE-REVIEW.md) ·
 > **cost** ~1.5k tokens
 
 The overview ([`index.md`](index.md)) gives boundaries, entry points and interfaces. This page
-goes one level down: the shared shape all 15 samples implement, and the two places that shape has
+goes one level down: the shared shape all 19 samples implement, and the two places that shape has
 already diverged.
 
 ## Internal structure
 
 Every sample is one `src/main.c` plus `manifest.json`, `CMakeLists.txt`, optional `assets/`.
 There is deliberately no shared code between samples (`AGENTS.md:55` "self-contained"), so the
-same ~100-line skeleton is copy-pasted ~15×. Each file decomposes into the same four subsystems:
+same ~100-line skeleton is copy-pasted ~19×. Each file decomposes into the same four subsystems:
 
 - **Boot** — zero the state struct (`sdk-reference/src/main.c:151`), check the API version
   (`:160-163`), fetch the saves path (`:165-174`), then `InitWindow`/`SetTargetFPS` (`:177-178`).
@@ -45,8 +45,10 @@ sequenceDiagram
 The load-bearing coupling is the last arrow: on the PlayOS raylib backend, `PollInputEvents()` —
 the only thing that reads the Wayland socket — runs *inside* `EndDrawing()`
 (`invaders/src/main.c:746-751`). A frame that skips `EndDrawing()` stops servicing the
-compositor, which kills the client ~1.5 s later (`invaders/README.md:131-136`). 12 of 15 samples
-do exactly that while backgrounded; `invaders` is the one that gets it right.
+compositor, which kills the client ~1.5 s later (`invaders/README.md:131-136`). 10 of 19 samples
+still skip `EndDrawing()` while backgrounded (`sdk-reference` via `WaitTime(0.05); continue;`, nine
+older raylib demos via `if (suspended) continue;`); `invaders` and the newer WSI/audio/port samples
+pump the loop correctly.
 
 ## State machines / lifecycles
 

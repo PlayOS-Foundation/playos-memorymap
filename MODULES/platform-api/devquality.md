@@ -1,7 +1,7 @@
 # playos-platform-api — development quality
 
 > **scope** quality assessment of `playos-platform-api`: grades, strengths, weaknesses, patterns ·
-> **last-verified** 2026-11-12 · **source of truth** the review in
+> **last-verified** 2026-12-24 (host test count refreshed; grades from the 2026-11-12 review) · **source of truth** the review in
 > [`CODE-REVIEW.md`](../../CODE-REVIEW.md), claims re-read in `playos-platform-api/` ·
 > **cost** ~1.5k tokens
 
@@ -17,7 +17,7 @@ what matter. ✅ = re-read in source; ⚠ = reviewer judgement not independently
 | Errors | C | substring IPC accept; no magic/length validation; no warning flags to catch the rest |
 | Resources | B− | allocation-free, cached fds with RCU rationale — touch drain unbounded |
 | Conventions | D | warning flags absent, IPC constants re-declared, bare `extern` for an internal fn |
-| Tests | C | 3 host tests; the IPC parser, evdev backend and storage writer are untested |
+| Tests | C | 6 host tests (adds `test_storage`, `test_storage_profile`, `test_storage_env`); the IPC reply parser and evdev backend remain untested |
 | Docs | B | mostly current — `AGENTS.md` and two docblocks mislead |
 | **Overall** | **C+** | allocation-free and readable, undermined by unenforced conventions and copy-paste |
 

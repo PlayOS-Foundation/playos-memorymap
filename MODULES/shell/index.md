@@ -2,7 +2,7 @@
 
 > **module** `playos-shell` · **install** `/usr/bin/playos-shell` + `/usr/share/playos-shell/assets` ·
 > **language** C99 + CMake, links vendored Raylib 6.0 (`libraylib.so.600`) + `libplayos` ·
-> **runs as** root (trusted Wayland client) · **last-verified** 2026-12-19 ·
+> **runs as** root (trusted Wayland client) · **last-verified** 2026-12-24 ·
 > **contract** ADR-0006, ADR-0007, ADR-0013, ADR-0014,
 > `playos-spec/src/playos-shell-spec.md` · **cost** ~2.2k tokens
 
@@ -20,7 +20,7 @@ game transition — init spawns it once and restarts it only if it crashes.
 Rendering is Raylib 6.0 through the custom PlayOS Wayland/EGL backend
 (`external/raylib/src/platforms/rcore_playos.c`), with frame-callback 60 Hz pacing. The shell
 has no LVGL layer since Sprint 28/ADR-0014 (`playos-lvgl` serves only the overlay OSK).
-Current tree: 74 C/header files, ~22.2k lines in `src/` + `include/`, 19 host test suites,
+Current tree: 90 C/header files, ~27.3k lines in `src/` + `include/`, 21 host test suites,
 fonts/icons/library covers under `assets/` (plus retained `assets/media_bar/icons/` fallback).
 
 ## Boundaries
@@ -119,7 +119,7 @@ graph LR
 ```sh
 # libplayos + trusted IPC runtime must be discoverable first
 cmake -B build -DBUILD_TESTS=ON && cmake --build build -j$(nproc)
-ctest --test-dir build --output-on-failure     # 16/16 host suites
+ctest --test-dir build --output-on-failure     # 21/21 host suites
 # target package (ROG Ally rootfs)
 make -C ../playos-refdistro/buildroot BR2_EXTERNAL=../playos-refdistro/br2-external \
      O=../playos-refdistro/output/ally playos-shell
@@ -129,9 +129,9 @@ python3 ../playos-tools/tools/playos-dev/playos_dev.py --host <ally> deploy \
      --assets ../playos-refdistro/output/ally/target/usr/share/playos-shell/assets
 ```
 
-Host suites: `library_view theme timezone settings gallery update_flow shader_compat sdf_math svg
-layout_math xmb_layout library_model home_model json_util shell_state hud_model icons
-perf_stats`. Verification on device: [`../../RECIPES/05-verify-on-ally.md`](../../RECIPES/05-verify-on-ally.md);
+Host suites: `library_view theme timezone settings gallery update_flow transition downloads
+shader_compat sdf_math svg layout_math xmb_layout library_model home_model json_util shell_state
+hud_model icons screen_wiring perf_stats`. Verification on device: [`../../RECIPES/05-verify-on-ally.md`](../../RECIPES/05-verify-on-ally.md);
 debug screens via `PLAYOS_DEBUG_SCREEN=<name>` (dev file `/data/config/shell-debug-screen`).
 
 ## State and invariants
@@ -186,6 +186,9 @@ in `include/shell.h`.
   users/home/library/settings; QEMU is schema/boot smoke only.
 - Archived `issues.md` keeps SHELL-01 (UI/loop test coverage) and SHELL-05 (blocking
   mount/sysfs scan on render thread) open; S74 closed modal typography and shell warning polish.
+- Screen transitions (S81 crossfade/push, S82 slide) were **reverted** on 2026-12-23 after UX
+  feedback — screens cut instantly; `shell_switch_screen` remains the sole transition point and
+  `transition` tests the pure helpers.
 
 ## Where to change what
 

@@ -1,18 +1,18 @@
 # playos-samples — quality assessment
 
 > **scope** grades, strengths, weaknesses, patterns and the single most misleading claim for this
-> module · **last-verified** 2026-11-12 · **source of truth**
+> module · **last-verified** 2026-12-24 · **source of truth**
 > [`../../CODE-REVIEW.md`](../../CODE-REVIEW.md) + the per-module review · **cost** ~1.2k tokens
 
 ## Grades
 
 | Dimension | Grade | Justification |
 |---|---|---|
-| Structure / layering | B | one `src/main.c` + one state struct per sample, cleanly separated from libplayos/raylib — but `osk-demo`/`touch-demo` have no build file |
+| Structure / layering | B | one `src/main.c` + one state struct per sample, cleanly separated from libplayos/raylib; all 19 now have a `CMakeLists.txt` (SAMP-03 fixed) |
 | Readability | B+ | clean, consistently commented; deviations from upstream raylib examples documented with reasons |
-| Error handling / robustness | C | unchecked `RL_CALLOC`/`RL_MALLOC`/`LoadTexture`; 12/15 samples take a backgrounding path the reference documents as fatal |
+| Error handling / robustness | C | unchecked `RL_CALLOC`/`RL_MALLOC`/`LoadTexture`; 10/19 samples take a backgrounding path the reference documents as fatal |
 | Resource management | A− | no hot-path allocation; buffers allocated once and unloaded on exit; only OOM NULL-checks missing |
-| Consistency (vs conventions) | C | no `-Wall -Wextra`; input and GLES claims split with no policy; `touch-demo` ignores logging/lifecycle rules |
+| Consistency (vs conventions) | C | `-Wall -Wextra` only in `gl-wsi-demo`/`vulkan-wsi-demo` (17 of 19 lack it); input and GLES claims split with no policy; `touch-demo` ignores logging/lifecycle rules |
 | Testability / tests | D | zero tests anywhere; all logic in `main`, no seam |
 | Documentation | B | per-file headers and most READMEs excellent; stale `AGENTS.md:3`, two samples without README |
 | **Overall** | **B−** | readable, disciplined resource handling, undermined by unenforced conventions and copy-paste drift |
@@ -34,14 +34,15 @@
 
 ## Weaknesses (ranked worst-first)
 
-1. `sdk-reference/src/main.c:183-189` (+ ~12 copies) — `WaitTime(0.05); continue;` while
-   backgrounded contradicts the documented contract and silently kills the client. ✅ (C6)
-   Cost: 12/15 samples reproduce the exact bug the most-thorough sample documents as fatal.
-2. All 13 `CMakeLists.txt` — no `-Wall -Wextra`, only C99 + `find_path`/`find_library`
-   (`sdk-reference/CMakeLists.txt:33-39`). ✅ (C1) Cost: silent warning drift.
-3. `osk-demo/`, `touch-demo/` — no `CMakeLists.txt` *and* no `README.md` (only `assets/`,
-   `manifest.json`, `src/`). Cost: two shipped samples cannot be built or learned from via the
-   documented per-sample flow.
+1. `sdk-reference/src/main.c:188-194` plus nine older raylib demos (`if (suspended) continue;`) —
+   the backgrounded path skips `EndDrawing()` and contradicts the documented contract, silently
+   killing the client. ✅ (C6) Cost: 10/19 samples reproduce the bug the most-thorough sample
+   documents as fatal. `invaders` and the newer WSI/port samples get it right.
+2. 17 of 19 `CMakeLists.txt` — no `-Wall -Wextra`, only C99 + `find_path`/`find_library`
+   (`sdk-reference/CMakeLists.txt:33-39`); only `gl-wsi-demo` and `vulkan-wsi-demo` set the flags.
+   ✅ (C1) Cost: silent warning drift.
+3. `osk-demo/`, `touch-demo/` now have `CMakeLists.txt` (SAMP-03 fixed); `README.md` coverage
+   still uneven.
 4. `bullet-hell/src/main.c:90` (`RL_CALLOC` 500k), `bunnymark/src/main.c:92` (`RL_MALLOC` 80k),
    `spotlight/src/main.c:137` (`LoadTexture` logged but not gated). Cost: OOM / texture-load
    failure becomes a crash instead of a graceful message.
@@ -66,6 +67,6 @@
 ## Honest note
 
 The single most misleading thing is `AGENTS.md:3` — "Pre-implementation — repository scaffold
-only. No sample projects" — while 15 complete samples ship, and the two reference samples
+only. No sample projects" — while 19 complete samples ship, and the two reference samples
 (`invaders`, `sdk-reference`) disagree on the backgrounding contract, so a newcomer has no
 authoritative example to copy.

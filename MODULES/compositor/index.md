@@ -2,7 +2,7 @@
 
 > **module** `playos-compositor` · **install** `/usr/bin/playos-compositor` · **language** C99 +
 > CMake, links wlroots 0.20 · **runs as** root, supervisor-managed, must not exit ·
-> **last-verified** 2026-11-12 · **contract** ADR-0004, ADR-0008, ADR-0013,
+> **last-verified** 2026-12-24 · **contract** ADR-0004, ADR-0008, ADR-0013,
 > `playos-spec/src/wayland-protocol.md` · **cost** ~1.5k tokens
 
 ## What it is
@@ -11,7 +11,8 @@ The Wayland session and the only owner of DRM/KMS. It composites the shell, the 
 overlay; it decides which of them is visible and which receives input; it strips reserved
 buttons before any client sees them; and it brokers text entry for the on-screen keyboard.
 
-37 tracked files, ~8.1k lines. wlroots 0.20 is not in Ubuntu 24.04 — see
+40 tracked files, ~8.9k lines (the 2026-12-24 pass adds per-output display policy, boot-splash
+first frame, PERF stats and download controls). wlroots 0.20 is not in Ubuntu 24.04 — see
 [`../RECIPES/02`](../../RECIPES/02-build-compositor-host.md).
 
 ## Boundaries
@@ -87,7 +88,7 @@ graph LR
 source /opt/playos-deps/env.sh          # wlroots 0.20, wayland-protocols >= 1.47
 cd playos-compositor
 cmake -B build && cmake --build build -j"$(nproc)"
-ctest --test-dir build --output-on-failure     # only gpu-select is registered
+ctest --test-dir build --output-on-failure     # gpu-select, perf-stats
 
 PLAYOS_BACKEND=headless ./build/playos-compositor
 PLAYOS_BACKEND=wayland  ./build/playos-compositor     # inside an existing session

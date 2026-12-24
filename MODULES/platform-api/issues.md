@@ -1,7 +1,7 @@
 # playos-platform-api — issues
 
 > **scope** open defect ledger for `playos-platform-api`: severity, evidence, impact, status ·
-> **last-verified** 2026-11-12 · **source of truth** `playos-platform-api/src/`,
+> **last-verified** 2026-12-24 (API-01/02/03 re-checked: still open; test inventory now 6 suites) · **source of truth** `playos-platform-api/src/`,
 > `playos-platform-api/include/` and the review in [`CODE-REVIEW.md`](../../CODE-REVIEW.md) ·
 > **cost** ~1.5k tokens
 
@@ -43,4 +43,5 @@ primary validation lives in init's `valid_game_id()`.
 ## Closing an issue
 
 Change the code; add/adjust the host test (`ctest` — `test_power`, `test_gamepad_db`,
-`test_desktop_shim`); flip `Status` to `fixed` and bump `last-verified` to the verification date.
+`test_desktop_shim`, `test_storage`, `test_storage_profile`, `test_storage_env`); flip `Status`
+to `fixed` and bump `last-verified` to the verification date.

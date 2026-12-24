@@ -1,7 +1,7 @@
 # playos-init — PID 1: boot, pivot, IPC, supervision, sandbox
 
 > **module** `playos-init` · **install** `/init` · **language** C99 + CMake, static musl ·
-> **runs as** root, PID 1 · **last-verified** 2026-11-12 ·
+> **runs as** root, PID 1 · **last-verified** 2026-12-24 ·
 > **contract** `playos-spec/src/architecture.md`, `security-model.md`, `runtime-ipc.md` ·
 > **cost** ~1.5k tokens
 
@@ -12,7 +12,8 @@ filesystems, finds the ESP, reads `boot.json`, pivots into the active squashfs s
 `/data`, serves the control sockets, then spawns and supervises everything else — including
 the game sandbox.
 
-56 tracked files, ~14k lines. **No linker dependencies at all**: libc + raw syscalls only
+75 tracked files, ~21k lines (adds profile scoping, update v3/policy, time sync, dev-env and
+version helpers since the 2026-11-12 read). **No linker dependencies at all**: libc + raw syscalls only
 (`mount`, `reboot`, `prctl`, `poll`, `socket`, `SO_PEERCRED`, Landlock, seccomp). It cannot use
 `getgrnam`, NSS or shared libraries; that constraint drives several designs below.
 
@@ -97,7 +98,7 @@ graph LR
 ```sh
 cd playos-init
 cmake -B build -DBUILD_TESTS=ON && cmake --build build
-ctest --test-dir build --output-on-failure    # init_state boot_media hwmon_names cmdline boot_slot security
+ctest --test-dir build --output-on-failure    # 12 suites: init_state boot_media hwmon_names time_sync cmdline boot_slot update_v3 version update_policy dev_env profiles security
 ```
 
 Run it only as PID 1 (QEMU or device). There is no host-runnable mode.

@@ -1,13 +1,14 @@
 # 07 — Rebuild one stale package
 
 > **trigger** "I changed it and the image did not", file changes but the device behaves the same ·
-> **last-verified** 2026-11-12 (invocation copied from the Makefile's own recipe) ·
+> **last-verified** 2026-12-24 (invocation copied from the Makefile's own recipe) ·
 > **danger** none (writes `output/<target>`)
 
 **Preconditions** — the target output exists (you ran `make <target>-build` at least once).
 Know which package you need: the Buildroot package name, e.g. `playos-shell`, `playos-init`,
-`playos-compositor`, `playos-runtime`, `playos-platform-api`, `playos-raylib`, `playos-overlay`,
-`playos-installer`, `playos-samples`, `linux-firmware`, `linux`.
+`playos-compositor`, `playos-runtime`, `playos-platform-api`, `playos-raylib`,
+`playos-raylib-gl43`, `playos-overlay`, `playos-installer`, `playos-samples`, `playos-devd`,
+`playos-boot`, `playos-update-fetch`, `linux-firmware`, `linux`.
 
 **Steps**
 

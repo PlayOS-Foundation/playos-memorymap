@@ -1,7 +1,7 @@
 # Architecture — how the modules fit, and in what order they run
 
 > **scope** system context, boot, runtime topology, game lifecycle, IPC, storage, updates, build ·
-> **last-verified** 2026-11-12 · **source of truth** `playos-spec/src/architecture.md`,
+> **last-verified** 2026-12-24 · **source of truth** `playos-spec/src/architecture.md`,
 > `security-model.md`, `runtime-ipc.md`, plus the code reads behind [`MODULES/`](MODULES/README.md) ·
 > **cost** ~3k tokens
 >
@@ -65,7 +65,7 @@ itself. The boot counter advances **exactly once**, on the first init.
 sequenceDiagram
     autonumber
     participant FW as UEFI firmware
-    participant K as kernel 6.12.103<br/>(EFI stub + embedded initramfs)
+    participant K as kernel 7.4<br/>(EFI stub + embedded initramfs)
     participant I1 as /init (initramfs)
     participant I2 as /init (pivoted)
     participant C as compositor

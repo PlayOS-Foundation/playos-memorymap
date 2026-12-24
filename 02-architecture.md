@@ -1,6 +1,6 @@
 # 02 — Architecture
 
-> **scope** boot flow, process model, IPC, storage, sandbox · **last-verified** 2026-11-12 ·
+> **scope** boot flow, process model, IPC, storage, sandbox · **last-verified** 2026-12-24 ·
 > **source of truth** `playos-spec/src/architecture.md`, `runtime-ipc.md`, `security-model.md`,
 > and the code cited inline · **cost** ~1.5k tokens
 
@@ -9,7 +9,7 @@
 ```
 UEFI firmware
  └─ EFI/BOOT/BOOTX64.EFI          Linux EFI stub: kernel + embedded initramfs
-     └─ kernel 6.12.103
+     └─ kernel 7.4 (S83)
          └─ /init = playos-init    static musl PID 1
               ├─ mount proc/sys/dev/tmpfs/efivarfs
               ├─ find ESP, read boot.json → active A/B slot; pivot into squashfs rootfs
@@ -48,7 +48,7 @@ pivot decision (`init` boot-slot work, 2026-09-20).
 |---|---|---|
 | Control | `/run/playos/control.sock` | `SOCK_SEQPACKET`, `0660 root:playos-trusted`, `SO_PEERCRED` (gid 1000 or uid 0) |
 | Compositor control | `/run/playos/compositor.sock` | same policy |
-| Wi-Fi bridge | `/run/playos/bridge.sock` | trusted clients only; uid 1001 gets `EACCES` |
+| Wi-Fi bridge | `/run/playos/net/bridge.sock` | trusted clients only; uid 1001 gets `EACCES` |
 | Wayland | `/run/playos/playos-0` | `WAYLAND_DISPLAY=playos-0` (`compositor.c:122`, set in `supervisor.c`) |
 | Lifecycle | inherited fd | `PLAYOS_LIFECYCLE_FD`: `FOREGROUND`, `BACKGROUND`, `SUSPEND`, `RESUME`, `TERMINATE` |
 

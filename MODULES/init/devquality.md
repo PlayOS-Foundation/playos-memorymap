@@ -1,7 +1,7 @@
 # playos-init — development quality
 
 > **scope** how good this module's code is: grades, strengths, weaknesses, patterns, and the thing that misleads readers ·
-> **last-verified** 2026-11-12 ·
+> **last-verified** 2026-12-24 (host suite count refreshed; grades from the 2026-11-12 review) ·
 > **source of truth** [`CODE-REVIEW.md`](../../CODE-REVIEW.md) scorecard + per-module review, re-verified against the source where marked ✅ ·
 > **cost** ~1.5k tokens
 

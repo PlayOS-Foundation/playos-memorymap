@@ -1,13 +1,17 @@
 # 05 — Sprint log (chronological)
 
 > **scope** append-only record of how each sprint was closed, with its evidence ·
-> **last-verified** 2026-11-12 (banner added; entries below are historical) ·
+> **last-verified** 2026-12-24 (entries below are historical; coverage note added) ·
 > **source of truth** `playos-spec/src/sprints/` for what a sprint required ·
 > **cost** ~10k tokens — do not read end to end
 >
 > **This is not the status.** Current state, parked checks and next work live in
 > [`STATUS.md`](STATUS.md). Open this file only for one sprint's evidence:
 > `grep -n "^## Sprint 16" 05-sprint-status.md`.
+>
+> **Coverage:** the detailed entries below run from Sprint 0 through **Sprint 16**
+> (2026-09-24). Sprints 17–85 have no entries here; their per-sprint evidence is summarised
+> in [`STATUS.md`](STATUS.md) §Sprints. Do not infer "not done" from an absent entry.
 >
 > **Why it was restructured:** the original 2026-09-22 header claimed Sprint 16 was "not
 > started", while the 2026-09-24 entry at the end of the same file records it complete. Both

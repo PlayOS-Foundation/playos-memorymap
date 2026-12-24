@@ -1,12 +1,12 @@
 # playos-init — internal architecture
 
 > **scope** how PID 1 is structured inside: subsystems, control/data flow, state machines, concurrency, ownership ·
-> **last-verified** 2026-11-12 ·
+> **last-verified** 2026-12-24 ·
 > **source of truth** `playos-init/src/*.c`, `ipc/*.c`, `include/playos-init/init.h` ·
 > **cost** ~2k tokens
 
 Goes inside [`index.md`](index.md); read that for boundaries, entry points, interfaces and
-invariants. This page covers the *shape* of the ~14k lines: how they split, how one event flows, which states exist, which seams the next feature will stress.
+invariants. This page covers the *shape* of the ~21k lines: how they split, how one event flows, which states exist, which seams the next feature will stress. (Line/count figures refreshed 2026-12-24; the structural analysis is from the 2026-11-12 read and predates Sprint 21 profiles, S46 boot-chain manager and S47/48 time/Wi-Fi additions.)
 
 ## Internal structure
 

@@ -1,8 +1,10 @@
 # playos-tools — internal architecture
 
-> **scope** internal structure, control/data flow, lifecycles, concurrency and ownership of the SDK build profiles and the two guard scripts · **last-verified** 2026-11-12 · **source of truth** `playos-tools/` (read end to end 2026-11-12) · **cost** ~1.5k tokens
+> **scope** internal structure, control/data flow, lifecycles, concurrency and ownership of the SDK build profiles and the two guard scripts · **last-verified** 2026-12-24 · **source of truth** `playos-tools/` (structure from the 2026-11-12 read; S57–S59 additions re-checked 2026-12-24) · **cost** ~1.5k tokens
 
-The module has no compiled code and no long-running process: 15 tracked files of POSIX shell and CMake/pkg-config scaffolding that sit **between** a game source tree and the three artifacts it can become. The [`overview`](index.md) covers boundaries and interfaces; this page covers the inside — which file owns what, how control flows, and which seams the next feature will stress.
+The module has no long-running process: 56 tracked files of POSIX shell, CMake/pkg-config
+scaffolding, starter templates and a small C perf header/test (S57–S59) that sit **between** a
+game source tree and the artifacts it can become. The [`overview`](index.md) covers boundaries and interfaces; this page covers the inside — which file owns what, how control flows, and which seams the next feature will stress.
 
 ## Internal structure
 

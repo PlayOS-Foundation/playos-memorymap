@@ -1,7 +1,7 @@
 # 03 — Repositories
 
 > **scope** the 14 repositories and which one owns what ·
-> **last-verified** 2026-11-12 (roles from code + each repo's README/AGENTS) ·
+> **last-verified** 2026-12-24 (roles from code + each repo's README/AGENTS) ·
 > **source of truth** `playos-spec/src/architecture.md`, `playos-refdistro/versions.lock` ·
 > **cost** ~1k tokens
 
@@ -17,7 +17,7 @@ workspace root is a directory of checkouts.
 | **playos-platform-api** | public game API `libplayos` — the only API games may use | `include/playos/*.h`, `src/playos_*.c`, `src/backends/` | yes (stale status line) |
 | **playos-runtime** | canonical private Wayland XML + trusted control-socket client `libplayos-trusted` | `protocols/playos-v1.xml`, `src/trusted_control.c` | yes (stale) |
 | **playos-refdistro** | Buildroot `br2-external`, defconfigs, kernel configs, packages, image/flash/update scripts, `versions.lock` | `Makefile`, `br2-external/`, `scripts/`, `src/`, `keys/dev/` | yes (stale target list) |
-| **playos-samples** | 15 reference games/apps, incl. `sdk-reference`, `osk-demo`, `touch-demo` | `<sample>/src/main.c`, `<sample>/manifest.json` | yes (stale: says none exist) |
+| **playos-samples** | 19 reference games/apps, incl. `sdk-reference`, `osk-demo`, `touch-demo`, `gl-wsi-demo`, `vulkan-wsi-demo`, `metracker`, `galaga-psp` | `<sample>/src/main.c`, `<sample>/manifest.json` | yes (stale: says none exist) |
 | **playos-tools** | SDK (musl toolchain, headers, libs, pkg-config, build profiles) + small tools | `sdk/`, `sdk/scripts/`, `tools/sync-playos-protocol.sh`, `docs/sdk.md` | yes |
 | **playos-memorymap** | this map | `AGENTS.md`, `STATUS.md`, `RECIPES/` | **this file** |
 | **playos-reference-devices** | hardware bring-up notes per device | `asus-ultrabook/`, `rog-ally/`, `generic-desktop/` | yes |

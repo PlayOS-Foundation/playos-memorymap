@@ -1,7 +1,7 @@
 # 11 — Write a sprint
 
 > **trigger** "spec a new sprint", "turn this into a sprint", "what shape does a sprint doc take" ·
-> **last-verified** 2026-11-12 (template + checker added to `playos-spec` that day) ·
+> **last-verified** 2026-12-24 (template + checker re-read; 103 sprint docs present) ·
 > **danger** none
 
 **Preconditions** — the outcome is demonstrable (you can name the evidence that closes it), you
@@ -21,7 +21,7 @@ git add -A && git commit -m "spec: Sprint NN — <title>"
 ```
 
 The template carries the shape that `Sprint-21` and `Sprint-27` actually use. Three sections are
-universal across all 37 sprint docs and are enforced: `Required Repository Changes`,
+universal across all 103 sprint docs and are enforced: `Required Repository Changes`,
 `Agent Task Breakdown`, `Acceptance Criteria`. The agent handover layer
 (`Handover for a new agent`, `Gotchas that will cost hours`, `Test Strategy`, `Risks`) is
 enforced for any sprint marked `Specified … not started`, because an agent will start it cold.
@@ -29,9 +29,12 @@ enforced for any sprint marked `Specified … not started`, because an agent wil
 **Success signal**
 
 ```
-37 sprint document(s): 0 failure(s), 0 warning(s)     # tools/check-sprints.sh
+103 sprint document(s): 0 failure(s), 0 warning(s)     # tools/check-sprints.sh
 mdbook build                                           # no broken links/warnings
 ```
+
+At 2026-12-24 `tools/check-sprints.sh` reports 3 failures in `Sprint-80.md` (missing the three
+enforced sections); a clean run requires fixing that doc first, or scoping the check.
 
 **Known failures**
 

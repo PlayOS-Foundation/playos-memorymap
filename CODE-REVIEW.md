@@ -1,9 +1,18 @@
 # Code review — quality, structure, patterns
 
 > **scope** every code-bearing module: structure, readability, error handling, resource
-> management, consistency, testability, documentation · **last-verified** 2026-11-12 ·
+> management, consistency, testability, documentation · **last-verified** 2026-12-24 (counts and
+> statuses refreshed; the grades/body remain the 2026-11-12 review) ·
 > **method** read-only per-repo review against [`06-conventions.md`](06-conventions.md), followed by
 > direct verification of every claim marked ✅ · **cost** ~4k tokens
+
+> **2026-12-24 refresh.** Counts updated against the workspace trees: samples 15→19, shell host
+> suites 11→21, tools tracked files 15→56. Re-checked statuses: C1 still open on platform-api,
+> playos-net and 17 of 19 samples (only `gl-wsi-demo`/`vulkan-wsi-demo` set `-Wall -Wextra`);
+> C2's shell duplicate JSON parsers were replaced by shared `json_util` and `xmb_ui`/`xmb_layout`
+> (S68–S70); C3–C6 still present; C7 shell suites now 21, runtime gained a profile-wrapper test;
+> ranked items 7 (COMP-01 per-output listeners, S40) and 9 (single transition helper, S70; S81/82
+> transition animation reverted 2026-12-23) are resolved; items 1–6, 8, 10 remain open.
 
 Grades are `A` (excellent) … `F` (actively harmful); `C` means "acceptable with known debt".
 They are judgement, not measurement — the evidence column is what matters. Claims marked **✅** I
@@ -38,10 +47,11 @@ cross-cutting findings here are the ones that span modules; the registers are wh
 `06-conventions.md` requires `-Wall -Wextra` everywhere and zero warnings. Measured:
 
 - `playos-platform-api` sets **no warning flags at all** (`CMakeLists.txt`), while
-  `CONTRIBUTING.md:33` claims `-Werror` runs in CI. ✅
-- `playos-samples`: none of the 13 `CMakeLists.txt` sets `-Wall -Wextra`. ✅
+  `CONTRIBUTING.md:33` claims `-Werror` runs in CI. ✅ (re-checked 2026-12-24: still none)
+- `playos-samples`: only `gl-wsi-demo` and `vulkan-wsi-demo` (2 of 19 `CMakeLists.txt`) set
+  `-Wall -Wextra`. ✅ (re-checked 2026-12-24)
 - `playos-refdistro/src/playos-net/CMakeLists.txt` sets none — the daemon that parses untrusted
-  Wi-Fi input compiles silent. ✅
+  Wi-Fi input compiles silent. ✅ (re-checked 2026-12-24: only `test_profiles` has the flags)
 - `playos-shell` and `playos-runtime` pass `-Wno-unused-parameter`, which hides the dead `fd`
   parameter in the trusted client.
 - `playos-init` is the only repo that actually enables the full set.
@@ -56,10 +66,8 @@ reporting the class of defect that currently ships.
   net daemons); `monotonic_ms()` triplicated (`supervisor.c:41`, `main.c:68`, `thermal.c:41`);
   `json_string_field` exists twice with different bounds handling (`ipc_handler.c:120`,
   `supervisor.c:1559`). ✅ (three distinct helpers confirmed)
-- **`playos-shell`:** three JSON parsers with different tolerance levels — `main.c:63-95`,
-  `screen_network.c:110-170`, `screen_library.c:30-110`. Two of them reject valid JSON with a space
-  before `:`; the OpenXMB screens also duplicate glow/waves/footer helpers (`screen_home.c` vs
-  `screen_users.c`). ✅
+- **`playos-shell`:** the three divergent JSON parsers and duplicated Home/Users chrome were
+  **resolved** by shared `json_util` and the `xmb_ui`/`xmb_layout` kit in S68–S70. ✅ (fixed)
 - **`playos-refdistro`:** `is_gamepad_device`/`find_gamepad` duplicated between
   `installer/main.c:111-176` and `overlay/main.c:241-306`. ✅
 - **`playos-samples`:** lifecycle boilerplate duplicated ~12×, which is precisely why the
@@ -117,8 +125,8 @@ line (`async: game crashed`).
 | Update verify/apply | `test_boot_slot` covers bundle parse/verify ✅ |
 | Installer partitioning | none — needs root + a block device |
 | Compositor state machine | none (`compositor-headless/nested` are built, **not** registered, and never run the event loop) ✅ |
-| Trusted client (749 lines) | none — the one test covers the vendored server ✅ |
-| Shell (~21k lines) | 11 pure-helper suites (`update_flow`, `hud_model`, `library_view`, `perf_stats`, `layout_math`, `gallery_scan`, …); screens, input, loop untested |
+| Trusted client | `profile-client` (S21) links the client but covers only the six profile wrappers; `trusted-control` covers the vendored server ✅ |
+| Shell (~27k lines) | 21 pure-helper suites (`update_flow`, `hud_model`, `library_view`, `perf_stats`, `layout_math`, `gallery_scan`, `transition`, `downloads`, …); screens, input, loop untested |
 | The two guard tools | never invoked by CI |
 
 ### C8 — Documentation that actively misleads
@@ -136,7 +144,7 @@ security-sensitive places.
 |---|---|---|---|
 | init | sandbox ordering documented and enforced; data-driven Landlock table; durable `boot.json` writes | `game_id` → path with no validation; `ApplyUpdate` runs synchronously inside PID 1's poll loop | `valid_game_id()` at the parse site |
 | compositor | pure, tested GPU scoring; first-frame rule enforced; explicit DRM→software fallback | per-output `frame`/`present` listeners use a single `wl_listener` → list corruption on a second output | per-output listener structs |
-| shell | pure models with 11 host suites; event-driven loop + vsync pacing verified; quirks documented | OpenXMB monoliths (`screen_home.c`/`screen_users.c`) duplicate chrome and hide placeholder library data; screen state outside the shell struct | extract `xmb_ui` + split Home/Library model (`MODULES/shell/restructure.md`); one transition helper + JSON parser test |
+| shell | pure models with 21 host suites; event-driven loop + vsync pacing verified; quirks documented | screens/input/loop still mostly device-verified; placeholder library data; blocking scans on enter | UI/loop test coverage (SHELL-01) + blocking-scans fix (SHELL-05) |
 | platform-api | allocation-free; clean per-API files; cached evdev fds with the RCU reason written down | no warning flags; touch prototypes outside `extern "C"` → C++ link break | move 2 declarations inside `extern "C"`, add `-Wall -Wextra` |
 | runtime | tight connect/send/recv/close; good XML docs | `_json` poll leaks 2 allocations per event; two `*Error` types return success | add the missing free; reject every `*Error` centrally |
 | refdistro | install engine as one library driving three front-ends; command output captured for real diagnostics | parent-disk derived by stripping trailing digits in 3 places, while `format.c:126` does it correctly via sysfs | reuse `disk_name_of()`; escape SSIDs |
@@ -159,12 +167,13 @@ Ordered by risk removed per unit of effort. Each is independently shippable.
    for every C++ consumer.
 6. **`disk_name_of()` reuse in the installer** — removes three hand-rolled
    strip-trailing-digit sites that can select the wrong disk.
-7. **Per-output listener structs** in the compositor — correct by construction, and the only
-   multi-monitor bug found.
-8. **One JSON escape helper** used at all six interpolation sites (runtime, net, shell).
-9. **Route shell screen transitions through one helper** and merge the two previous-screen fields.
+7. ~~**Per-output listener structs** in the compositor~~ — **fixed in S40** (`struct playos_output`).
+8. **One JSON escape helper** used at all six interpolation sites (runtime, net, shell) — the
+   runtime helper exists and covers only the profile wrappers.
+9. ~~**Route shell screen transitions through one helper**~~ — **fixed in S70** (`shell_switch_screen`
+   is the sole transition; S81/82 transition animations were reverted 2026-12-23).
 10. **CI for the guards**: `sync-playos-protocol.sh --check` + `check-large-deletions.sh` in a
-    workflow; add `add_test` for the compositor headless/nested targets.
+    workflow; add `add_test` for the compositor headless/nested targets (perf-stats was added in S62).
 
 ## What this review did not do
 

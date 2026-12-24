@@ -2,7 +2,7 @@
 
 > **module** `playos-runtime` · **install** `libplayos-trusted.a` + `include/playos-runtime/` +
 > `share/playos/protocols/playos-v1.xml` · **language** C99 + CMake, static library ·
-> **last-verified** 2026-11-12 · **contract** ADR-0002, `playos-spec/src/runtime-ipc.md`,
+> **last-verified** 2026-12-24 · **contract** ADR-0002, `playos-spec/src/runtime-ipc.md`,
 > `wayland-protocol.md` · **cost** ~1.1k tokens
 
 ## What it is
@@ -14,7 +14,8 @@ Two things, both for **trusted first-party components only**:
 2. `libplayos-trusted` — a small client for `/run/playos/control.sock`, used by the shell,
    overlay, recovery and installer. Games never link it.
 
-9 tracked files, ~1.6k lines, plus the canonical IPC C sources pulled in from
+10 tracked files, ~2.3k lines (adds profile wrappers, download pause/stop, update v3/boot-chain
+calls), plus the canonical IPC C sources pulled in from
 `playos-refdistro/src/playos-init/ipc/`.
 
 ## Boundaries
@@ -71,7 +72,7 @@ from `ipc.h`, and the sibling tree above at build time.
 ```sh
 cd playos-runtime
 cmake -B build && cmake --build build
-ctest --test-dir build --output-on-failure     # trusted-control (1 test)
+ctest --test-dir build --output-on-failure     # trusted-control, profile-client (2 tests)
 ```
 
 Requires `playos-refdistro/src/playos-init/ipc/` to exist; the build fails otherwise. That is the

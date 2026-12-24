@@ -2,7 +2,7 @@
 
 > **module** `playos-platform-api` · **install** `libplayos.so.0` (SONAME `libplayos.so.0`,
 > version 0.3.0) + `include/playos/*.h` · **language** C99 + CMake, shared library ·
-> **last-verified** 2026-11-12 · **contract** `playos-spec/src/platform-api.md`, ADR-0009 ·
+> **last-verified** 2026-12-24 · **contract** `playos-spec/src/platform-api.md`, ADR-0009 ·
 > **cost** ~1.4k tokens
 
 ## What it is
@@ -11,7 +11,8 @@ The public C ABI for games: system info, lifecycle, input, storage, audio, displ
 logging, text entry. It is a **library, not a service**: it reads `/proc`, `/sys`, `/dev/input`
 and the lifecycle pipe directly, and writes only to the one control socket for perf profiles.
 
-54 tracked files, ~5.6k lines. The ABI is frozen at `PLAYOS_API_VERSION 1`.
+57 tracked files, ~7.2k lines (adds S21 profile-scoped storage, S47/49 time, S62 display info
+from EDID). The ABI is frozen at `PLAYOS_API_VERSION 1`.
 
 ## Boundaries
 
@@ -79,7 +80,7 @@ weak hooks `playos__platform_text_*` for the OSK transport.
 ```sh
 cd playos-platform-api
 cmake -B build -DPLAYOS_BACKEND=stub && cmake --build build
-ctest --test-dir build --output-on-failure     # test_power test_gamepad_db test_desktop_shim
+ctest --test-dir build --output-on-failure     # 6: test_power test_gamepad_db test_desktop_shim test_storage test_storage_profile test_storage_env
 
 cmake -B build -DPLAYOS_BACKEND=evdev && cmake --build build   # real input backend
 ```

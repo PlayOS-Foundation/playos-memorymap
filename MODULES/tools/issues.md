@@ -1,6 +1,6 @@
 # playos-tools — issue register
 
-> **scope** actionable defects in this module, traceable to the review or to code · **last-verified** 2026-11-12 · **source of truth** `CODE-REVIEW.md` + `playos-tools/` · **cost** ~1k tokens
+> **scope** actionable defects in this module, traceable to the review or to code · **last-verified** 2026-12-24 (TOOLS-03 re-checked: guards still not wired into CI; rows predate S57–S59 additions) · **source of truth** `CODE-REVIEW.md` + `playos-tools/` · **cost** ~1k tokens
 
 ## Severity rubric
 

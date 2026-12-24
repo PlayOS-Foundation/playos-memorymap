@@ -1,7 +1,7 @@
 # playos-shell — architecture
 
 > **scope** internal structure, control flow, state ownership and seams of the shell process ·
-> **last-verified** 2026-12-19 · **source of truth** `playos-shell/src/` + `include/` (read) ·
+> **last-verified** 2026-12-24 · **source of truth** `playos-shell/src/` + `include/` (read) ·
 > **cost** ~2.8k tokens
 
 The shell is one process, one thread, one event loop. After Sprints 68–73 it has one UI kit:
@@ -15,7 +15,7 @@ shell contract and `tools/check-screen-wiring.sh` enforce screen registration.
 
 ## Internal structure
 
-`src/` + `include/` is 72 C/header files, ~21.6k lines. Key seams:
+`src/` + `include/` is 90 C/header files, ~27.3k lines (all features included). Key seams:
 
 - `shell_tokens.h` — the single token header: OpenXMB palette/design units (`XMB_*`, 1280×720
   reference with `u = H/720`), classic fractional layout/type roles (`UI_*`,

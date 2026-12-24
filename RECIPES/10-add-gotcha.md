@@ -1,7 +1,7 @@
 # 10 — Add a gotcha entry
 
 > **trigger** you burned an hour on something, or fixed a bug whose cause a future agent will
-> not guess · **last-verified** 2026-11-12 · **danger** none
+> not guess · **last-verified** 2026-12-24 · **danger** none
 
 **Preconditions** — you can state the **symptom** before the cause. A gotcha titled after the
 cause is unfindable; the next agent searches for what they can see.

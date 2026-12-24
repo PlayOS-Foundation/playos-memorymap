@@ -1,12 +1,16 @@
 # playos-refdistro — development quality
 
 > **scope** quality assessment of `playos-refdistro`'s in-repo C: grades, strengths, weaknesses,
-> patterns · **last-verified** 2026-11-12 · **source of truth** the review in
+> patterns · **last-verified** 2026-12-24 · **source of truth** the review in
 > [`CODE-REVIEW.md`](../../CODE-REVIEW.md), claims re-read in `playos-refdistro/src/` ·
 > **cost** ~1.5k tokens
 
 Assessment from the 2026-11-12 read-only review; grades are judgement, the evidence columns are
-what matter.
+what matter. The 2026-12-24 pass added `playos-devd`, `playos-update-fetch` and `playos-boot`
+(not covered by the original grades) and confirmed committed host tests now exist in
+`src/playos-boot/tests`, `src/playos-net/tests/host` and `src/playos-devd/tests` (the "zero
+committed tests" row below is superseded; the four originally reviewed programs still lack
+ctest).
 
 ## Grades
 
@@ -17,7 +21,7 @@ what matter.
 | Error handling / robustness | B+ | `run_cmd` captures bounded child diagnostics, errors threaded end-to-end; a few fsync/short-write gaps + one `fprintf` |
 | Resource management | B+ | steady-state loops leak-free, process-lifetime leaks documented; recovery renderer mallocs per glyph/frame |
 | Consistency vs conventions | C+ | one-global-state, fractions-not-pixels, `-Wall -Wextra` all broken in places; no `playos__` symbols |
-| Testability / tests | C | headless auto mode + screen-less worker are genuine seams, but zero committed tests, no CTest |
+| Testability / tests | C | headless auto mode + screen-less worker are genuine seams; originally zero tests, now `playos-boot`/`playos-net`/`playos-devd` have host tests while installer/overlay/recovery still have none |
 | Documentation of non-obvious behaviour | A− | why is written down (BGR/RGB swap, first-poll discard, headless fdisk); only repo `AGENTS.md` stale |
 | **Overall** | **B** | deliberate and well-documented, undermined by copy-paste, unenforced flags and no tests |
 

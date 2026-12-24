@@ -1,7 +1,7 @@
 # playos-refdistro — issues
 
 > **scope** open defect ledger for `playos-refdistro`: severity, evidence, impact, status ·
-> **last-verified** 2026-11-12 · **source of truth** `playos-refdistro/src/` and the review in
+> **last-verified** 2026-12-24 (RD-01/02/03 re-checked: still open) · **source of truth** `playos-refdistro/src/` and the review in
 > [`CODE-REVIEW.md`](../../CODE-REVIEW.md) · **cost** ~1.5k tokens
 
 Severity rubric:
@@ -22,9 +22,10 @@ Severity rubric:
 | RD-07 | Low | Hardcoded pixel arithmetic instead of screen fractions | `overlay/main.c:684-825` | overlay mis-scales on unusual resolutions | open |
 | RD-08 | Low | Repo `AGENTS.md` stale (omits net/recovery/lvgl, wrong package count, systemd/OpenRC units) | `playos-refdistro/AGENTS.md:3-5,143` | onboarding reads the wrong scope | routed |
 
-Nothing here is `fixed` today; RD-08 is `routed` because its symptom is already recorded in
+No row is `fixed` today; RD-08 is `routed` because its symptom is already recorded in
 [`index.md`](index.md) "Traps and known gaps". All evidence stays in `path:line` form so a future
-pass can re-verify it cheaply.
+pass can re-verify it cheaply. New programs added since the review (`playos-devd`,
+`playos-update-fetch`, `playos-boot`) have not been review-audited in this ledger.
 
 ## Dependency between issues
 

@@ -1,7 +1,7 @@
 # playos-compositor — internal architecture
 
 > **scope** internal structure, startup order, foreground state machine, concurrency and
-> ownership of `playos-compositor` · **last-verified** 2026-11-12 · **source of truth**
+> ownership of `playos-compositor` · **last-verified** 2026-12-24 · **source of truth**
 > `playos-compositor/src/` (read 2026-11-12) · **cost** ~1.7k tokens
 
 Boundary, entry points and interfaces live in [`index.md`](index.md); this page is the internal view — subsystems, startup order, seams.

@@ -1,7 +1,7 @@
 # 10 — Build system: how images are produced
 
 > **scope** Stage A/B/C internals of the image build ·
-> **last-verified** 2026-12-04 (targets, defconfigs, packages and partition layout re-read from the Makefile and `scripts/`; CI triggers from `.github/workflows/`) ·
+> **last-verified** 2026-12-24 (targets, defconfigs, packages and partition layout re-read from the Makefile and `scripts/`; CI triggers from `.github/workflows/`) ·
 > **source of truth** `playos-refdistro/Makefile` + `scripts/` + `br2-external/`; `make help` wins ·
 > **cost** ~2k tokens
 >
@@ -52,7 +52,7 @@ Calling `make -C buildroot` directly skips it (use
 
 | Defconfig | Output | Purpose |
 |---|---|---|
-| `playos_qemu_x86_64_defconfig` | `output/qemu` | dev target: generic x86_64, softpipe GL, separate kernel + initramfs (`-initrd`), optional GRUB EFI disk |
+| `playos_qemu_x86_64_defconfig` | `output/qemu` | dev target: generic x86_64, softpipe GL, embedded initramfs kernel (no `-initrd` since S84), optional GRUB EFI disk |
 | `playos_ally_defconfig` | `output/ally` | Ally **dev**: amdgpu, BusyBox + Dropbear + evtest, embedded initramfs |
 | `playos_ally_production_defconfig` | `output/ally-production` | Ally **production**: no BusyBox/Dropbear/evtest, post-build script fails the build on debug artifacts |
 | `playos_intel_pc_defconfig` | `output/intel` | Intel PC: i915 + Mesa iris, HDA |
@@ -62,7 +62,7 @@ There is **no installer defconfig and no installer image target** (ADR-0010): th
 the installer, and the install UI is a shell app (S14.5).
 
 Key knobs: `BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE` → `board/<target>/linux.config` (kernel
-6.12.103); `BR2_LINUX_KERNEL_INITRAMFS_SOURCE=$(BINARIES_DIR)/rootfs.cpio` on Ally (embedded in
+**7.4**, S83); `BR2_LINUX_KERNEL_INITRAMFS_SOURCE=$(BINARIES_DIR)/rootfs.cpio` on Ally (embedded in
 the bzImage, so the EFI stub needs no external initrd); `BR2_ROOTFS_OVERLAY` =
 `board/common/rootfs-overlay` (+ `board/dev/` on dev images only);
 `BR2_ROOTFS_USERS_TABLES` → `board/ally/users-table.txt` (creates `playos-game` 1001).
@@ -84,9 +84,11 @@ br2-external/
 └── package/                  one dir per package: Config.in + <pkg>.mk
 ```
 
-Twelve PlayOS packages: `playos-init`, `playos-runtime`, `playos-compositor`,
-`playos-platform-api`, `playos-shell`, `playos-raylib`, `playos-overlay`, `playos-installer`,
-`playos-net`, `playos-recovery`, `playos-samples`, `playos-lvgl`.
+Sixteen PlayOS package recipes: `playos-boot`, `playos-compositor`, `playos-devd`,
+`playos-init`, `playos-installer`, `playos-lvgl`, `playos-net`, `playos-overlay`,
+`playos-platform-api`, `playos-raylib`, `playos-raylib-gl43`, `playos-recovery`,
+`playos-runtime`, `playos-samples`, `playos-shell`, `playos-update-fetch`. Fifteen are in
+`PLAYOS_LOCAL_PACKAGES` (all but `playos-update-fetch`, which uses the same local-site recipe).
 
 Each is a `SITE_METHOD = local` cmake package: `SITE` points at `../src/<pkg>` (a symlink into
 this workspace, or a clone), and `playos-init.mk` installs the binary as `/init` through a
@@ -106,8 +108,9 @@ No `playos-b` on live media — slot B is created on the **target** disk at inst
 installed layout is five partitions: ESP, `playos-a`, `playos-b`, `misc`, `playos-data`).
 `sgdisk` is used when available, `sfdisk` otherwise (same layout, different syntax).
 
-**QEMU** does not use the disk scripts: `qemu-boot-check.sh` boots
-`-kernel bzImage -initrd rootfs.cpio` under OVMF with a 256 MiB `data.img` (ext4, label
+**QEMU** does not use the disk scripts: `qemu-boot-check.sh` boots `-kernel bzImage` under
+OVMF with the initramfs **embedded** (the redundant `-initrd` was dropped in S84; the
+production path boots SeaBIOS without OVMF) and a 256 MiB `data.img` (ext4, label
 `playos-data`), captures the serial console and asserts the boot-stage marker.
 `qemu-pivot-check.sh` builds a synthetic installed disk and verifies slot pivot **and** the
 forced rollback (`boot_count >= 3 && health != good`, read back from `boot.json`).

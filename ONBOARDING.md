@@ -1,6 +1,6 @@
 # Onboarding — 10 minutes
 
-> **scope** human narrative for a first day · **last-verified** 2026-11-12 ·
+> **scope** human narrative for a first day · **last-verified** 2026-12-24 ·
 > **source of truth** `playos-spec/` · **cost** ~1k tokens
 >
 > Agents: start at [`AGENTS.md`](AGENTS.md) instead — it routes by task. This page is the story.

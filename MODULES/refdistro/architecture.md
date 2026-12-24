@@ -1,16 +1,20 @@
 # playos-refdistro — internal architecture
 
 > **scope** internal structure, install engine, standalone installer state machine, concurrency and
-> ownership of the four in-repo C programs in `playos-refdistro` · **last-verified** 2026-11-12 ·
-> **source of truth** `playos-refdistro/src/` (read 2026-11-12) · **cost** ~2k tokens
+> ownership of the in-repo C programs in `playos-refdistro` · **last-verified** 2026-12-24 ·
+> **source of truth** `playos-refdistro/src/` (re-read 2026-12-24; install-engine detail from
+> 2026-11-12) · **cost** ~2k tokens
 
 The module boundary, entry points and interfaces live in [`index.md`](index.md); this page is the
-internal view — how the four programs are wired, the order an install runs, and where the design bends.
+internal view — how the embedded programs are wired, the order an install runs, and where the design bends.
 
-## Four programs, one install engine
+## Embedded programs, one install engine
 
 Everything real sits in `src/`; the build system is only packaging — the installer is a clean
-engine/front-end split, the other three programs are self-contained.
+engine/front-end split, and the overlay/net/recovery/devd/update-fetch/boot programs are
+self-contained. The dev companion (`playos-devd`, S30/S41–S45), internet-update fetch helper
+(`playos-update-fetch`, S23.3) and the frozen boot manager (`playos-boot`, S46/ADR-0016) were
+added after the 2026-11-12 review below.
 
 | Group | Files | Responsibility |
 |---|---|---|
