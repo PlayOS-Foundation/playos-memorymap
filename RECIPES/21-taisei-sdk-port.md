@@ -55,7 +55,7 @@ $P games terminate $ID                 # expect init exited code=0 signal=0, Sav
 
 - **Remove `<id>.old` after verification:** the devd `games list` scan also reads `/data/games/<id>.old/manifest.json`
   and lists the same game twice; `rm -rf /data/games/<id>.old` once verified.
-- **Build traps:** keep `--wrap-mode=nofallback`, `-Dallocator=libc`, `-Db_lto=false`,
+- **Build traps:** keep `--wrap-mode=nofallback`, `-Dallocator=libc`, LTO enabled (requires the current SDK export with `toolchain/lib/bfd-plugins/liblto_plugin.so`),
   `-Ddefault_library=shared -Dkoishi:default_library=static`; the patched copy gets `.VERSION=1.4.6` so
   `git describe --dirty` does not change the version. The cross file must point at the host `pkg-config`.
 - **Fullscreen:** the PlayOS compositor sizes xdg_toplevels to the output without advertising xdg fullscreen

@@ -59,7 +59,7 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-047 | SDL3 built without desktop GL / virtual joystick; `unknown push op` on update; SSH `reboot` does nothing | `SDL_HIDAPI` gates `SDL_VIRTUAL_JOYSTICK`; assert `SDL_build_config.h`; stale same-name bundle in `/data/updates`; use devd `reboot` | G-047 |
 | G-048 | SDK Meson build fails with `-I.../sysroot/.../sdk/...`; `pkg-config` can't find framework pcs; export fails on `/usr` paths | Meson cross file must not set `sys_root` (PKG_CONFIG_SYSROOT_DIR); cross-file template resolved per build; normalize literal `/usr`, `-L/usr/lib`, `-I/usr/include`; `libunibreak:` line | G-048 |
 | G-049 | SDL3 game: `Failed to create XKB context`; `SDL_Gamepad` never updates; no joystick events; window drops to shell; `MODE` inject becomes R3; emulator shell `eglGetDisplay failed` | bridge creates `$XDG_CONFIG_HOME/xkb`; `SDL_INIT_GAMEPAD`; `SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1`; don't mix 3.3 GL attrs with `SDL_CreateRenderer`; Mesa GLVND needs `mesa3d-dirclean`; devd uinput DB index shift (TL2/TR2) | G-049 |
-| G-050 | SDL3 fullscreen window stays 800x600 windowed on PlayOS; Taisei SDK build resolves sysroot `libSDL3.a`, LTO/mimalloc fails, `cglm/types.h` double sysroot | PlayOS compositor no xdg fullscreen state; `SDL_WINDOW_RESIZABLE`; `default_library=shared`; `b_lto=false`; `allocator=libc`; host `pkg-config`; `.VERSION` | G-050 |
+| G-050 | SDL3 fullscreen window stays 800x600 windowed on PlayOS; Taisei SDK build resolves sysroot `libSDL3.a`, LTO/mimalloc fails, `cglm/types.h` double sysroot | PlayOS compositor no xdg fullscreen state; `SDL_WINDOW_RESIZABLE`; `default_library=shared`; SDK `bfd-plugins` LTO plugin; `allocator=libc`; host `pkg-config`; `.VERSION` | G-050 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -891,9 +891,9 @@ GL43 links Wayland client/egl, EGL, atomic, libplayos, libc — not `libGL`/`lib
 - **LTO/mimalloc/version traps:** older SDK exports had no `toolchain/lib/bfd-plugins/liblto_plugin.so`, so `ar`
   archived `-flto` objects without a symbol table (`plugin needed to handle lto object`) and links lost symbols;
   `-Db_lto=false` worked around it. `export-sdk.sh` now links the plugin relative to the SDK root and `smoke.sh`
-  asserts an LTO compile/archive/link; the Taisei port keeps `-Db_lto=false` until revalidated. mimalloc wrap
-  fails cross-configure → `-Dallocator=libc`; patched copy dirty → `.VERSION=1.4.6`, fetch the git tag (not a
-  tarball), assert `Project version: 1.4.6`.
+  asserts an LTO compile/archive/link; the Taisei port now builds with LTO enabled (`b_lto=true`, revalidated).
+  mimalloc wrap fails cross-configure → `-Dallocator=libc`; patched copy dirty → `.VERSION=1.4.6`, fetch the git
+  tag (not a tarball), assert `Project version: 1.4.6`.
 - **`Resource/Storage/Cache path` lines missing from the game log:** Taisei logs them before attaching
   `storage/log.txt`, and release console levels are alerts only; set `TAISEI_LOGLVLS_CONSOLE=+I` and
   `TAISEI_LOGLVLS_STDERR=+I` (S107 wrapper).
