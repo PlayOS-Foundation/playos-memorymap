@@ -53,6 +53,8 @@ grep -E "Resource path|Storage path|Cache path|Created a new window|Taisei v|Usi
 $P games terminate $ID                 # expect init exited code=0 signal=0, Saved config/progress
 ```
 
+- **Remove `<id>.old` after verification:** the devd `games list` scan also reads `/data/games/<id>.old/manifest.json`
+  and lists the same game twice; `rm -rf /data/games/<id>.old` once verified.
 - **Build traps:** keep `--wrap-mode=nofallback`, `-Dallocator=libc`, `-Db_lto=false`,
   `-Ddefault_library=shared -Dkoishi:default_library=static`; the patched copy gets `.VERSION=1.4.6` so
   `git describe --dirty` does not change the version. The cross file must point at the host `pkg-config`.
