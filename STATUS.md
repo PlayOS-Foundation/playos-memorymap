@@ -97,7 +97,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `60ae728` | `60ae728` | — (S25 on-device LAN E2E; S26 BFF + `/activate` wiring) |
+| spec | `07d56e4` | `07d56e4` | — (S25 on-device LAN E2E; S26 BFF + `/activate` wiring) |
 | init | `c346cf9` | `c346cf9` | — (S25 account daemon + game bind) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `ea74125` | `ea74125` | — (download pause/stop controls) |
@@ -130,7 +130,7 @@ The Ally currently runs the `dev-v0.3.24` dev image (kernel `7.4.0`, slots a/b b
 15. **S83 Ally live-USB boots and on-device 3-strike rollback** — dev/production live USB images on 7.4 were built and production booted in QEMU, but not flashed to hardware (requires explicit flash authorization); the Ally was validated on the installed-path 7.4 kernel, and pivot/rollback + boot-manager fallback were verified in QEMU.
 16. **S64 benchmark follow-ups** — `device-bench.yml` dispatch needs the workflow on the default branch; QEMU schema validation waits for a freshly built dev image with the WSI sample set; production image rebuild/lint and an S84 Buildroot/Mesa baseline refresh remain open.
 17. **S84 follow-ups** — Ally live-USB boot/flash on the S84 stack requires explicit flash authorization (installed-path + QEMU production cover the image); on-device 3-strike rollback was not repeated (QEMU pivot/boot-manager covered); the post-update Wi-Fi association needed one reconnect from the Network screen before SSH was reachable (watch on future wpa_supplicant 2.12.2 / firmware 20261124 updates).
-18. **S25 residual device checks** — device-code link, ticket, reboot persistence, refresh flow, unlink/revoke and screenshots are verified on the Ally; on-device masked-OSK email/password link, game Landlock denial probe for `/data/profiles/<id>/auth` and `/data/system/account`, offline `revoke_pending` retry, and two-tenant/relink behavior were not separately exercised on device (host/real-stack E2E covers password link, Landlock unit path and revoke_pending).
+18. **S25 residual device checks** — device-code link, ticket, reboot persistence, refresh flow, unlink/revoke, screenshots and the on-device masked-OSK email/password link (verified 2026-12-25 on 0.3.25 + LAN stack: System → Account → Y, `nikmes@gmail.com` → Linked; sealed token + `linked_account_id` + ticket verified) are done on the Ally; game Landlock denial probe for `/data/profiles/<id>/auth` and `/data/system/account`, offline `revoke_pending` retry, and two-tenant/relink behavior were not separately exercised on device (host/real-stack E2E covers Landlock unit path and revoke_pending).
 
 ## Next up
 
