@@ -1,7 +1,7 @@
 # Device profiles — hardware contract and runtime wiring
 
 > **module** cross-cutting: `playos-reference-devices` profiles → image artifact → runtime consumers ·
-> **last-verified** 2026-12-24 · **source of truth** `playos-spec/src/device-profiles.md` and
+> **last-verified** 2026-12-25 · **source of truth** `playos-spec/src/device-profiles.md` and
 > `playos-spec/schemas/device-profile-v1.json` (Sprint 86), `playos-spec/src/sprints/Sprint-86.md`–`Sprint-89.md` ·
 > **cost** ~1.6k tokens
 
@@ -13,15 +13,25 @@ compositor or platform API per device. The authoring source is
 `playos-reference-devices/<device>/device-profile.toml`; the three profiles are `rog-ally`,
 `generic-desktop` and `asus-ultrabook`.
 
-## Current state (2026-12-24)
+## Current state (2026-12-25)
 
-- Profiles are **metadata only**. No component reads them at build or runtime; the image
-  uses per-target Buildroot defconfigs and runtime hardware probing (battery, thermal,
-  backlight, EDID, controller, touch).
-- `playos-reference-devices` README/AGENTS/gen-context/ROADMAP explicitly say the profiles
-  are not runtime-wired and cite a pending JSON schema (`playos-spec/schemas/` currently has
-  only `catalog-v1.json`, `game-manifest-v1.json`, `gpk-header-v1.json`).
-- Current device-specific behavior lives in code/docs:
+- **S86 done:** normative v1 contract + JSON schema + validated/normalized profiles and
+  fixtures/CI in `playos-reference-devices` (`bd9c9ef`).
+- **S87 done:** build-time export and per-target selection are wired in `playos-refdistro`
+  (`0f780a2`):
+  - `playos-reference-devices` pinned by `PLAYOS_REFERENCE_DEVICES_COMMIT=bd9c9ef…` in
+    `versions.lock`, cloned/checked out into `src/playos-reference-devices` by `make setup`;
+  - `scripts/export-device-profile.py` (stdlib-only, mirrors the v1 schema) validates TOML,
+    emits canonical JSON and a SHA-256 sidecar, and fails on invalid/missing/mismatched profiles;
+  - Buildroot package `playos-device-profile` installs
+    `/usr/share/playos/device-profile.json` + `/usr/share/playos/device-profile.sha256`;
+  - all five defconfigs select an explicit profile (Ally dev/prod → `rog-ally`;
+    QEMU/emulator/Intel → `generic-desktop`), enforced by `scripts/verify-versions.sh`;
+  - `scripts/check-device-profile.sh` asserts the installed id/schema/hash in target,
+    squashfs and cpio artifacts; image workflows run it automatically; a lightweight
+    `device-profile.yml` CI workflow runs exporter/fixture/schema-drift tests.
+- **Not yet runtime-wired:** no C component reads the profile yet (Sprint 88 loader/API, then
+  Sprint 89 consumers). Current device-specific behavior still lives in code:
   - reserved Home/System and Quick Settings aliases in `playos-compositor/src/system_button.c`,
     `playos-shell/src/input.c`, `playos-overlay/main.c` and `playos-platform-api`'s evdev
     backend;
@@ -40,9 +50,9 @@ playos-reference-devices/*/device-profile.toml   (authoring, TOML, schema v1)
         │  S86: spec contract + JSON schema + validation
         ▼
 playos-spec/src/device-profiles.md + schemas/device-profile-v1.json
-        │  S87: build-time validate/export, per-target selection
+        │  S87: build-time validate/export, per-target selection (done)
         ▼
-/usr/share/playos/device-profile.json          (read-only image artifact)
+/usr/share/playos/device-profile.json          (read-only image artifact, + .sha256 sidecar)
         │  S88: cached libplayos loader + playos_device_* API
         ▼
 playos-init boot log/status   playos-platform-api   S89 consumers:
@@ -67,13 +77,16 @@ playos-init boot log/status   playos-platform-api   S89 consumers:
 - **Quirks:** Ally xpad face-swap, Armoury Crate/Command Center/volume aliases are profile
   data with built-in fallback; no profile write/mutation path from `/data` or games.
 
-### Target selection (S87)
+### Target selection (S87, implemented)
 
 | Target defconfig(s) | Profile id |
 |---|---|
 | `playos_ally_defconfig`, `playos_ally_production_defconfig` | `rog-ally` |
 | `playos_qemu_x86_64_defconfig`, `playos_emulator_defconfig` | `generic-desktop` |
 | `playos_intel_pc_defconfig` | `generic-desktop` (Ultrabook stays reference-only until bring-up) |
+
+`verify-versions.sh` fails on empty/unknown/mismapped selection; the exporter fails the
+package build if the TOML is invalid, missing or its `device.id` differs from the selection.
 
 ## Sprint path
 
@@ -90,20 +103,24 @@ playos-init boot log/status   playos-platform-api   S89 consumers:
 |---|---|
 | Change profile schema or capability/action vocabulary | `playos-spec/src/device-profiles.md`, `playos-spec/schemas/device-profile-v1.json` (S86) |
 | Add or edit a device profile | `playos-reference-devices/<device>/device-profile.toml` + README/validation checklist |
-| Change which profile a target selects or how it is installed | `playos-refdistro` defconfigs + profile package + `versions.lock` (S87) |
+| Change which profile a target selects or how it is installed | `playos-refdistro` defconfigs (`BR2_PLAYOS_DEVICE_PROFILE`) + `br2-external/package/playos-device-profile/` + `scripts/export-device-profile.py` + `versions.lock` (S87) |
 | Change runtime loading/query API or capability merge | `playos-platform-api` loader + `include/playos/playos_device.h` (S88) |
 | Change device-specific input mapping/quirks | `playos-compositor/src/system_button.c`, `playos-shell/src/input.c`, `playos-refdistro/src/playos-overlay/main.c`, `playos-platform-api/src/backends/backend_evdev.c` (S89) |
 | Inspect active profile/capabilities/mismatches | `playos-dev doctor` / profile diagnostics in `playos-tools` + `playos-devd` (S89) |
 
 ## Validation and gaps
 
-- Planned evidence: schema/validator CI; image assertions for QEMU/emulator/Intel/Ally;
-  `libplayos` host tests; init log/status; QEMU `generic-desktop`; Ally `rog-ally` input,
-  volume, quirk and overlay-toggle checks; dev diagnostics output.
-- Open gaps until the lane closes: no normative schema/doc, no installed profile, no loader
-  or public API, hardcoded aliases/quirks, and no profile/capability diagnostics. Track status
-  in [`../STATUS.md`](../STATUS.md) and the sprint Result sections.
-- Do not confuse profile metadata with runtime behavior until S86–S89 land; the current
+- **S87 evidence:** `make device-profile-test` (exporter↔schema drift, deterministic export,
+  valid/invalid fixtures, id mismatch); Buildroot `playos-device-profile` rebuilt in
+  `output/ally` → `/usr/share/playos/device-profile.json` `id=rog-ally` sha256 `1f11ba20…`,
+  verified via `scripts/check-device-profile.sh` against target, synthetic squashfs and cpio;
+  CI Device Profile Export Check run `51775040428` **success** (refdistro `0f780a2`).
+- **Still open:** no runtime loader/public `playos_device_*` API (S88); no consumer migration
+  or quirk cleanup, no profile/capability diagnostics (S89); full per-target image rebuilds
+  with the new package run on the next CI builds (assertion steps now added to all image
+  workflows); `asus-ultrabook` remains reference-only until a bring-up target selects it.
+- Track status in [`../STATUS.md`](../STATUS.md) and the sprint Result sections.
+- Do not treat the installed profile as runtime behavior until S88/S89 land; the current
   runtime remains capability-probing + per-target defconfigs.
 
 ## Read next

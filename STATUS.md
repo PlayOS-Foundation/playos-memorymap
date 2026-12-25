@@ -1,7 +1,7 @@
 # STATUS
 
 > **scope** the only current-state document in this map ·
-> **last-verified** 2026-12-24 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
+> **last-verified** 2026-12-25 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
 > **cost** ~5.5k tokens
 >
 > States: `done` · `progress` · `spec` (specified, no code) · `parked` (code done, verification open).
@@ -82,7 +82,7 @@
 | **84** | **done** | host + QEMU + emulator + Intel + Ally installed | Buildroot and graphics stack refresh 2026-12-23 (S84): Buildroot pin `b13b064` (`2027.02-git`), all five defconfigs `..._CUSTOM_7_4=y` on kernel 7.4; Buildroot-selected Mesa 26.3.2, linux-firmware 20261124 (743 AMDGPU files), wlroots 0.20.2, wayland-protocols 1.50, wpa_supplicant 2.12.2, curl 8.24.0, dhcpcd 10.5.3, wireless-regdb 2026.09.03, libopenssl 3.5.10, binutils 2.46.1; `playos-boot.mk`/boot-manager `--output-target=efi-app-x86_64`, six QEMU/emulator scripts drop redundant `-initrd`; QEMU boot/pivot/update E2E 21/21/shell E2E 26/26 KVM/boot-manager pass, emulator bunnymark PASS, Intel PC built (i915; hardware boot not claimed), Ally dev+prod built; v3 bundle `playos-0.3.23` (rootfs `7ff8805…`, boot `2b3ddc2…` matching dev `bzImage.install`) applied to slot a; Ally `uname -r 7.4.0`, `playos.installed=1`, `gfx_probe` root+sandbox PASS (GLES 3.2 / GL 4.6 Core Mesa 26.3.2, Vulkan 1.4.363 RADV), raw GLES3/GL46/Vulkan WSI + cel-shading + Raylib GL43 (55.86 fps) rendered, DCN 3.1.4/CS35L41×2/MT7921E (20261027 firmware)/xpad+ASUS HID/AMD-Vi/microcode 0x0a704107/sandbox (uid 1001, NoNewPrivs, Seccomp=2) verified, boot ready 3.139 s (S83 2.953 s), dev squashfs 77,410,304 B (+6.35 MB) / prod 72,441,856 B; tampered bundle rejected `invalid_bundle`, slot a unchanged; parked: Ally live-USB boot, S64 baseline refresh on S84 stack, on-device 3-strike rollback (QEMU-covered) |
 | **85** | **done** | host (docs) | Agent build/validation/release skill authored 2026-12-23 (S85): canonical `playos-refdistro/.kimi-code/skills/playos-build-release/SKILL.md` (~3.6k tokens: preflight/discovery, pin/kernel/Buildroot updates, build + validation matrices, tag/release flow, S83/S84 gotchas, evidence pointers) + user shim `~/.kimi-code/skills/playos-build-release.md` + refdistro `AGENTS.md` pointer; dry-run verified `verify-versions.sh`, `bash -n` on 15 scripts, 7 `gh workflow view` checks, all cited targets/paths/frontmatter, and a non-publishing `qemu-boot-check.sh` pass; no tags/publication/flash; spec `60913a0` + refdistro `220add3` |
 | **86** | **done** | host/CI | Device Profile Contract and Schema (2026-12-25): `playos-spec` `device-profiles.md` + `schemas/device-profile-v1.json`; all three `device-profile.toml` normalized (`schema_version = 1`); `validate-device-profiles.py` + 8 fixtures + `.github/workflows/device-profiles.yml`; runtime/build wiring gates S87–S89 |
-| 87 | spec | — | Build-Time Profile Export and Image Selection; after S86 |
+| **87** | **done** | host + CI + ally target | Build-Time Profile Export and Image Selection (2026-12-25): `playos-refdistro` `0f780a2` — stdlib exporter/validator `scripts/export-device-profile.py` (schema-drift/fixture tests), Buildroot package `playos-device-profile` → `/usr/share/playos/device-profile.json` + `.sha256`, `PLAYOS_REFERENCE_DEVICES_COMMIT=bd9c9ef` pin + `make setup` clone, explicit per-target selection in all 5 defconfigs (Ally dev/prod → `rog-ally`; QEMU/emulator/Intel → `generic-desktop`), `verify-versions.sh` mapping checks, `check-device-profile.sh` in target/squashfs/cpio + image workflows; evidence: `make device-profile-test` pass, Buildroot `output/ally` target + synthetic squashfs/cpio checks (`rog-ally`, `1f11ba20…`), CI Device Profile Export Check `51775040428` success; spec `49c2118`; **parked:** full five-target image rebuilds (assertions run on next CI builds; runtime loader is S88) |
 | 88 | spec | — | Runtime Device Profile Loader and Public Device API; after S87 |
 | 89 | spec | — | Consumer Migration, Hardware Quirks and Profile Diagnostics; after S88 |
 | 90–95 | spec | — | SDK lane S90–S95 (docs/skills → CLI → bundle → `.gpk` → deploy → content/API/agent); `MODULES/sdk.md`, roadmap Lane M |
@@ -99,19 +99,20 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `b2875fb` | `b2875fb` | — (S25/S26/S101/S102 results; S86 device profiles done) |
+| spec | `49c2118` | `49c2118` | — (S25/S26/S101/S102 results; S86/S87 device profiles done) |
 | init | `b58997f` | `b58997f` | — (S25 account daemon + S102 shared store profiles.json) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `5172cb5` | `5172cb5` | — (S102 `libplayos-store` + download pause/stop controls) |
 | platform-api | `b6e2ee7` | `b6e2ee7` | — (S25 account API + S101 `playos_account_register`; version 0.5.0) |
 | shell | `35f9c49` | `35f9c49` | — (S101 Account/registration + Home B fix + Downloads persistence + S102 shared store) |
 | samples | `22bcee2` | `22bcee2` | — (S64 optional PERF telemetry in benchmark samples) |
+| reference-devices | `bd9c9ef` | `bd9c9ef` | — (S86 validated profiles/fixtures; S87 consumes via Buildroot package) |
 | cloud | `73e105d` | `73e105d` | — (S27 identity + S25 account service/daemon + S26 BFF + S101 registration + S102 atomic write) |
 | raylib / buildroot | `dbc56a8` (6.0) / `b13b064` (2027.02-git) | — | — |
 
 Kernel `7.4` (S83; production readback and Ally live-USB boot remain parked). `versions.lock` is the contract for fresh clones and CI; the workspace
 builds the working tree because `src/playos-*` are symlinks to the sibling repos.
-The Ally currently runs the `dev-v0.3.24` dev image (kernel `7.4.0`, slots a/b both `0.3.24` good, active slot b); that image contains platform-api `5d8410a`, so the S25 Account crash fix `a1f2c11` lands in `dev-v0.3.25` (tagged 2026-12-24). Baselines `baselines/ally-1080p.json` (S64 full workload set, recorded 2026-12-23 on 0.3.22) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded on this device. Latest published dev tag is `dev-v0.3.24`. `dev-v0.3.3` is broken (no `/EFI`). Distribution build/validation/release playbook: `playos-refdistro/.kimi-code/skills/playos-build-release/SKILL.md` (user shim `~/.kimi-code/skills/playos-build-release.md`; S85).
+The Ally currently runs `dev-v0.3.25` (kernel `7.4`, active slot a, slots a/b `0.3.25`/`0.3.24` good) with S101/S102 shell/daemon hot-swaps; the latest completed published dev tag is `dev-v0.3.26`, and `dev-v0.3.27` (includes S102 + Home-B/downloads persistence) was tagged and its build (`51774037792`) was still in progress at 2026-12-25 11:05 UTC. Baselines `baselines/ally-1080p.json` (S64 full workload set, recorded 2026-12-23 on 0.3.22) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded on this device. Latest completed published dev tag is `dev-v0.3.26`. `dev-v0.3.3` is broken (no `/EFI`). Distribution build/validation/release playbook: `playos-refdistro/.kimi-code/skills/playos-build-release/SKILL.md` (user shim `~/.kimi-code/skills/playos-build-release.md`; S85).
 
 ## Parked checks (code done, proof missing)
 
@@ -133,6 +134,7 @@ The Ally currently runs the `dev-v0.3.24` dev image (kernel `7.4.0`, slots a/b b
 16. **S64 benchmark follow-ups** — `device-bench.yml` dispatch needs the workflow on the default branch; QEMU schema validation waits for a freshly built dev image with the WSI sample set; production image rebuild/lint and an S84 Buildroot/Mesa baseline refresh remain open.
 17. **S84 follow-ups** — Ally live-USB boot/flash on the S84 stack requires explicit flash authorization (installed-path + QEMU production cover the image); on-device 3-strike rollback was not repeated (QEMU pivot/boot-manager covered); the post-update Wi-Fi association needed one reconnect from the Network screen before SSH was reachable (watch on future wpa_supplicant 2.12.2 / firmware 20261124 updates).
 18. **S25 residual device checks** — device-code link, ticket, reboot persistence, refresh flow, unlink/revoke, screenshots and the on-device masked-OSK email/password link (verified 2026-12-25 on 0.3.25 + LAN stack: System → Account → Y, `nikmes@gmail.com` → Linked; sealed token + `linked_account_id` + ticket verified) are done on the Ally; game Landlock denial probe for `/data/profiles/<id>/auth` and `/data/system/account`, offline `revoke_pending` retry, and two-tenant/relink behavior were not separately exercised on device (host/real-stack E2E covers Landlock unit path and revoke_pending).
+19. **S87 image assertions and full builds** — local Buildroot `playos-device-profile` rebuild + target/synthetic squashfs/cpio checks verified `rog-ally`; full five-target image builds were not rerun for close-out, so the new `check-device-profile.sh` steps (QEMU cpio, Ally dev/prod + Intel squashfs) are first exercised by the next CI image builds. Ally OTA to a build containing S87 is pending.
 
 ## Next up
 
@@ -144,8 +146,8 @@ Queue (2026-12-25; 1 → 21):
 4. **S101 — PlayOSUniverse On-Device Registration and Dedicated Account Screen** — **done** 2026-12-25: player-only on-device account creation + dedicated OpenXMB Account screen redesign (Lane B4); full image/OTA + human OSK walkthrough parked.
 5. **S102 — Shared Durable Store for Global and Per-Profile Persistence** — **done** 2026-12-25: shared C99 store + shell/init/account adoption + fault tests (Lane C0d); full image/OTA parked.
 6. **S86 — Device Profile Contract and Schema** — **done** 2026-12-25: contract + schema + validated profiles + CI (Lane L1).
-7. **S87 — Build-Time Profile Export and Image Selection** — after S86.
-8. **S88 — Runtime Device Profile Loader and Public Device API** — after S87.
+7. **S87 — Build-Time Profile Export and Image Selection** — **done** 2026-12-25: exporter/package/pin + per-target selection + image/CI assertions (Lane L2).
+8. **S88 — Runtime Device Profile Loader and Public Device API** — **next** (Lane L3; `playos-platform-api` + `playos-init`).
 9. **S89 — Consumer Migration, Hardware Quirks and Profile Diagnostics** — after S88.
 10. **S96 — ROG Ally ASUS WMI/Armoury Enablement and Firmware Power Profiles** — platform_profile/EPP mapping.
 11. **S97 — ROG Ally Suspend/S0i3 and MCU Wake** — after S96.
