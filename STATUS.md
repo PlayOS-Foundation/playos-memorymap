@@ -36,7 +36,7 @@
 | 23 | done | device + QEMU + CI | internet updates: 23.1–23.4 complete; **`dev-v0.3.4` on the Ally** (both slots 0.3.4 good, active A, `/EFI` mounted). Device verified: 0.3.2→0.3.4 apply; tampered manifest → `checksum_mismatch`, nothing staged; broken-rootfs bundle → 3-strike rollback (`slot_a boot_count 3 / bad`, active B) without USB, then slot A repaired. QEMU shell-driven E2E 26/26. Fixed on the way: clean-install `boot.json` version (init `30e5b68`), missing `/EFI` rootfs + uninitialized apply state (init `91e9752`, post-build `/EFI`) |
 | 24 | spec | — | marketplace v1 (P2 after S93) |
 | **26** | **done** | host + LAN HTTPS + device | website rewrite + SignUp/SignIn implemented in `playos-foundation` `8fadb5a..72dc579` (product rewrite, auth pages with validation + honest not-live state, 404/publishers); verified 2026-12-24 (no sprint/roadmap content, labelled inputs, static preview 200, deploy workflow unchanged); **BFF + `/activate` 2026-12-24:** `playos-cloud` `f20bcb9` Go web service (`cmd/web`, `internal/web`: `/auth/login` PKCE S256, `/auth/register`, `/auth/social/{google|github}`, `/auth/callback` RS256 ID-token verify, in-memory session, `/auth/logout`, `/auth/session`, `/activate` redirect to Keycloak device verification, static site, `Dockerfile.web`, compose/Caddy/docs/CI), `playos-foundation` `1c7bedc`..`ce315f7` live-BFF detection + redirects (signup links go straight to Keycloak `/auth/register`; social buttons removed pending implementation; static Pages stays not-live); Go tests green; LAN verified on `https://playos.lan:8443` (login → session; `/activate?user_code=VCXO-NGYN` → Keycloak consent → `Device Login Successful` → Ally linked via `/activate`); **parked:** live Google/GitHub smoke needs internet-visible HTTPS callback |
-| **25** | **done** | device + host + LAN stack | PlayOSUniverse P1 (device linking) implemented 2026-12-24: `playos-cloud` `45f7655` (+ `63e7ac0`) Go account service (`cmd/accountd`, OpenAPI, migrations, tenant issuer map + Keycloak JWKS validation, Ed25519 tickets/JWKS rotation), C99 musl `daemon/` (`playos-account`: sealing, device/password/refresh rotation/revoke, ticket JWKS verification/cache, unlink/`revoke_pending`, SCM_RIGHTS game bind), TLS mock + integration; `playos-init` `c346cf9` supervision/AccountLinkChanged/AccountGameBind; `playos-platform-api` `5d8410a` + `a1f2c11` `playos_account.h` + transport (7/7 tests); `playos-shell` `0a9b58c` System Account panel (21/21 + wiring); refdistro package/pins `dd825a7`; evidence: Go tests, daemon CTest 3/3 + mock integration, real Keycloak+accountd+Postgres E2E (password link, ticket verify, init notifications, unlink/revoke), Ally toolchain musl cross-compile; **Ally LAN E2E 2026-12-24** on `dev-v0.3.24` (kernel 7.4.0): device-code link via `auth.playos.lan:8443` (`PAYE-CLLY` → `allytest`), sealed token `PLSA1` 0600/0700, `linked_account_id` set, bind ticket verified (iss/aud/tenant/sub), reboot persistence + refresh flow, unlink X→A cleared token/`linked_account_id` and revoked; **fix `a1f2c11`** (libplayos `frame_recv_json` use-after-free crashed Account entry on musl; verified on-device via bind mount, ships in `dev-v0.3.25`); **parked:** on-device OSK password link, game Landlock denial probe, offline `revoke_pending` retry, two-tenant/relink device; social live smoke pending |
+| **25** | **done** | device + host + LAN stack | PlayOSUniverse P1 (device linking) implemented 2026-12-24: `playos-cloud` `45f7655` (+ `63e7ac0`) Go account service (`cmd/accountd`, OpenAPI, migrations, tenant issuer map + Keycloak JWKS validation, Ed25519 tickets/JWKS rotation), C99 musl `daemon/` (`playos-account`: sealing, device/password/refresh rotation/revoke, ticket JWKS verification/cache, unlink/`revoke_pending`, SCM_RIGHTS game bind), TLS mock + integration; `playos-init` `c346cf9` supervision/AccountLinkChanged/AccountGameBind; `playos-platform-api` `5d8410a` + `a1f2c11` `playos_account.h` + transport (7/7 tests); `playos-shell` `0a9b58c` System Account panel (21/21 + wiring); refdistro package/pins `dd825a7`; evidence: Go tests, daemon CTest 3/3 + mock integration, real Keycloak+accountd+Postgres E2E (password link, ticket verify, init notifications, unlink/revoke), Ally toolchain musl cross-compile; **Ally LAN E2E 2026-12-24** on `dev-v0.3.24` (kernel 7.4.0): device-code link via `auth.playos.lan:8443` (`PAYE-CLLY` → `allytest`), sealed token `PLSA1` 0600/0700, `linked_account_id` set, bind ticket verified (iss/aud/tenant/sub), reboot persistence + refresh flow, unlink X→A cleared token/`linked_account_id` and revoked; **fix `a1f2c11`** (libplayos `frame_recv_json` use-after-free crashed Account entry on musl; verified on-device via bind mount, ships in `dev-v0.3.25`); on-device OSK email/password link verified 2026-12-25 on 0.3.25 (`nikmes@gmail.com` → Linked, sealed token + `linked_account_id` + ticket); **parked:** game Landlock denial probe, offline `revoke_pending` retry, two-tenant/relink device; social live smoke pending |
 | **27** | **done** | host + LAN HTTPS | identity backbone implemented in `playos-cloud` `identity/` (commit `90b9c64`): pinned Keycloak 26.1.5 / PostgreSQL 16.15 / Caddy 2.8.4, realm as code (`playos-web` PKCE S256 + `playos-device` device grant + S25 password grant; roles admin/player/publisher with default `player`; claims sub/email/email_verified/preferred_username/roles/tenant in ID+access tokens; Google/GitHub `trustEmail=false`), render/apply/secrets/drift/scan scripts, 12/12 localhost contract tests, 11/11 LAN HTTPS tests (`auth.playos.lan:8443`, internal CA, Caddy LAN-IP-bound/Keycloak loopback), drift stable twice, verified-email negative fixture (explicit link, no auto-link), tenant-2 realm verified; guide `docs/identity-selfhost.md`, CI `.github/workflows/identity.yml` (not run on GitHub here); live Google/GitHub smoke pending tunnel/public callback; host ufw unmodified; separate clean VM not performed; Discord/Facebook post-v1 |
 | 39 | parked | device | local-only Galaga PSP port: musl+glibc builds, install, launch, 4× fill with a widened 480 px field and 20-column/80-enemy formation, uncapped per-press fire, smooth ship movement, bullet shimmer + exhaust trails + acceleration, 99 lives + dual start (1920×1088, 8 px overscan), 120 Hz render/60 Hz logic; controller/audio human check parked |
 | 40 | done | device (user) | HDMI hotplug fix (per-output listeners/addons) + Mirror / Only External policy + Display row; runtime bind-mount/devd deploy, user-confirmed with 4K monitor |
@@ -87,6 +87,7 @@
 | 89 | spec | — | Consumer Migration, Hardware Quirks and Profile Diagnostics; after S88 |
 | 90–95 | spec | — | SDK lane S90–S95 (docs/skills → CLI → bundle → `.gpk` → deploy → content/API/agent); `MODULES/sdk.md`, roadmap Lane M |
 | 96–100 | spec | — | ROG Ally 7.4 hardware lane (ASUS WMI/Armoury + profiles → suspend/S0i3 → battery/TDP/display → Bluetooth → DRM panic); roadmap Lane N |
+| 101 | spec | — | PlayOSUniverse on-device registration (accountd create + Keycloak service account, daemon/libplayos, OSK wizard) + dedicated OpenXMB Account screen redesign; `Sprint-101.md`, roadmap Lane B (B4) |
 | **81** | **reverted** | host + Ally GLES | Reverted 2026-12-23 (`shell 4675bef`): transitions removed after UX feedback — instant screen cuts. Historical: Shell screen transition framework implemented 2026-12-23 (S81): `shell_transition` pure helpers extended (fallback/snapshot-kind) + `shell.h` transition state; `main.c` owns reused `RenderTexture2D`, `shell_draw_screen`, FADE veil (180 ms), CROSSFADE/PUSH snapshot compositor (200/220 ms), input/tones/touch lockout, reduce-motion/critical bypass, suspend settle and snapshot-failure FADE fallback; `render_capture_begin/end` suppresses nested `BeginDrawing` for offscreen draws. Host build zero warnings + ctest **20/20** (`transition` extended, `screen_wiring` pass); Ally shell sha `0459423…` (`playos-shell` `3e21ed4`): logs `CROSSFADE 0→14 snapshot=1`, `PUSH 0→12 snapshot=1`, reverse, `FADE 0↔11 snapshot=0`; slow-duration screenshots confirmed upright/blended snapshot + FADE scrim; `reduce_motion=true` instant; no snapshot/ERROR/segfault lines; p50 16 ms/p95 20 ms around transitions. Parked: QEMU/software smoke + headless-shell snapshot (no headless shell backend) |
 | **82** | **reverted** | host + Ally GLES | Reverted 2026-12-23 with S81 (`shell 4675bef`): instant cuts restored. Historical: Screen transition choreography implemented 2026-12-23 (S82): `shell_transition_slide_direction_for_step` + `shell_switch_screen_dir` nav-step hints from `shell_topbar_update`/Home `home.nav_step` (wrap-aware) and touch user pill; top-level pairs with hint map to SLIDE (higher index → outgoing left, lower → right), contextual top-level entries stay FADE; PUSH compositor forward 1.0→1.04 / reverse 1.04→1.0 scale over live incoming; `shell_transition_advance` settles on reduce_motion/resize; 20/20 host tests + zero warnings. Ally shell sha `7ff7c0b7…` (`playos-shell` `d36365a`): logs `SLIDE kind=3 dir=-1 0→14`, reverse `14→0 dir=1`, wrap `0→2 dir=1`, `PUSH 0→12 dir=1`/`12→0 dir=-1`, `FADE 0↔11`, `14→0`; slow captures confirmed directional slide offset; p50 16 ms/p95 20 ms/max 20.4–21.1 ms; no ERROR/segfault. Parked: touch injection not available via `playos-dev input`, QEMU smoke |
 
@@ -97,7 +98,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `07d56e4` | `07d56e4` | — (S25 on-device LAN E2E; S26 BFF + `/activate` wiring) |
+| spec | `376417c` | `376417c` | — (S25 on-device LAN E2E; S26 BFF + `/activate` wiring; S101 specified) |
 | init | `c346cf9` | `c346cf9` | — (S25 account daemon + game bind) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `ea74125` | `ea74125` | — (download pause/stop controls) |
@@ -134,27 +135,28 @@ The Ally currently runs the `dev-v0.3.24` dev image (kernel `7.4.0`, slots a/b b
 
 ## Next up
 
-Queue (2026-12-24; 1 → 19):
+Queue (2026-12-25; 1 → 20):
 
 1. **S27 — Identity Backbone (Keycloak)** (`playos-cloud`) — **done 2026-12-24** (live social smoke via tunnel pending).
 2. **S25 — PlayOSUniverse P1 (device linking)** — **done** 2026-12-24 (host + real-stack E2E + Ally LAN device E2E; residual OSK/Landlock/offline device checks parked — see Sprints table).
 3. **S26 — Website rewrite + SignUp/SignIn** (`playos-foundation` + `playos-cloud`) — **done** 2026-12-24 (frontend + BFF/`/activate` verified on LAN; live social smoke pending).
-4. **S86 — Device Profile Contract and Schema** — profile/schema + capability ids.
-5. **S87 — Build-Time Profile Export and Image Selection** — after S86.
-6. **S88 — Runtime Device Profile Loader and Public Device API** — after S87.
-7. **S89 — Consumer Migration, Hardware Quirks and Profile Diagnostics** — after S88.
-8. **S96 — ROG Ally ASUS WMI/Armoury Enablement and Firmware Power Profiles** — platform_profile/EPP mapping.
-9. **S97 — ROG Ally Suspend/S0i3 and MCU Wake** — after S96.
-10. **S98 — ROG Ally Battery Care, TDP and Display Controls** — after S96 + S89.
-11. **S99 — ROG Ally Bluetooth (MT7922) Radio and Controller Support** — after S96 + S89.
-12. **S100 — ROG Ally DRM Panic Diagnostics** — after S96.
-13. **S90 — SDK Truth, Documentation and Agent Surface** — independent.
-14. **S91 — Unified `playos` CLI and Project Scaffolding** — after S90.
-15. **S93 — Deterministic `.gpk` Packaging, Signing and Store Tooling**.
-16. **S24 — Marketplace v1 (P2 store client/official store/E2E)** — after S93 + S27 roles.
-17. **S92 — Reproducible Standalone SDK Distribution and Versioning**.
-18. **S94 — SDK Device Deploy, Run and Log Loop** — after S91 + S93.
-19. **S95 — SDK Developer Content, API Cookbook and Agent Integration** — after S94/S92.
+4. **S101 — PlayOSUniverse On-Device Registration and Dedicated Account Screen** — **specified** 2026-12-25: player-only on-device account creation + dedicated OpenXMB Account screen redesign (Lane B4).
+5. **S86 — Device Profile Contract and Schema** — profile/schema + capability ids.
+6. **S87 — Build-Time Profile Export and Image Selection** — after S86.
+7. **S88 — Runtime Device Profile Loader and Public Device API** — after S87.
+8. **S89 — Consumer Migration, Hardware Quirks and Profile Diagnostics** — after S88.
+9. **S96 — ROG Ally ASUS WMI/Armoury Enablement and Firmware Power Profiles** — platform_profile/EPP mapping.
+10. **S97 — ROG Ally Suspend/S0i3 and MCU Wake** — after S96.
+11. **S98 — ROG Ally Battery Care, TDP and Display Controls** — after S96 + S89.
+12. **S99 — ROG Ally Bluetooth (MT7922) Radio and Controller Support** — after S96 + S89.
+13. **S100 — ROG Ally DRM Panic Diagnostics** — after S96.
+14. **S90 — SDK Truth, Documentation and Agent Surface** — independent.
+15. **S91 — Unified `playos` CLI and Project Scaffolding** — after S90.
+16. **S93 — Deterministic `.gpk` Packaging, Signing and Store Tooling**.
+17. **S24 — Marketplace v1 (P2 store client/official store/E2E)** — after S93 + S27 roles.
+18. **S92 — Reproducible Standalone SDK Distribution and Versioning**.
+19. **S94 — SDK Device Deploy, Run and Log Loop** — after S91 + S93.
+20. **S95 — SDK Developer Content, API Cookbook and Agent Integration** — after S94/S92.
 
 **Optional:** S65 → S66; S20.
 
