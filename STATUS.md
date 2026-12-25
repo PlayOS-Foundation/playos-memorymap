@@ -105,7 +105,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `05b35b2` | `05b35b2` | — (S25/S26/S101/S102/S86–S89/S96 results; S103 in progress, CI green) |
+| spec | `9caab8b` | `9caab8b` | — (S25/S26/S101/S102/S86–S89/S96 results; S103 VPS deployment path + prep kit) |
 | init | `3758054` | `3758054` | — (S88 device profile status + S96 platform_profile writer; S25/S102) |
 | compositor | `1d8ea05` | `1d8ea05` | — (S89 profile reserved-button mapping + boot splash) |
 | runtime | `5172cb5` | `5172cb5` | — (S102 `libplayos-store` + download pause/stop controls) |
@@ -113,7 +113,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 | shell | `ef18772` | `ef18772` | — (S89 profile action mapping + S101/S102) |
 | samples | `22bcee2` | `22bcee2` | — (S64 optional PERF telemetry in benchmark samples) |
 | reference-devices | `0e59221` | `0e59221` | — (S86 profiles/fixtures + S96 Ally sysfs contract notes) |
-| cloud | `73e105d` | `73e105d` | — (S27 identity + S25 account service/daemon + S26 BFF + S101 registration + S102 atomic write) |
+| cloud | `14e16cb` | `14e16cb` | — (S27 identity + S25 account service/daemon + S26 BFF + S101 registration + S102 atomic write + S103 VPS bootstrap/backup/runbook) |
 | raylib / buildroot | `dbc56a8` (6.0) / `b13b064` (2027.02-git) | — | — |
 
 Kernel `7.4` (S83; production readback and Ally live-USB boot remain parked). `versions.lock` is the contract for fresh clones and CI; the workspace
