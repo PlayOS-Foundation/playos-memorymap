@@ -1,7 +1,7 @@
 # ADRs — what is already decided
 
-> **scope** index of the 22 architecture decisions ·
-> **last-verified** 2026-12-24 · **source of truth** `playos-spec/src/adr/` ·
+> **scope** index of the 24 architecture decisions ·
+> **last-verified** 2026-12-25 · **source of truth** `playos-spec/src/adr/` ·
 > **cost** ~1k tokens
 
 Read the ADR before proposing a change that contradicts it; re-opening a decision needs a new
@@ -31,6 +31,8 @@ superseding ADR, not a commit. The "constrains you" column is the part that save
 | [0020](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0020-renderer-agnostic-sdk.md) | Renderer-agnostic SDK and multi-API graphics stacks (GL 4.6/GLES 3.2/Vulkan 1.3; raylib optional framework) | Do not add rendering to `libplayos`; renderers follow `game-window-contract.md`; raylib stays optional with ES3/GL43 variants |
 | [0021](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0021-shell-vector-rendering.md) | Shell vector rendering: analytic SDF primitives + CPU-prerasterized cached SVG assets; a general GPU vector-path renderer is deferred | Do not add NanoVG/nanovgXC or a stencil/EGL vector layer without meeting the adoption gate; keep SDF + cached SVG as the production path |
 | [0022](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0022-shell-vector-renderer-evaluation.md) | NanoVG / nanovgXC evaluation: **NO-GO now**, deferred with an adoption trigger | Re-opening the vector renderer requires a concrete path-rendering need and a superseding ADR; the S77 measurements are the baseline |
+| [0023](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0023-shared-durable-store.md) | Shared durable store (`libplayos-store`) for global and per-profile persistence: CRC32 envelope, atomic generations, quarantine/recovery, lock | New small JSON stores go through `libplayos-store`; do not add another ad-hoc atomic-write copy |
+| [0024](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/adr/ADR-0024-sdl3-framework.md) | SDL3 3.4 as a shared framework (images + SDK `frameworks/sdl3`) with a reusable `playos_sdl` bridge; SDL2/Vulkan off in Phase 1 | SDL ports link the image SDL3/dep stack via the SDK framework and the bridge; no X11/udev/proc allowlist changes, no per-game static SDL copies |
 
 ## Open questions the ADRs do not settle
 
