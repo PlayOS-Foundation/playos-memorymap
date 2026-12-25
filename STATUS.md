@@ -107,7 +107,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `026e890` | `026e890` | — (S25/S26/S101–S103/S86–S89/S96 results; S104–S108 Lane O close-out + SDL3 playbook) |
+| spec | `9ae3747` | `9ae3747` | — (S25/S26/S101–S103/S86–S89/S96 results; S104–S108 Lane O close-out + SDL3 playbook) |
 | init | `3758054` | `3758054` | — (S88 device profile status + S96 platform_profile writer; S25/S102) |
 | compositor | `1d8ea05` | `1d8ea05` | — (S89 profile reserved-button mapping + boot splash) |
 | runtime | `5172cb5` | `5172cb5` | — (S102 `libplayos-store` + download pause/stop controls) |
@@ -150,37 +150,35 @@ The Ally currently runs `dev-v0.3.29` (kernel `7.4.0`, active slot a, slot a `0.
 
 ## Next up
 
-Queue (2026-12-25; 1 → 27):
+Recommended remaining order (2026-12-25 revision; matches `playos-spec/src/sprints/roadmap.md`):
 
-1. **S27 — Identity Backbone (Keycloak)** (`playos-cloud`) — **done 2026-12-24** (live social smoke via tunnel pending).
-2. **S25 — PlayOSUniverse P1 (device linking)** — **done** 2026-12-24 (host + real-stack E2E + Ally LAN device E2E; residual OSK/Landlock/offline device checks parked — see Sprints table).
-3. **S26 — Website rewrite + SignUp/SignIn** (`playos-foundation` + `playos-cloud`) — **done** 2026-12-24 (frontend + BFF/`/activate` verified on LAN; live social smoke pending).
-4. **S101 — PlayOSUniverse On-Device Registration and Dedicated Account Screen** — **done** 2026-12-25: player-only on-device account creation + dedicated OpenXMB Account screen redesign (Lane B4); full image/OTA + human OSK walkthrough parked.
-5. **S102 — Shared Durable Store for Global and Per-Profile Persistence** — **done** 2026-12-25: shared C99 store + shell/init/account adoption + fault tests (Lane C0d); full image/OTA parked.
-6. **S86 — Device Profile Contract and Schema** — **done** 2026-12-25: contract + schema + validated profiles + CI (Lane L1).
-7. **S87 — Build-Time Profile Export and Image Selection** — **done** 2026-12-25: exporter/package/pin + per-target selection + image/CI assertions (Lane L2).
-8. **S88 — Runtime Device Profile Loader and Public Device API** — **done** 2026-12-25: loader/API + init status + QEMU/Ally validation (Lane L3).
-9. **S89 — Consumer Migration, Hardware Quirks and Profile Diagnostics** — **done** 2026-12-25: compositor/shell/overlay/devd/CLI profile migration + diagnostics (Lane L complete).
-10. **S96 — ROG Ally ASUS WMI/Armoury Enablement and Firmware Power Profiles** — **done** 2026-12-25: Ally kernel + platform_profile/EPP mapping + device validation (Lane N1).
-11. **S97 — ROG Ally Suspend/S0i3 and MCU Wake** — **next** (after S96; Lane N2).
-12. **S98 — ROG Ally Battery Care, TDP and Display Controls** — after S96 + S89.
-13. **S99 — ROG Ally Bluetooth (MT7922) Radio and Controller Support** — after S96 + S89.
-14. **S100 — ROG Ally DRM Panic Diagnostics** — after S96.
-15. **S90 — SDK Truth, Documentation and Agent Surface** — independent.
-16. **S91 — Unified `playos` CLI and Project Scaffolding** — after S90.
-17. **S93 — Deterministic `.gpk` Packaging, Signing and Store Tooling**.
-18. **S24 — Marketplace v1 (P2 store client/official store/E2E)** — after S93 + S27 roles.
-19. **S92 — Reproducible Standalone SDK Distribution and Versioning**.
-20. **S94 — SDK Device Deploy, Run and Log Loop** — after S91 + S93.
-21. **S95 — SDK Developer Content, API Cookbook and Agent Integration** — after S94/S92.
-22. **S103 — Public PlayOSUniverse Identity Exposure and Web Registration** — **in progress** 2026-12-25: code/config/tests + Pages wiring + Hetzner VPS prep kit landed; home-router path abandoned (double NAT); live VPS/DNS/ACME/`.env` cutover parked (Lane B5).
-23. **S104 — SDL3 Framework Runtime in Buildroot and Target Images** — **done** 2026-12-25 (Phase 1 #1; Lane O start; `ADR-0024` accepted; runtime image `0.3.30` slot b on the Ally; gates S105/S106 and Phase 2 runtime).
-24. **S105 — SDK SDL3 Framework Export and Meson Cross-Build Support** — **done** 2026-12-25 (Phase 1 #2; `sdk/frameworks/sdl3` + Meson cross build + `templates/sdl3-game`; gates S106/S107).
-25. **S106 — PlayOS–SDL3 Bridge and Framework End-to-End Validation** — **done** 2026-12-25 (Phase 1 #3; `playos_sdl` bridge + emulator/Ally validation; gates S107/S108).
-26. **S107 — Taisei SDK Build and PlayOS Game Bundle** — **done** 2026-12-25 (Phase 2 #1; `playos-tools` `58ce602`; Taisei v1.4.6 1080p title/audio/storage on Ally; no distribution change).
-27. **S108 — Taisei PlayOS Integration, Verification and SDL Porting Playbook** — **done** 2026-12-25 (Phase 2 #2; `playos-tools` `4d6c49b`; Lane O complete).
+**Primary product track (P):**
+1. **S109 — PlayOSUniverse Cloud Service Scaffold and Postgres Service Pattern** — **next** (Lane P; gates S110/S111).
+2. **S110 — PlayOSUniverse P4 Leaderboards and High Scores** — after S109; parallel with S111.
+3. **S111 — PlayOSUniverse P5 Achievements and Trophies** — after S109; parallel with S110.
+4. **S112 — PlayOS SDK Cloud Services Integration** — after S110 + S111.
+5. **S113 — PlayOS Shell Cloud Services UI** — after S112.
 
-**Optional:** S65 → S66; S20.
+**ROG Ally hardware track (N; parallel, sequential within the track):**
+6. **S97 — ROG Ally Suspend/S0i3 and MCU Wake** — after S96; can start alongside S109.
+7. **S98 — ROG Ally Battery Care, TDP and Display Controls** — after S97 + S89.
+8. **S99 — ROG Ally Bluetooth (MT7922) Radio and Controller Support** — after S98 + S89.
+9. **S100 — ROG Ally DRM Panic Diagnostics** — after S99.
+
+**SDK/marketplace track (M/C; parallel when owners available):**
+10. **S90 — SDK Truth, Documentation and Agent Surface** — independent.
+11. **S91 — Unified `playos` CLI and Project Scaffolding** — after S90.
+12. **S93 — Deterministic `.gpk` Packaging, Signing and Store Tooling** — after S91; gates S24 + S94.
+13. **S92 — Reproducible Standalone SDK Distribution and Versioning** — after S91; may overlap S93.
+14. **S94 — SDK Device Deploy, Run and Log Loop** — after S91 + S93.
+15. **S24 — Marketplace v1 (P2 store client/official store/E2E)** — after S93 + S27 roles.
+16. **S95 — SDK Developer Content, API Cookbook and Agent Integration** — after S90/S91; final after S92–S94.
+
+**Optional / assessment:** S65 → S66; S20 (assessment only, no implementation).
+
+**Done / not queued:** S103 closed 2026-12-25 (public identity live, Ally device-code link verified);
+Lane O S104–S108 complete; previously completed S86–S89, S96, S101, S102, S27/S25/S26 remain done.
+
 
 ## Settled — do not re-investigate
 
