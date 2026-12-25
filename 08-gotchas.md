@@ -888,9 +888,12 @@ GL43 links Wayland client/egl, EGL, atomic, libplayos, libc — not `libGL`/`lib
 - **Meson links sysroot `libSDL3.a` instead of framework `libSDL3.so`:** Taisei sets project
   `default_library=static`; configure fresh with `-Ddefault_library=shared` and `-Dkoishi:default_library=static`
   (Taisei's own libs are explicit static). Reconfiguring an existing build dir keeps cached link args.
-- **LTO/mimalloc/version traps:** SDK `ar` lacks the LTO plugin → `-Db_lto=false`; mimalloc wrap fails
-  cross-configure → `-Dallocator=libc`; patched copy is dirty → write `.VERSION=1.4.6`, fetch the git tag (not a
-  tarball), and assert `Project version: 1.4.6`.
+- **LTO/mimalloc/version traps:** older SDK exports had no `toolchain/lib/bfd-plugins/liblto_plugin.so`, so `ar`
+  archived `-flto` objects without a symbol table (`plugin needed to handle lto object`) and links lost symbols;
+  `-Db_lto=false` worked around it. `export-sdk.sh` now links the plugin relative to the SDK root and `smoke.sh`
+  asserts an LTO compile/archive/link; the Taisei port keeps `-Db_lto=false` until revalidated. mimalloc wrap
+  fails cross-configure → `-Dallocator=libc`; patched copy dirty → `.VERSION=1.4.6`, fetch the git tag (not a
+  tarball), assert `Project version: 1.4.6`.
 - **`Resource/Storage/Cache path` lines missing from the game log:** Taisei logs them before attaching
   `storage/log.txt`, and release console levels are alerts only; set `TAISEI_LOGLVLS_CONSOLE=+I` and
   `TAISEI_LOGLVLS_STDERR=+I` (S107 wrapper).

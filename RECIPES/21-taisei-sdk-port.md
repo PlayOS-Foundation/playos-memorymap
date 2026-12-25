@@ -78,8 +78,9 @@ menu; `games terminate` exits code 0 and saves config/progress.
   patched copy create `.VERSION=1.4.6` (build.sh does).
 - `cglm/types.h: No such file` with a double sysroot prefix → Buildroot's host `pkg-config` wrapper was used;
   point the cross file at `/usr/bin/pkg-config` or another host pkg-config.
-- `ar: plugin needed to handle lto object` then undefined references (`log_parse_levels`, `SDL_RWFromFP`) → set
-  `-Db_lto=false`.
+- `ar: plugin needed to handle lto object` then undefined references (`log_parse_levels`, `SDL_RWFromFP`) → an
+  older SDK export lacked the LTO plugin link; re-export (`export-sdk.sh` now links
+  `toolchain/lib/bfd-plugins/liblto_plugin.so`; `smoke.sh` asserts it) or set `-Db_lto=false` (Taisei does).
 - `CMake binary for host machine is cached as not found` under `mimalloc` → keep `-Dallocator=libc`.
 - `Created a new window: 800x600 (windowed)` → fullscreen patch missing or `PLAYOS_GAME_ID` not visible.
 - `res/shader/global.pp` / `res/config.default` VFS errors are non-fatal upstream optional resources (absent from
