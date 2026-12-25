@@ -87,7 +87,7 @@
 | 89 | spec | — | Consumer Migration, Hardware Quirks and Profile Diagnostics; after S88 |
 | 90–95 | spec | — | SDK lane S90–S95 (docs/skills → CLI → bundle → `.gpk` → deploy → content/API/agent); `MODULES/sdk.md`, roadmap Lane M |
 | 96–100 | spec | — | ROG Ally 7.4 hardware lane (ASUS WMI/Armoury + profiles → suspend/S0i3 → battery/TDP/display → Bluetooth → DRM panic); roadmap Lane N |
-| 101 | spec | — | PlayOSUniverse on-device registration (accountd create + Keycloak service account, daemon/libplayos, OSK wizard) + dedicated OpenXMB Account screen redesign; `Sprint-101.md`, roadmap Lane B (B4) |
+| **101** | **done** | device + host + LAN stack | PlayOSUniverse on-device registration + dedicated OpenXMB Account screen (2026-12-25): `playos-cloud` `834f69e` (`internal/registration`, `POST /api/v1/accounts` + rate limit, `playos-accountd` service account + `ACCOUNTD_CLIENT_SECRET`/roles, daemon `AccountRegister`), `playos-platform-api` `b6e2ee7` (`playos_account_register`, 0.5.0), `playos-shell` `606bca8` (OpenXMB Account screen with inline A/Y/X/B labels + `SCREEN_ACCOUNT_REGISTER` wizard); `go test ./...` + daemon CTest 3/3 + mock integration + platform-api 7/7 + shell 21/21 + wiring checker 17 screens; real Keycloak LAN create/duplicate/weak/player-role verified; Ally hot-swap screenshots (Linked/unlink confirm/unlinked/register Email/OSK) + daemon AccountRegister on profile `u5` → linked, sealed `PLSA1`, `linked_account_id`; **parked:** full dev image/OTA with S101 components (hot-swapped on 0.3.25), human full OSK typing walkthrough |
 | **81** | **reverted** | host + Ally GLES | Reverted 2026-12-23 (`shell 4675bef`): transitions removed after UX feedback — instant screen cuts. Historical: Shell screen transition framework implemented 2026-12-23 (S81): `shell_transition` pure helpers extended (fallback/snapshot-kind) + `shell.h` transition state; `main.c` owns reused `RenderTexture2D`, `shell_draw_screen`, FADE veil (180 ms), CROSSFADE/PUSH snapshot compositor (200/220 ms), input/tones/touch lockout, reduce-motion/critical bypass, suspend settle and snapshot-failure FADE fallback; `render_capture_begin/end` suppresses nested `BeginDrawing` for offscreen draws. Host build zero warnings + ctest **20/20** (`transition` extended, `screen_wiring` pass); Ally shell sha `0459423…` (`playos-shell` `3e21ed4`): logs `CROSSFADE 0→14 snapshot=1`, `PUSH 0→12 snapshot=1`, reverse, `FADE 0↔11 snapshot=0`; slow-duration screenshots confirmed upright/blended snapshot + FADE scrim; `reduce_motion=true` instant; no snapshot/ERROR/segfault lines; p50 16 ms/p95 20 ms around transitions. Parked: QEMU/software smoke + headless-shell snapshot (no headless shell backend) |
 | **82** | **reverted** | host + Ally GLES | Reverted 2026-12-23 with S81 (`shell 4675bef`): instant cuts restored. Historical: Screen transition choreography implemented 2026-12-23 (S82): `shell_transition_slide_direction_for_step` + `shell_switch_screen_dir` nav-step hints from `shell_topbar_update`/Home `home.nav_step` (wrap-aware) and touch user pill; top-level pairs with hint map to SLIDE (higher index → outgoing left, lower → right), contextual top-level entries stay FADE; PUSH compositor forward 1.0→1.04 / reverse 1.04→1.0 scale over live incoming; `shell_transition_advance` settles on reduce_motion/resize; 20/20 host tests + zero warnings. Ally shell sha `7ff7c0b7…` (`playos-shell` `d36365a`): logs `SLIDE kind=3 dir=-1 0→14`, reverse `14→0 dir=1`, wrap `0→2 dir=1`, `PUSH 0→12 dir=1`/`12→0 dir=-1`, `FADE 0↔11`, `14→0`; slow captures confirmed directional slide offset; p50 16 ms/p95 20 ms/max 20.4–21.1 ms; no ERROR/segfault. Parked: touch injection not available via `playos-dev input`, QEMU smoke |
 
@@ -98,14 +98,14 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `376417c` | `376417c` | — (S25 on-device LAN E2E; S26 BFF + `/activate` wiring; S101 specified) |
+| spec | `0f85b81` | `0f85b81` | — (S25 on-device LAN E2E; S26 BFF + `/activate` wiring; S101 result) |
 | init | `c346cf9` | `c346cf9` | — (S25 account daemon + game bind) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `ea74125` | `ea74125` | — (download pause/stop controls) |
-| platform-api | `a1f2c11` | `a1f2c11` | — (S25 playos_account API + `frame_recv_json` UAF fix; version 0.4.0) |
-| shell | `0a9b58c` | `0a9b58c` | — (S25 System Account panel) |
+| platform-api | `b6e2ee7` | `b6e2ee7` | — (S25 account API + S101 `playos_account_register`; version 0.5.0) |
+| shell | `606bca8` | `606bca8` | — (S101 OpenXMB Account screen + registration wizard) |
 | samples | `22bcee2` | `22bcee2` | — (S64 optional PERF telemetry in benchmark samples) |
-| cloud | `14d9f2c` | `14d9f2c` | — (S27 identity + S25 account service/daemon + S26 website BFF) |
+| cloud | `834f69e` | `834f69e` | — (S27 identity + S25 account service/daemon + S26 BFF + S101 registration) |
 | raylib / buildroot | `dbc56a8` (6.0) / `b13b064` (2027.02-git) | — | — |
 
 Kernel `7.4` (S83; production readback and Ally live-USB boot remain parked). `versions.lock` is the contract for fresh clones and CI; the workspace
@@ -140,7 +140,7 @@ Queue (2026-12-25; 1 → 20):
 1. **S27 — Identity Backbone (Keycloak)** (`playos-cloud`) — **done 2026-12-24** (live social smoke via tunnel pending).
 2. **S25 — PlayOSUniverse P1 (device linking)** — **done** 2026-12-24 (host + real-stack E2E + Ally LAN device E2E; residual OSK/Landlock/offline device checks parked — see Sprints table).
 3. **S26 — Website rewrite + SignUp/SignIn** (`playos-foundation` + `playos-cloud`) — **done** 2026-12-24 (frontend + BFF/`/activate` verified on LAN; live social smoke pending).
-4. **S101 — PlayOSUniverse On-Device Registration and Dedicated Account Screen** — **specified** 2026-12-25: player-only on-device account creation + dedicated OpenXMB Account screen redesign (Lane B4).
+4. **S101 — PlayOSUniverse On-Device Registration and Dedicated Account Screen** — **done** 2026-12-25: player-only on-device account creation + dedicated OpenXMB Account screen redesign (Lane B4); full image/OTA + human OSK walkthrough parked.
 5. **S86 — Device Profile Contract and Schema** — profile/schema + capability ids.
 6. **S87 — Build-Time Profile Export and Image Selection** — after S86.
 7. **S88 — Runtime Device Profile Loader and Public Device API** — after S87.
@@ -178,3 +178,4 @@ Queue (2026-12-25; 1 → 20):
 - QEMU guest `compositor-stderr.log` showed stale lines once; dev tooling only.
 - Spec `testing.md` gaps: P5 hostname identity, P6 missing dev tools, P7 `playos-ctl` unimplemented.
 - `PlayOS Device Test` workflow failures `49671648706` and `49819885235` were preflight `doctor` failures with the Ally offline; rerun when the device is online (no code fault found).
+19. **S101 residual device checks** — full Buildroot dev image/OTA containing libplayos 0.5.0 + new daemon/shell is parked on the dev image build (Ally verified via hot-swap bind mounts on 0.3.25); a human full OSK typing walkthrough of every registration wizard step (email → username → password → confirm → review → create) is parked (wizard steps + OSK prompt captured; daemon AccountRegister/link verified end-to-end via `account.sock`); the default community profile was unlinked during the unlink/registration UI check and should be re-linked on-device.
