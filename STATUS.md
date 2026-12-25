@@ -101,7 +101,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `9cab5ae` | `9cab5ae` | — (S25/S26/S101/S102/S86–S89/S96 results) |
+| spec | `9be8fde` | `9be8fde` | — (S25/S26/S101/S102/S86–S89/S96 results; S89 owner-confirmed buttons) |
 | init | `3758054` | `3758054` | — (S88 device profile status + S96 platform_profile writer; S25/S102) |
 | compositor | `1d8ea05` | `1d8ea05` | — (S89 profile reserved-button mapping + boot splash) |
 | runtime | `5172cb5` | `5172cb5` | — (S102 `libplayos-store` + download pause/stop controls) |
@@ -114,7 +114,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 Kernel `7.4` (S83; production readback and Ally live-USB boot remain parked). `versions.lock` is the contract for fresh clones and CI; the workspace
 builds the working tree because `src/playos-*` are symlinks to the sibling repos.
-The Ally currently runs `dev-v0.3.25` (kernel `7.4`, active slot a, slots a/b `0.3.25`/`0.3.24` good) with S101/S102 shell/daemon hot-swaps; the latest completed published dev tag is `dev-v0.3.26`, and `dev-v0.3.27` (includes S102 + Home-B/downloads persistence) was tagged and its build (`51774037792`) was still in progress at 2026-12-25 11:05 UTC. Baselines `baselines/ally-1080p.json` (S64 full workload set, recorded 2026-12-23 on 0.3.22) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded on this device. Latest completed published dev tag is `dev-v0.3.26`. `dev-v0.3.3` is broken (no `/EFI`). Distribution build/validation/release playbook: `playos-refdistro/.kimi-code/skills/playos-build-release/SKILL.md` (user shim `~/.kimi-code/skills/playos-build-release.md`; S85).
+The Ally currently runs `dev-v0.3.29` (kernel `7.4.0`, active slot a, slot a `0.3.29` good; slot b records the earlier local `dev` validation build) installed via the internet OTA on 2026-12-25: build-info spec `9cab5ae`, shell `ef18772`, `device-profile` `rog-ally` (`1f11ba20…`), `doctor` all green, no hot-swap bind mounts. `dev-v0.3.27`/`0.3.28`/`0.3.29` CI builds all completed successfully and `dev-latest` points at 0.3.29; owner confirmed Armoury Crate and hardware volume buttons work as before on 0.3.29. Baselines `baselines/ally-1080p.json` (S64 full workload set, recorded 2026-12-23 on 0.3.22) and `baselines/ally-1080p-shell-scenes.json` (S73: users/home/library/settings each ~1 fps idle) were recorded on this device. `dev-v0.3.3` is broken (no `/EFI`). Distribution build/validation/release playbook: `playos-refdistro/.kimi-code/skills/playos-build-release/SKILL.md` (user shim `~/.kimi-code/skills/playos-build-release.md`; S85).
 
 ## Parked checks (code done, proof missing)
 
@@ -138,8 +138,8 @@ The Ally currently runs `dev-v0.3.25` (kernel `7.4`, active slot a, slots a/b `0
 18. **S25 residual device checks** — device-code link, ticket, reboot persistence, refresh flow, unlink/revoke, screenshots and the on-device masked-OSK email/password link (verified 2026-12-25 on 0.3.25 + LAN stack: System → Account → Y, `nikmes@gmail.com` → Linked; sealed token + `linked_account_id` + ticket verified) are done on the Ally; game Landlock denial probe for `/data/profiles/<id>/auth` and `/data/system/account`, offline `revoke_pending` retry, and two-tenant/relink behavior were not separately exercised on device (host/real-stack E2E covers Landlock unit path and revoke_pending).
 19. **S87 image assertions and full builds** — local Buildroot `playos-device-profile` rebuild + target/synthetic squashfs/cpio checks verified `rog-ally`; full five-target image builds were not rerun for close-out, so the new `check-device-profile.sh` steps (QEMU cpio, Ally dev/prod + Intel squashfs) are first exercised by the next CI image builds. Ally OTA to a build containing S87 is pending.
 20. **S96 human checks** — Ally dev build verified the S96 kernel/sysfs/profile switching; `make ally-production-build` EXIT=0 (production squashfs 72,617,984 B, profile `rog-ally`, debug artifacts absent, ASUS symbols `=y`); QEMU boot check logged `platform_profile=absent` (EPP path unchanged). Human observation of fan/thermal/FPS effects and panel overdrive (absent on this RC71L firmware) is parked; MCU version threshold notice is unchanged (S97); fresh QEMU pivot/rollback not rerun.
-21. **S88/S96 image/OTA closure** — local S88+S96 Ally image validated on device and QEMU boot check passed; `dev-v0.3.28` CI image build + Ally OTA and a fresh QEMU pivot/rollback check remain to be recorded after the tag build completes.
-22. **S89 hardware-feel checks** — compositor F17/F16 reserved-action injection, profile logs and diagnostics are verified on the Ally; physical Armoury Crate/Command Center presses, hardware volume-rocker through the shell reserved-node path, face-swap feel, overlay quit-confirm human check and an emulator run remain parked. Standard face buttons stay on the controller DB + face-swap path.
+21. **S88/S96 image/OTA closure** — `dev-v0.3.28`/`dev-v0.3.29` CI builds succeeded; the Ally is on `dev-v0.3.29` via internet OTA (profile artifact/sysfs/logs/doctor verified 2026-12-25). A fresh QEMU pivot/rollback check after the S88–S96 changes was not rerun (QEMU boot check passed).
+22. **S89 hardware-feel checks** — compositor F17/F16 reserved-action injection, profile logs and diagnostics are verified on the Ally; **owner-confirmed on `dev-v0.3.29` (2026-12-25): Armoury Crate / Command Center and hardware volume buttons work as before**. Face-swap feel, overlay quit-confirm human check and an emulator run remain parked. Standard face buttons stay on the controller DB + face-swap path.
 
 ## Next up
 
