@@ -105,7 +105,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 | platform-api | `b6e2ee7` | `b6e2ee7` | — (S25 account API + S101 `playos_account_register`; version 0.5.0) |
 | shell | `606bca8` | `606bca8` | — (S101 OpenXMB Account screen + registration wizard) |
 | samples | `22bcee2` | `22bcee2` | — (S64 optional PERF telemetry in benchmark samples) |
-| cloud | `834f69e` | `834f69e` | — (S27 identity + S25 account service/daemon + S26 BFF + S101 registration) |
+| cloud | `56cc4a8` | `56cc4a8` | — (S27 identity + S25 account service/daemon + S26 BFF + S101 registration) |
 | raylib / buildroot | `dbc56a8` (6.0) / `b13b064` (2027.02-git) | — | — |
 
 Kernel `7.4` (S83; production readback and Ally live-USB boot remain parked). `versions.lock` is the contract for fresh clones and CI; the workspace
