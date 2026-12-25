@@ -40,6 +40,7 @@ explicitly. Never leave a step that silently needs `sudo` or a ROG Ally.
 | 18 | [Implement a Stitch screen in the shell](18-stitch-to-shell.md) | "implement this Stitch screen", "match the Stitch design", "add an OpenXMB screen" |
 | 19 | [Run benchmark workloads and regression compare](19-benchmark-regression.md) | "run the benchmark", "bench-full", "did performance regress?" |
 | 20 | [Build and validate an SDL3 game on PlayOS](20-sdl3-game-validation.md) | "validate an SDL3 game", "playos_sdl bridge", "SDL_Init failed: Failed to create XKB context" |
+| 21 | [Build the Taisei SDK port and PlayOS game bundle](21-taisei-sdk-port.md) | "build Taisei", "ports/taisei", "Taisei opens 800x600 windowed instead of fullscreen" |
 
 Adding a recipe: copy the six-field shape, verify the commands by running them, add the row
 above, and bump this file's `last-verified`.

@@ -59,6 +59,7 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-047 | SDL3 built without desktop GL / virtual joystick; `unknown push op` on update; SSH `reboot` does nothing | `SDL_HIDAPI` gates `SDL_VIRTUAL_JOYSTICK`; assert `SDL_build_config.h`; stale same-name bundle in `/data/updates`; use devd `reboot` | G-047 |
 | G-048 | SDK Meson build fails with `-I.../sysroot/.../sdk/...`; `pkg-config` can't find framework pcs; export fails on `/usr` paths | Meson cross file must not set `sys_root` (PKG_CONFIG_SYSROOT_DIR); cross-file template resolved per build; normalize literal `/usr`, `-L/usr/lib`, `-I/usr/include`; `libunibreak:` line | G-048 |
 | G-049 | SDL3 game: `Failed to create XKB context`; `SDL_Gamepad` never updates; no joystick events; window drops to shell; `MODE` inject becomes R3; emulator shell `eglGetDisplay failed` | bridge creates `$XDG_CONFIG_HOME/xkb`; `SDL_INIT_GAMEPAD`; `SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1`; don't mix 3.3 GL attrs with `SDL_CreateRenderer`; Mesa GLVND needs `mesa3d-dirclean`; devd uinput DB index shift (TL2/TR2) | G-049 |
+| G-050 | SDL3 fullscreen window stays 800x600 windowed on PlayOS; Taisei SDK build resolves sysroot `libSDL3.a`, LTO/mimalloc fails, `cglm/types.h` double sysroot | PlayOS compositor no xdg fullscreen state; `SDL_WINDOW_RESIZABLE`; `default_library=shared`; `b_lto=false`; `allocator=libc`; host `pkg-config`; `.VERSION` | G-050 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -872,3 +873,24 @@ GL43 links Wayland client/egl, EGL, atomic, libplayos, libc — not `libGL`/`lib
   emulator/QEMU/Intel outputs on 2026-12-25; `check-sdl-framework.sh` now asserts them.
 - **Non-fatal Landlock denial:** Mesa prints `/usr/share/libdrm/amdgpu.ids: Permission
   denied` under the game sandbox; rendering works (non-fatal, not in the allowlist).
+
+## G-050 — PlayOS fullscreen state and Taisei SDK cross-build traps (S107)
+
+- **SDL3 window stays requested size in windowed mode (`Created a new window: 800x600 (windowed)`):** the PlayOS
+  compositor sizes xdg_toplevels to the output on the initial configure but never sets the xdg fullscreen state,
+  so SDL clears `SDL_WINDOW_FULLSCREEN` and a non-resizable window keeps its `window->floating` size;
+  `SDL_GetWindowFlags()` never reports fullscreen. Game-side fix: with `PLAYOS_GAME_ID` on Wayland request
+  `SDL_WINDOW_RESIZABLE` (accept the configure size) and treat an output-sized window as fullscreen (S107 patch;
+  log `1920x1080 (fullscreen)`).
+- **`cglm/types.h: No such file` with `-I.../sysroot/...`:** the cross file used Buildroot's `pkg-config` wrapper
+  (injects `DEFAULT_PKG_CONFIG_SYSROOT_DIR`). Use host `/usr/bin/pkg-config` in the cross file; keep host/bin on
+  PATH only for Meson/Python/ninja.
+- **Meson links sysroot `libSDL3.a` instead of framework `libSDL3.so`:** Taisei sets project
+  `default_library=static`; configure fresh with `-Ddefault_library=shared` and `-Dkoishi:default_library=static`
+  (Taisei's own libs are explicit static). Reconfiguring an existing build dir keeps cached link args.
+- **LTO/mimalloc/version traps:** SDK `ar` lacks the LTO plugin → `-Db_lto=false`; mimalloc wrap fails
+  cross-configure → `-Dallocator=libc`; patched copy is dirty → write `.VERSION=1.4.6`, fetch the git tag (not a
+  tarball), and assert `Project version: 1.4.6`.
+- **`Resource/Storage/Cache path` lines missing from the game log:** Taisei logs them before attaching
+  `storage/log.txt`, and release console levels are alerts only; set `TAISEI_LOGLVLS_CONSOLE=+I` and
+  `TAISEI_LOGLVLS_STDERR=+I` (S107 wrapper).
