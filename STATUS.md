@@ -88,6 +88,7 @@
 | 90–95 | spec | — | SDK lane S90–S95 (docs/skills → CLI → bundle → `.gpk` → deploy → content/API/agent); `MODULES/sdk.md`, roadmap Lane M |
 | 96–100 | spec | — | ROG Ally 7.4 hardware lane (ASUS WMI/Armoury + profiles → suspend/S0i3 → battery/TDP/display → Bluetooth → DRM panic); roadmap Lane N |
 | **101** | **done** | device + host + LAN stack | PlayOSUniverse on-device registration + dedicated OpenXMB Account screen (2026-12-25): `playos-cloud` `834f69e` (`internal/registration`, `POST /api/v1/accounts` + rate limit, `playos-accountd` service account + `ACCOUNTD_CLIENT_SECRET`/roles, daemon `AccountRegister`), `playos-platform-api` `b6e2ee7` (`playos_account_register`, 0.5.0), `playos-shell` `606bca8` (OpenXMB Account screen with inline A/Y/X/B labels + `SCREEN_ACCOUNT_REGISTER` wizard); `go test ./...` + daemon CTest 3/3 + mock integration + platform-api 7/7 + shell 21/21 + wiring checker 17 screens; real Keycloak LAN create/duplicate/weak/player-role verified; Ally hot-swap screenshots (Linked/unlink confirm/unlinked/register Email/OSK) + daemon AccountRegister on profile `u5` → linked, sealed `PLSA1`, `linked_account_id`; **plus:** `playos-shell` `0f92378` B on Home no longer opens the user picker/login screen; `playos-shell` `179e70e` global Downloads queue persisted in `/data/config/downloads.json` (verified host + Ally: seeded store loaded, clear-completed rewrote `.bak`); **parked:** full dev image/OTA with S101 components (hot-swapped on 0.3.25), human full OSK typing walkthrough |
+| 102 | spec | — | Shared durable store (global/profile persistence hardening: `libplayos-store` CRC envelope, atomic `.bak`/`.prev` generations, quarantine/recovery, lock, path helpers, fault-injection tests; shell settings/downloads + init profiles + account atomic write); `Sprint-102.md`, roadmap C0d |
 | **81** | **reverted** | host + Ally GLES | Reverted 2026-12-23 (`shell 4675bef`): transitions removed after UX feedback — instant screen cuts. Historical: Shell screen transition framework implemented 2026-12-23 (S81): `shell_transition` pure helpers extended (fallback/snapshot-kind) + `shell.h` transition state; `main.c` owns reused `RenderTexture2D`, `shell_draw_screen`, FADE veil (180 ms), CROSSFADE/PUSH snapshot compositor (200/220 ms), input/tones/touch lockout, reduce-motion/critical bypass, suspend settle and snapshot-failure FADE fallback; `render_capture_begin/end` suppresses nested `BeginDrawing` for offscreen draws. Host build zero warnings + ctest **20/20** (`transition` extended, `screen_wiring` pass); Ally shell sha `0459423…` (`playos-shell` `3e21ed4`): logs `CROSSFADE 0→14 snapshot=1`, `PUSH 0→12 snapshot=1`, reverse, `FADE 0↔11 snapshot=0`; slow-duration screenshots confirmed upright/blended snapshot + FADE scrim; `reduce_motion=true` instant; no snapshot/ERROR/segfault lines; p50 16 ms/p95 20 ms around transitions. Parked: QEMU/software smoke + headless-shell snapshot (no headless shell backend) |
 | **82** | **reverted** | host + Ally GLES | Reverted 2026-12-23 with S81 (`shell 4675bef`): instant cuts restored. Historical: Screen transition choreography implemented 2026-12-23 (S82): `shell_transition_slide_direction_for_step` + `shell_switch_screen_dir` nav-step hints from `shell_topbar_update`/Home `home.nav_step` (wrap-aware) and touch user pill; top-level pairs with hint map to SLIDE (higher index → outgoing left, lower → right), contextual top-level entries stay FADE; PUSH compositor forward 1.0→1.04 / reverse 1.04→1.0 scale over live incoming; `shell_transition_advance` settles on reduce_motion/resize; 20/20 host tests + zero warnings. Ally shell sha `7ff7c0b7…` (`playos-shell` `d36365a`): logs `SLIDE kind=3 dir=-1 0→14`, reverse `14→0 dir=1`, wrap `0→2 dir=1`, `PUSH 0→12 dir=1`/`12→0 dir=-1`, `FADE 0↔11`, `14→0`; slow captures confirmed directional slide offset; p50 16 ms/p95 20 ms/max 20.4–21.1 ms; no ERROR/segfault. Parked: touch injection not available via `playos-dev input`, QEMU smoke |
 
@@ -98,7 +99,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `53919c8` | `53919c8` | — (S25 on-device LAN E2E; S26 BFF + `/activate` wiring; S101 result) |
+| spec | `09cbb27` | `09cbb27` | — (S25 on-device LAN E2E; S26 BFF + `/activate` wiring; S101 result; S102 specified) |
 | init | `c346cf9` | `c346cf9` | — (S25 account daemon + game bind) |
 | compositor | `e8b9b65` | `e8b9b65` | — (boot splash as first frame) |
 | runtime | `ea74125` | `ea74125` | — (download pause/stop controls) |
@@ -135,28 +136,29 @@ The Ally currently runs the `dev-v0.3.24` dev image (kernel `7.4.0`, slots a/b b
 
 ## Next up
 
-Queue (2026-12-25; 1 → 20):
+Queue (2026-12-25; 1 → 21):
 
 1. **S27 — Identity Backbone (Keycloak)** (`playos-cloud`) — **done 2026-12-24** (live social smoke via tunnel pending).
 2. **S25 — PlayOSUniverse P1 (device linking)** — **done** 2026-12-24 (host + real-stack E2E + Ally LAN device E2E; residual OSK/Landlock/offline device checks parked — see Sprints table).
 3. **S26 — Website rewrite + SignUp/SignIn** (`playos-foundation` + `playos-cloud`) — **done** 2026-12-24 (frontend + BFF/`/activate` verified on LAN; live social smoke pending).
 4. **S101 — PlayOSUniverse On-Device Registration and Dedicated Account Screen** — **done** 2026-12-25: player-only on-device account creation + dedicated OpenXMB Account screen redesign (Lane B4); full image/OTA + human OSK walkthrough parked.
-5. **S86 — Device Profile Contract and Schema** — profile/schema + capability ids.
-6. **S87 — Build-Time Profile Export and Image Selection** — after S86.
-7. **S88 — Runtime Device Profile Loader and Public Device API** — after S87.
-8. **S89 — Consumer Migration, Hardware Quirks and Profile Diagnostics** — after S88.
-9. **S96 — ROG Ally ASUS WMI/Armoury Enablement and Firmware Power Profiles** — platform_profile/EPP mapping.
-10. **S97 — ROG Ally Suspend/S0i3 and MCU Wake** — after S96.
-11. **S98 — ROG Ally Battery Care, TDP and Display Controls** — after S96 + S89.
-12. **S99 — ROG Ally Bluetooth (MT7922) Radio and Controller Support** — after S96 + S89.
-13. **S100 — ROG Ally DRM Panic Diagnostics** — after S96.
-14. **S90 — SDK Truth, Documentation and Agent Surface** — independent.
-15. **S91 — Unified `playos` CLI and Project Scaffolding** — after S90.
-16. **S93 — Deterministic `.gpk` Packaging, Signing and Store Tooling**.
-17. **S24 — Marketplace v1 (P2 store client/official store/E2E)** — after S93 + S27 roles.
-18. **S92 — Reproducible Standalone SDK Distribution and Versioning**.
-19. **S94 — SDK Device Deploy, Run and Log Loop** — after S91 + S93.
-20. **S95 — SDK Developer Content, API Cookbook and Agent Integration** — after S94/S92.
+5. **S102 — Shared Durable Store for Global and Per-Profile Persistence** — **specified** 2026-12-25: shared C99 store + shell/init/account adoption + fault tests (Lane C0d).
+6. **S86 — Device Profile Contract and Schema** — profile/schema + capability ids.
+7. **S87 — Build-Time Profile Export and Image Selection** — after S86.
+8. **S88 — Runtime Device Profile Loader and Public Device API** — after S87.
+9. **S89 — Consumer Migration, Hardware Quirks and Profile Diagnostics** — after S88.
+10. **S96 — ROG Ally ASUS WMI/Armoury Enablement and Firmware Power Profiles** — platform_profile/EPP mapping.
+11. **S97 — ROG Ally Suspend/S0i3 and MCU Wake** — after S96.
+12. **S98 — ROG Ally Battery Care, TDP and Display Controls** — after S96 + S89.
+13. **S99 — ROG Ally Bluetooth (MT7922) Radio and Controller Support** — after S96 + S89.
+14. **S100 — ROG Ally DRM Panic Diagnostics** — after S96.
+15. **S90 — SDK Truth, Documentation and Agent Surface** — independent.
+16. **S91 — Unified `playos` CLI and Project Scaffolding** — after S90.
+17. **S93 — Deterministic `.gpk` Packaging, Signing and Store Tooling**.
+18. **S24 — Marketplace v1 (P2 store client/official store/E2E)** — after S93 + S27 roles.
+19. **S92 — Reproducible Standalone SDK Distribution and Versioning**.
+20. **S94 — SDK Device Deploy, Run and Log Loop** — after S91 + S93.
+21. **S95 — SDK Developer Content, API Cookbook and Agent Integration** — after S94/S92.
 
 **Optional:** S65 → S66; S20.
 
