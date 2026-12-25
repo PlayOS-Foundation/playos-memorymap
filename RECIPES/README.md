@@ -1,6 +1,6 @@
 # Recipes
 
-> **scope** runnable procedures for PlayOS · **last-verified** 2026-12-23 ·
+> **scope** runnable procedures for PlayOS · **last-verified** 2026-12-25 ·
 > **source of truth** the scripts and Makefile they call · **cost** ~0.5k per recipe
 
 A recipe is a procedure an agent can execute without thinking, not an explanation. Every
@@ -39,6 +39,7 @@ explicitly. Never leave a step that silently needs `sudo` or a ROG Ally.
 | 17 | [Export and use the PlayOS SDK](17-sdk-build.md) | "build a game with the SDK", "export-sdk", "pkg-config playos", "raylib framework" |
 | 18 | [Implement a Stitch screen in the shell](18-stitch-to-shell.md) | "implement this Stitch screen", "match the Stitch design", "add an OpenXMB screen" |
 | 19 | [Run benchmark workloads and regression compare](19-benchmark-regression.md) | "run the benchmark", "bench-full", "did performance regress?" |
+| 20 | [Build and validate an SDL3 game on PlayOS](20-sdl3-game-validation.md) | "validate an SDL3 game", "playos_sdl bridge", "SDL_Init failed: Failed to create XKB context" |
 
 Adding a recipe: copy the six-field shape, verify the commands by running them, add the row
 above, and bump this file's `last-verified`.

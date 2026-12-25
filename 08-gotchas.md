@@ -58,6 +58,7 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-046 | Buildroot bump: missing `flit_core`, `objcopy` "file format not recognized", QEMU panic `write error` in `do_populate_rootfs`, stale Mesa libs | host-python 3.15 stamps, binutils 2.46 `--output-target`, embedded initramfs vs `-initrd`, OpenSSL 3.5.10, S84 Wi-Fi reconnect | G-046 |
 | G-047 | SDL3 built without desktop GL / virtual joystick; `unknown push op` on update; SSH `reboot` does nothing | `SDL_HIDAPI` gates `SDL_VIRTUAL_JOYSTICK`; assert `SDL_build_config.h`; stale same-name bundle in `/data/updates`; use devd `reboot` | G-047 |
 | G-048 | SDK Meson build fails with `-I.../sysroot/.../sdk/...`; `pkg-config` can't find framework pcs; export fails on `/usr` paths | Meson cross file must not set `sys_root` (PKG_CONFIG_SYSROOT_DIR); cross-file template resolved per build; normalize literal `/usr`, `-L/usr/lib`, `-I/usr/include`; `libunibreak:` line | G-048 |
+| G-049 | SDL3 game: `Failed to create XKB context`; `SDL_Gamepad` never updates; no joystick events; window drops to shell; `MODE` inject becomes R3; emulator shell `eglGetDisplay failed` | bridge creates `$XDG_CONFIG_HOME/xkb`; `SDL_INIT_GAMEPAD`; `SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1`; don't mix 3.3 GL attrs with `SDL_CreateRenderer`; Mesa GLVND needs `mesa3d-dirclean`; devd uinput DB index shift (TL2/TR2) | G-049 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -833,3 +834,41 @@ GL43 links Wayland client/egl, EGL, atomic, libplayos, libc — not `libGL`/`lib
   `libwebp.la`/`libsharpyuv.la`; export only `lib*.so*` plus dev symlinks.
 - **`libzstd` package name is `libzstd`** (not `zstd`); the closure also needs `libpng` alias
   pc, `libsharpyuv` and `ogg`, and cglm is header-only with a synthetic `cglm.pc`.
+
+
+## G-049 — SDL3 games and the playos_sdl bridge on PlayOS (S106)
+
+- **`SDL_Init failed: Failed to create XKB context`:** libxkbcommon creates its default
+  include path from `XKB_CONFIG_ROOT` (default `/usr/share/X11/xkb`) plus
+  `$XDG_CONFIG_HOME/xkb`; PlayOS images ship neither `/usr/share/X11/xkb` nor xkb data.
+  `playos_sdl_preinit()` sets `XDG_CONFIG_HOME` to the profile save dir and creates
+  `<save>/xkb` (RW allowed) so the context succeeds. If you launch manually without
+  preinit, set `XKB_CONFIG_ROOT` to an existing directory or create the xkb dir.
+- **`SDL_Gamepad` never sees the virtual pad:** `SDL_UpdateJoysticks()` returns early
+  while the joystick subsystem is uninitialized (`SDL_Init` must include
+  `SDL_INIT_JOYSTICK`), and **gamepad state/events require `SDL_INIT_GAMEPAD`** (it
+  installs `SDL_GamepadEventWatcher`). `SDL_INIT_JOYSTICK` alone only supports raw
+  `SDL_Joystick`.
+- **No joystick events though the game is foreground:** `SDL_PrivateJoystickShouldIgnoreEvent`
+  drops joystick events when `SDL_HasWindows() && SDL_GetKeyboardFocus() == NULL`; PlayOS
+  games do not get Wayland keyboard focus (input is libplayos). Set
+  `SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1` before `SDL_Init`.
+- **Compositor immediately logs `GAME_STARTING -> SHELL_FOREGROUND`:** SDL recreated the
+  window because explicit `SDL_GL_*` 3.3 core attributes conflict with
+  `SDL_CreateRenderer("opengl")` (the GL renderer asks for 2.1 and calls
+  `SDL_RecreateWindow`); the old xdg_toplevel is destroyed and the new one is no longer
+  classified as the game. Use `SDL_GL_CreateContext` for gl33 or let the renderer own the
+  context.
+- **Trigger axis range:** the virtual gamepad's gamepad mapping rescales raw
+  −32768..32767 to gamepad 0..32767; map PlayOS trigger 0..1 to **−32768..32767**
+  (rest `SDL_JOYSTICK_AXIS_MIN`), not 0..32767.
+- **`playos-dev input button MODE` turns into R3:** devd's uinput pad registers
+  `BTN_TL2`/`BTN_TR2`, shifting SDL's DB button indices relative to the Xbox 360 layout, so
+  `rightstick:b10` resolves to `BTN_MODE`. Use a clean uinput layout for reserved-button
+  tests (Recipe 20). This is a devd tooling quirk, not libplayos.
+- **Emulator/QEMU/Intel shell `eglGetDisplay failed`:** adding `LIBGLVND`/GLX to the
+  defconfig is not enough; `mesa3d` must be rebuilt clean (`mesa3d-dirclean`) so it
+  installs `libEGL_mesa`/`libGLX_mesa` and `50_mesa.json` (G-044). Rebuilt for S104's
+  emulator/QEMU/Intel outputs on 2026-12-25; `check-sdl-framework.sh` now asserts them.
+- **Non-fatal Landlock denial:** Mesa prints `/usr/share/libdrm/amdgpu.ids: Permission
+  denied` under the game sandbox; rendering works (non-fatal, not in the allowlist).
