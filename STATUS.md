@@ -106,7 +106,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `9162e71` | `9162e71` | — (S25/S26/S101/S102/S86–S89/S96 results; S103 CAX11 VPS live + PlayOS login theme) |
+| spec | `7d42517` | `7d42517` | — (S25/S26/S101/S102/S86–S89/S96 results; S103 CAX11 VPS live + PlayOS login theme + playos.dev retheme) |
 | init | `3758054` | `3758054` | — (S88 device profile status + S96 platform_profile writer; S25/S102) |
 | compositor | `1d8ea05` | `1d8ea05` | — (S89 profile reserved-button mapping + boot splash) |
 | runtime | `5172cb5` | `5172cb5` | — (S102 `libplayos-store` + download pause/stop controls) |
