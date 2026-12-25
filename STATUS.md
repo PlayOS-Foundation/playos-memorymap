@@ -114,7 +114,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 | shell | `ef18772` | `ef18772` | — (S89 profile action mapping + S101/S102) |
 | samples | `22bcee2` | `22bcee2` | — (S64 optional PERF telemetry in benchmark samples) |
 | reference-devices | `0e59221` | `0e59221` | — (S86 profiles/fixtures + S96 Ally sysfs contract notes) |
-| cloud | `b075bed` | `b075bed` | — (S27 identity + S25 account service/daemon + S26 BFF + S101 registration + S102 atomic write + S103 VPS live + PlayOS login theme) |
+| cloud | `520aca6` | `520aca6` | — (S27 identity + S25 account service/daemon + S26 BFF + S101 registration + S102 atomic write + S103 VPS live + PlayOS login theme) |
 | raylib / buildroot | `dbc56a8` (6.0) / `b13b064` (2027.02-git) | — | — |
 
 Kernel `7.4` (S83; production readback and Ally live-USB boot remain parked). `versions.lock` is the contract for fresh clones and CI; the workspace
