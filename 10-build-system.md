@@ -165,6 +165,11 @@ verifies generated `SDL_build_config.h` flags, libs/closure, forbidden NEEDED an
 `SDL_AttachVirtualJoystick` symbols; wired into all image workflows. SDL3 loads Wayland/EGL/GL/
 ALSA via `dlopen` (`SDL_DEPS_SHARED`), so assert drivers from the config header, not NEEDED.
 
+`export-sdk.sh` exports the same SDL3 closure into `playos-tools/sdk/frameworks/sdl3`
+(headers, shared libs with dev symlinks, SDK-relative pcs + synthetic `cglm.pc`) and the
+SDK builds Meson projects via `sdk/meson/playos-cross.ini.in` (resolved per build with
+absolute SDK paths, no `sys_root`); see `playos-tools/docs/sdk.md`.
+
 ## 9. Build-system traps
 
 - `sudo` is required for the image scripts (`losetup`, `mount`, `mkfs`).

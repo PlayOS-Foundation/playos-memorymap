@@ -57,6 +57,7 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-045 | raylib GL43 segfaults at IP 0 right after EGL init; `KHRONOS_APIENTRY` errors | GLAD, khrplatform, load order, libraylib-gl43, `eglGetProcAddress`, no libGL/GLESv2 | G-045 |
 | G-046 | Buildroot bump: missing `flit_core`, `objcopy` "file format not recognized", QEMU panic `write error` in `do_populate_rootfs`, stale Mesa libs | host-python 3.15 stamps, binutils 2.46 `--output-target`, embedded initramfs vs `-initrd`, OpenSSL 3.5.10, S84 Wi-Fi reconnect | G-046 |
 | G-047 | SDL3 built without desktop GL / virtual joystick; `unknown push op` on update; SSH `reboot` does nothing | `SDL_HIDAPI` gates `SDL_VIRTUAL_JOYSTICK`; assert `SDL_build_config.h`; stale same-name bundle in `/data/updates`; use devd `reboot` | G-047 |
+| G-048 | SDK Meson build fails with `-I.../sysroot/.../sdk/...`; `pkg-config` can't find framework pcs; export fails on `/usr` paths | Meson cross file must not set `sys_root` (PKG_CONFIG_SYSROOT_DIR); cross-file template resolved per build; normalize literal `/usr`, `-L/usr/lib`, `-I/usr/include`; `libunibreak:` line | G-048 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -813,3 +814,22 @@ GL43 links Wayland client/egl, EGL, atomic, libplayos, libc — not `libGL`/`lib
   the devd `reboot` request (init orderly reboot) or `playos-dev update --reboot`; after the
   reboot the slot reports health `good` and the image's `build-info` version (`dev` for local
   images), while `playos-dev slots` shows the bundle version until then.
+
+
+## G-048 — SDK SDL3 framework export and Meson cross builds (S105)
+
+- **Meson `sys_root` breaks SDK `.pc` paths:** setting `[properties] sys_root` in the cross
+  file makes Meson export `PKG_CONFIG_SYSROOT_DIR`, so pkg-config prefixes already-absolute
+  SDK paths (`-I$sysroot$SDK/frameworks/sdl3/include`). The SDK toolchain wrapper already
+  carries the sysroot; omit `sys_root` and leave `PKG_CONFIG_SYSROOT_DIR` unset.
+- **Static cross files cannot resolve the SDK path:** Meson does not expand `$SDK` and
+  resolves relative tool paths from cwd. Keep `sdk/meson/playos-cross.ini.in` and have the
+  build scripts substitute `@PLAYOS_SDK@` into `<build>/.playos-cross.ini`.
+- **SDL-closure pcs contain literal `/usr` paths:** `freetype2.pc` has `libdir`, `includedir`
+  and `Libs: -L/usr/lib`; `libunibreak.pc` has `includedir=/usr/include` and a stray leading
+  `libunibreak:` line. Normalize vars + `-L/usr/lib`/`-I/usr/include` and drop the stray line;
+  pkg-config suppresses default `-I/usr/include`/`-L/usr/lib`, so sysroot output can look empty.
+- **Don't copy `libSDL3.a` or `.la` files:** the sysroot has `libSDL3.a` (~16 MB) and
+  `libwebp.la`/`libsharpyuv.la`; export only `lib*.so*` plus dev symlinks.
+- **`libzstd` package name is `libzstd`** (not `zstd`); the closure also needs `libpng` alias
+  pc, `libsharpyuv` and `ogg`, and cglm is header-only with a synthetic `cglm.pc`.
