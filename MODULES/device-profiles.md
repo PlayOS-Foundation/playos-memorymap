@@ -30,8 +30,12 @@ compositor or platform API per device. The authoring source is
   - `scripts/check-device-profile.sh` asserts the installed id/schema/hash in target,
     squashfs and cpio artifacts; image workflows run it automatically; a lightweight
     `device-profile.yml` CI workflow runs exporter/fixture/schema-drift tests.
-- **Not yet runtime-wired:** no C component reads the profile yet (Sprint 88 loader/API, then
-  Sprint 89 consumers). Current device-specific behavior still lives in code:
+- **S88 implementation in progress:** `playos-platform-api` `a55670b` added the public
+  `playos_device_*` API (`include/playos/playos_device.h`: identity/hash, capability
+  supported/probed/effective, input action/alias, display defaults, built-in generic fallback,
+  cached stdlib JSON loader, host `test_device` 8/8); `playos-init` `3758054` logs the installed
+  profile id/schema/hash and exposes them in QueryStatus (`ctest` 14/14). Device/QEMU runtime
+  validation is pending; consumers still use hardcoded mappings until Sprint 89.
   - reserved Home/System and Quick Settings aliases in `playos-compositor/src/system_button.c`,
     `playos-shell/src/input.c`, `playos-overlay/main.c` and `playos-platform-api`'s evdev
     backend;
@@ -110,13 +114,17 @@ package build if the TOML is invalid, missing or its `device.id` differs from th
 
 ## Validation and gaps
 
+- **S96 hardware probes available:** 7.4 Ally `platform_profile` and Armoury attributes are
+  enabled (S96); the S88 default probes check platform_profile, Armoury `ppt_pl1_spl`/`panel_overdrive`,
+  battery charge threshold, `/sys/class/bluetooth`, etc. Ally inventory and profile-switch
+  evidence live in `https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-96.md`.
 - **S87 evidence:** `make device-profile-test` (exporter↔schema drift, deterministic export,
   valid/invalid fixtures, id mismatch); Buildroot `playos-device-profile` rebuilt in
   `output/ally` → `/usr/share/playos/device-profile.json` `id=rog-ally` sha256 `1f11ba20…`,
   verified via `scripts/check-device-profile.sh` against target, synthetic squashfs and cpio;
   CI Device Profile Export Check run `51775040428` **success** (refdistro `0f780a2`).
-- **Still open:** no runtime loader/public `playos_device_*` API (S88); no consumer migration
-  or quirk cleanup, no profile/capability diagnostics (S89); full per-target image rebuilds
+- **Still open:** S88 QEMU/Ally runtime evidence and close-out; consumer migration/quirk
+  cleanup/capability diagnostics (S89); full per-target image rebuilds
   with the new package run on the next CI builds (assertion steps now added to all image
   workflows); `asus-ultrabook` remains reference-only until a bring-up target selects it.
 - Track status in [`../STATUS.md`](../STATUS.md) and the sprint Result sections.
