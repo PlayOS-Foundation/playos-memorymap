@@ -84,11 +84,12 @@ br2-external/
 └── package/                  one dir per package: Config.in + <pkg>.mk
 ```
 
-Sixteen PlayOS package recipes: `playos-boot`, `playos-compositor`, `playos-devd`,
-`playos-init`, `playos-installer`, `playos-lvgl`, `playos-net`, `playos-overlay`,
-`playos-platform-api`, `playos-raylib`, `playos-raylib-gl43`, `playos-recovery`,
-`playos-runtime`, `playos-samples`, `playos-shell`, `playos-update-fetch`. Fifteen are in
-`PLAYOS_LOCAL_PACKAGES` (all but `playos-update-fetch`, which uses the same local-site recipe).
+Nineteen PlayOS package recipes: `playos-account`, `playos-boot`, `playos-compositor`,
+`playos-devd`, `playos-device-profile`, `playos-init`, `playos-installer`, `playos-lvgl`,
+`playos-net`, `playos-overlay`, `playos-platform-api`, `playos-raylib`, `playos-raylib-gl43`,
+`playos-recovery`, `playos-runtime`, `playos-samples`, `playos-sdl3`, `playos-shell`,
+`playos-update-fetch`. Seventeen are in `PLAYOS_LOCAL_PACKAGES` (playos-update-fetch uses the
+same local-site recipe); `playos-sdl3` builds SDL3 from the pinned upstream tarball.
 
 Each is a `SITE_METHOD = local` cmake package: `SITE` points at `../src/<pkg>` (a symlink into
 this workspace, or a clone), and `playos-init.mk` installs the binary as `/init` through a
@@ -146,6 +147,23 @@ output/<target>/
 
 The device runs whichever image you actually flashed — `output/ally` vs `output/ally-production`
 vs `output/qemu` are different builds.
+
+## 8a. SDL3 framework (S104)
+
+`playos-sdl3` (SDL3 3.4.20) is a distinct br2-external package because upstream `package/sdl3`
+is desktop-flavoured (X11-gated OpenGL, libudev on, no ALSA dep, virtual joystick never on).
+PlayOS options: Wayland + EGL desktop GL/GLES + ALSA; X11/KMSDRM/PulseAudio/PipeWire/JACK/
+sndio/OSS/DBus/libdecor/libudev off; `SDL_HIDAPI=ON` is required as the gate for
+`SDL_VIRTUAL_JOYSTICK=ON` (CMake `cmake_dependent_option`), with `SDL_HIDAPI_JOYSTICK=OFF` and
+`SDL_HIDAPI_LIBUSB=OFF` so no HIDAPI pad drivers/libusb are compiled; shared+static.
+All five defconfigs select `playos-sdl3` + FreeType/libpng/webp/zstd/opus/opusfile/libunibreak;
+QEMU/emulator/Intel also carry the Ally desktop-GL block (`XORG7` + `LIBGLVND` +
+`MESA3D_OPENGL_GLX`, X11 client libs only). Sizes (2026-12-25): Ally dev +2.30 MiB, Ally prod
++2.29 MiB, Intel +4.10 MiB (SDL3+deps ≈2.3 MiB + GL parity ≈1.8 MiB), QEMU/emulator cpio
++11.6/+12.0 MB uncompressed. `scripts/check-sdl-framework.sh --target|--squashfs|--cpio`
+verifies generated `SDL_build_config.h` flags, libs/closure, forbidden NEEDED and
+`SDL_AttachVirtualJoystick` symbols; wired into all image workflows. SDL3 loads Wayland/EGL/GL/
+ALSA via `dlopen` (`SDL_DEPS_SHARED`), so assert drivers from the config header, not NEEDED.
 
 ## 9. Build-system traps
 

@@ -1,7 +1,7 @@
 # 08 — Gotchas & Lessons Learned
 
 > **scope** accumulated traps and lessons, one entry per symptom ·
-> **last-verified** 2026-12-23 · **source of truth** observed behaviour on QEMU/Ally ·
+> **last-verified** 2026-12-25 · **source of truth** observed behaviour on QEMU/Ally ·
 > **cost** ~13k tokens — index only
 
 Do not read top to bottom: scan the index, find your symptom, jump to the `G-###` entry.
@@ -56,6 +56,7 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-044 | EGL/Vulkan works as root, fails sandboxed | glvnd, Vulkan ICD, Landlock | G-044 |
 | G-045 | raylib GL43 segfaults at IP 0 right after EGL init; `KHRONOS_APIENTRY` errors | GLAD, khrplatform, load order, libraylib-gl43, `eglGetProcAddress`, no libGL/GLESv2 | G-045 |
 | G-046 | Buildroot bump: missing `flit_core`, `objcopy` "file format not recognized", QEMU panic `write error` in `do_populate_rootfs`, stale Mesa libs | host-python 3.15 stamps, binutils 2.46 `--output-target`, embedded initramfs vs `-initrd`, OpenSSL 3.5.10, S84 Wi-Fi reconnect | G-046 |
+| G-047 | SDL3 built without desktop GL / virtual joystick; `unknown push op` on update; SSH `reboot` does nothing | `SDL_HIDAPI` gates `SDL_VIRTUAL_JOYSTICK`; assert `SDL_build_config.h`; stale same-name bundle in `/data/updates`; use devd `reboot` | G-047 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -792,3 +793,23 @@ GL43 links Wayland client/egl, EGL, atomic, libplayos, libc — not `libGL`/`lib
 - **Embedded initramfs:** with `BR2_TARGET_ROOTFS_INITRAMFS=y`, never pass `-initrd` again — double unpack panics in `do_populate_rootfs` (`write error`).
 - **Mesa 26.3.2:** old `libgallium-26.1.6.so`/`libz.so.*` can remain in target; remove stale libs. Expect OpenSSL 3.6.3→3.5.10; re-run update/TLS E2E instead of overriding.
 - **Wi-Fi after S84 update:** ARP/beacons worked but unicast TCP timed out until reconnect from the Network screen; check association before blaming `sshd`.
+
+
+## G-047 — SDL3 options, devd update bundles and Ally reboot (S104)
+
+- **SDL3 virtual joystick silently off:** SDL 3.4.20's `SDL_VIRTUAL_JOYSTICK` is a
+  `cmake_dependent_option(..., ON SDL_HIDAPI OFF)`. Setting `SDL_HIDAPI=OFF` forces the virtual
+  joystick off even when `-DSDL_VIRTUAL_JOYSTICK=ON` is passed. Keep `SDL_HIDAPI=ON` with
+  `SDL_HIDAPI_JOYSTICK=OFF`/`SDL_HIDAPI_LIBUSB=OFF`; verify `SDL_JOYSTICK_VIRTUAL 1`,
+  no `SDL_JOYSTICK_HIDAPI`, and `SDL_AttachVirtualJoystick` in `nm -D libSDL3.so`. SDL3's
+  `SDL_DEPS_SHARED` also hides Wayland/EGL/ALSA from NEEDED (dlopen), so assert drivers from
+  the generated `SDL_build_config.h` (`scripts/check-sdl-framework.sh`), not from NEEDED.
+- **`unsupported: unknown push op` on a dev update:** devd returns this (via `-5`) when the
+  upload destination `/data/updates/<name>` already exists with a different SHA-256 (e.g. a
+  failed earlier upload with the same filename). Remove the stale file on the device, then
+  retry. A rootfs-only v1 bundle is rejected on A/B installs with `boot_ab_requires_v2`; build
+  the bundle with the boot payload (`playos-dev update --from-squashfs …` without `--no-boot`).
+- **SSH `reboot` does not restart the Ally:** it returns 0 but the device keeps running. Use
+  the devd `reboot` request (init orderly reboot) or `playos-dev update --reboot`; after the
+  reboot the slot reports health `good` and the image's `build-info` version (`dev` for local
+  images), while `playos-dev slots` shows the bundle version until then.
