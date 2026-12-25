@@ -60,6 +60,7 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-048 | SDK Meson build fails with `-I.../sysroot/.../sdk/...`; `pkg-config` can't find framework pcs; export fails on `/usr` paths | Meson cross file must not set `sys_root` (PKG_CONFIG_SYSROOT_DIR); cross-file template resolved per build; normalize literal `/usr`, `-L/usr/lib`, `-I/usr/include`; `libunibreak:` line | G-048 |
 | G-049 | SDL3 game: `Failed to create XKB context`; `SDL_Gamepad` never updates; no joystick events; window drops to shell; `MODE` inject becomes R3; emulator shell `eglGetDisplay failed` | bridge creates `$XDG_CONFIG_HOME/xkb`; `SDL_INIT_GAMEPAD`; `SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1`; don't mix 3.3 GL attrs with `SDL_CreateRenderer`; Mesa GLVND needs `mesa3d-dirclean`; devd uinput DB index shift (TL2/TR2) | G-049 |
 | G-050 | SDL3 fullscreen window stays 800x600 windowed on PlayOS; Taisei SDK build resolves sysroot `libSDL3.a`, LTO/mimalloc fails, `cglm/types.h` double sysroot | PlayOS compositor no xdg fullscreen state; `SDL_WINDOW_RESIZABLE`; `default_library=shared`; SDK `bfd-plugins` LTO plugin; `allocator=libc`; host `pkg-config`; `.VERSION` | G-050 |
+| G-051 | SDL3 port on Ally: START arrives as L3, no controller input with devd pad, `games list` duplicate, `playos-dev perf` shows 1 fps shell scene, overlay toggle needs KEY_PROG1 | clean-layout uinput pad, unbind xpad `1-2:1.0`, `.old` manifest scan, `games[]` perf entry, uinput keyboard helper | G-051 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -897,3 +898,28 @@ GL43 links Wayland client/egl, EGL, atomic, libplayos, libc — not `libGL`/`lib
 - **`Resource/Storage/Cache path` lines missing from the game log:** Taisei logs them before attaching
   `storage/log.txt`, and release console levels are alerts only; set `TAISEI_LOGLVLS_CONSOLE=+I` and
   `TAISEI_LOGLVLS_STDERR=+I` (S107 wrapper).
+
+
+## G-051 — SDL3 port verification on the Ally: input injection, perf and bundle listing (S108)
+
+- **START arrives as L3 / buttons mis-map with `playos-dev input`:** devd's synthetic uinput pad registers
+  `BTN_TL2`/`BTN_TR2`, which shift the gamecontrollerdb button indices resolved by libplayos; the Xbox 360 DB
+  entry then maps START to the wrong evdev code (observed `0x4000` = L3 instead of `0x10` = START). Use an
+  exact-layout uinput pad (no extra TL2/TR2) for controller tests, or a real controller; `playos-dev input` is
+  fine for smoke but not for menu/START semantics on Taisei.
+- **Synthetic pad ignored while the built-in controller is bound:** `libplayos` `open_controller()` picks the
+  first preferred gamepad in event order; the Ally's built-in `Microsoft X-Box 360 pad` (event6) wins over a
+  later uinput pad. Unbind `echo 1-2:1.0 > /sys/bus/usb/drivers/xpad/unbind`, start the test pad, run, then
+  rebind via `.../xpad/bind`.
+- **Overlay/background test needs `KEY_PROG1`:** devd's `k_keys` has no `KEY_PROG1`/`F16`/`F17`; use a small
+  uinput keyboard helper emitting `KEY_PROG1` (the compositor logs `reserved button 0x94 action=1` and moves to
+  `PLAYOS_UI_FOREGROUND_WITH_GAME_BACKGROUND`; the game logs `PlayOS lifecycle: BACKGROUND`, `Audio suspended`
+  and ends in `T (stopped)`). The same `KEY_PROG1` is stripped from game input.
+- **`playos-dev perf` top-level is the shell scene:** it reported `scene: users`, ~1 fps while the game was
+  running at 60 fps. Read the running game's entry under `games[]` (or compositor `PERF role=game`).
+- **`games list` shows an entry twice:** the devd scan reads `<id>.old/manifest.json` too. Remove `.old` after
+  verifying the new bundle.
+- **Bridge wiring gotchas:** `playos_sdl_update()` must run once per frame before logic/input polling; call
+  `playos_sdl_init()` after `SDL_INIT_GAMEPAD`; pause the SDL audio device on BACKGROUND/SUSPEND (Taisei added
+  `audio_set_suspended`); call `playos_sdl_shutdown()` before the joystick subsystem is torn down. Add
+  `libplayos.so.0` to the bundle NEEDED allowlist when linking `playos-sdl`.

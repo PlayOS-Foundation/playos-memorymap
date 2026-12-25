@@ -25,6 +25,7 @@ column if the table is not enough; `08-gotchas.md` has its own index keyed the s
 | know where a feature lives | [`03-repositories.md`](03-repositories.md) |
 | know how to phrase a commit | [`06-conventions.md`](06-conventions.md) |
 | build the Taisei port / a ported SDL3 game bundle | [`RECIPES/21-taisei-sdk-port.md`](RECIPES/21-taisei-sdk-port.md) |
+| port a new SDL3 game with the SDK | [`RECIPES/22-sdl3-porting.md`](RECIPES/22-sdl3-porting.md) |
 | bootstrap a human | [`ONBOARDING.md`](ONBOARDING.md) |
 | judge code quality, or find what to fix first | [`CODE-REVIEW.md`](CODE-REVIEW.md) — grades per module, ranked fixes |
 
@@ -69,6 +70,7 @@ column if the table is not enough; `08-gotchas.md` has its own index keyed the s
 | "why not PipeWire / RAUC / D-Bus / SDL" | ADR | [`ADRS.md`](ADRS.md) | — |
 | two protocol XML copies differ | mirror, sync | `03-repositories.md` §Two shared wire contracts | — |
 | SDL3 window stays 800x600 windowed; fullscreen flag missing on PlayOS; Taisei SDK build hits sysroot `libSDL3.a`, LTO, mimalloc or pkg-config | Taisei, fullscreen, xdg_toplevel, default_library, b_lto, allocator=libc | `08-gotchas.md` + [`RECIPES/21-taisei-sdk-port.md`](RECIPES/21-taisei-sdk-port.md) | G-050 |
+| SDL3 port controller input wrong (START=L3), devd pad ignored, overlay toggle, perf shows shell scene, games list duplicate | Taisei, uinput pad, xpad unbind, KEY_PROG1, games[], .old | `08-gotchas.md` + [`RECIPES/22-sdl3-porting.md`](RECIPES/22-sdl3-porting.md) | G-051 |
 | a repo `AGENTS.md` contradicts the code | stale status header | [`AGENTS.md`](AGENTS.md) §7, then fix that repo's file | — |
 
 ## When nothing here fits

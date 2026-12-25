@@ -16,6 +16,9 @@ virtual gamepad, lifecycle/SIGTERM, hints/XDG storage; S106). Device builds also
 Meson projects (S105).
 `playos-tools/sdk` is generated from a Buildroot output by
 `playos-refdistro/scripts/export-sdk.sh`; templates live in `playos-tools/templates/`.
+The SDL3 porting path and Taisei worked example are on the cross-cutting
+[sdl3-porting](sdl3-porting.md) page; the playbook is
+`playos-tools/docs/sdl3-porting.md`.
 
 ## Current state (review 2026-12-24)
 

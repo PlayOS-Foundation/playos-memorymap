@@ -1,7 +1,7 @@
 # Recipes
 
 > **scope** runnable procedures for PlayOS · **last-verified** 2026-12-25 ·
-> **source of truth** the scripts and Makefile they call · **cost** ~0.5k per recipe
+> **source of truth** the scripts and Makefile they call · **cost** ~1k
 
 A recipe is a procedure an agent can execute without thinking, not an explanation. Every
 recipe has the same six fields, in this order:
@@ -41,6 +41,7 @@ explicitly. Never leave a step that silently needs `sudo` or a ROG Ally.
 | 19 | [Run benchmark workloads and regression compare](19-benchmark-regression.md) | "run the benchmark", "bench-full", "did performance regress?" |
 | 20 | [Build and validate an SDL3 game on PlayOS](20-sdl3-game-validation.md) | "validate an SDL3 game", "playos_sdl bridge", "SDL_Init failed: Failed to create XKB context" |
 | 21 | [Build the Taisei SDK port and PlayOS game bundle](21-taisei-sdk-port.md) | "build Taisei", "ports/taisei", "Taisei opens 800x600 windowed instead of fullscreen" |
+| 22 | [Port an SDL3 game to PlayOS with the SDK](22-sdl3-porting.md) | "port an SDL3 game", "SDL3 porting playbook", "wire playos_sdl into an upstream game" |
 
 Adding a recipe: copy the six-field shape, verify the commands by running them, add the row
 above, and bump this file's `last-verified`.

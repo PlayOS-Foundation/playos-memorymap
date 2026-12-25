@@ -28,6 +28,7 @@
 |---|---|
 | [device-profiles](device-profiles.md) | per-device TOML profile contract → build-time exported image artifact → runtime loader/API → consumer mappings/quirks/diagnostics (Sprint 86–89) |
 | [sdk](sdk.md) | SDK developer/AI-agent experience: layered build truth, unified `playos` CLI, standalone bundle/versioning, `.gpk` packaging/store, dev deploy loop, content/API/agent docs (Sprint 90–95) |
+| [sdl3-porting](sdl3-porting.md) | SDL3 framework + `playos_sdl` bridge + SDK porting path; Taisei v1.4.6 worked example and verification matrix (Sprint 104–108) |
 
 **Not modules** (no runtime code): `playos-spec` (contracts), `playos-memorymap` (this map),
 `playos-reference-devices` (hardware notes and profile authoring source), `playos-cloud` /
