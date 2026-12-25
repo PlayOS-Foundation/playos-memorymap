@@ -3,7 +3,7 @@
 > **trigger** "hot-swap the shell", "playos-dev", "why is devd not running?", "deploy over SSH",
 > "update the rootfs without USB", "resume a dropped upload", "crash triage", "frame times",
 > "stream the screen" ·
-> **last-verified** 2026-12-19 (S63 + S73 scene profiles/shell-scenes suite) ·
+> **last-verified** 2026-12-25 (S63/S73 + S89 device-profile diagnostics) ·
 > **danger** none; flashing is a different recipe
 
 **Preconditions** — a **dev** image (production has no `playos-devd`), SSH reachable (USB-C
@@ -18,6 +18,7 @@ cd /home/nikmes/playos/playos-tools/tools/playos-dev
 # health, token and tunnel are automatic
 python3 playos_dev.py --host <ally> doctor
 python3 playos_dev.py --host <ally> status
+python3 playos_dev.py --host <ally> device-profile   # read-only profile id/hash + capability/mismatch report
 
 # push a target shell + assets and hot-swap (verified SHA, lazy mounts, restart)
 python3 playos_dev.py --host <ally> deploy \
@@ -53,6 +54,11 @@ python3 playos_dev.py --host <ally> test --suite shell-scenes \
 python3 playos_dev.py --host <ally> monitor --interval 1   # prints scene=<name> when present
 ```
 
+- `device-profile` (S89) is read-only: it reports the installed `/usr/share/playos/device-profile.json`
+  id/name/schema/sha256, display defaults, every capability's `supported`/`probed`/`effective`
+  state and mismatches (`probe_without_profile` / `profile_without_probe`). `doctor` includes a
+  `device_profile` check that fails on the generic fallback. Profile data is never mutated;
+  inspect the image artifact per Sprint 87.
 - `bench` reads S62 `PERF` records (or legacy lines) and returns `null` for unavailable fields;
   `source` says `metrics` or `legacy`. `target:"compositor"` is the compositor's view of role
   `shell`; `overlay` is the compositor's overlay record; `game` is the running game (app log

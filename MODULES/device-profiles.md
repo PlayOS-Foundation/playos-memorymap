@@ -30,13 +30,19 @@ compositor or platform API per device. The authoring source is
   - `scripts/check-device-profile.sh` asserts the installed id/schema/hash in target,
     squashfs and cpio artifacts; image workflows run it automatically; a lightweight
     `device-profile.yml` CI workflow runs exporter/fixture/schema-drift tests.
-- **S88 done:** `playos-platform-api` `a55670b` added the public `playos_device_*` API
-  (`include/playos/playos_device.h`: identity/hash, capability supported/probed/effective,
-  input action/alias, display defaults, built-in generic fallback, cached stdlib JSON loader,
-  probe hooks; `test_device` 8/8); `playos-init` `3758054` logs the installed profile
-  id/schema/hash and exposes them in QueryStatus (`ctest` 14/14). QEMU `generic-desktop` and
-  Ally `rog-ally` boot/API evidence recorded in Sprint 88 Result. Consumers still use
-  hardcoded mappings until Sprint 89.
+- **S88 done:** `playos-platform-api` `a55670b` (now `66ff051`) added the public
+  `playos_device_*` API (`include/playos/playos_device.h`: identity/hash, capability
+  supported/probed/effective, input action/alias, display defaults, built-in generic
+  fallback, cached stdlib JSON loader, probe hooks; `test_device` 8/8); `playos-init`
+  `3758054` logs the installed profile id/schema/hash and exposes them in QueryStatus
+  (`ctest` 14/14). QEMU `generic-desktop` and Ally `rog-ally` boot/API evidence recorded in
+  Sprint 88 Result.
+- **S89 done:** compositor `1d8ea05` reserved-action intercept, shell `ef18772`
+  reserved/volume mapping, overlay `e5fd077` actions and libplayos evdev reserved mapping
+  resolve through the profile API with built-in Xbox/ASUS fallbacks; `playos-devd`
+  `device_profile` op + `doctor` check and `playos-dev device-profile` expose the read-only
+  capability/mismatch table. Standard face buttons stay on the controller DB + face-swap
+  path; physical button/volume human checks are parked (see Sprint 89 Result).
   - reserved Home/System and Quick Settings aliases in `playos-compositor/src/system_button.c`,
     `playos-shell/src/input.c`, `playos-overlay/main.c` and `playos-platform-api`'s evdev
     backend;
@@ -124,8 +130,8 @@ package build if the TOML is invalid, missing or its `device.id` differs from th
   `output/ally` → `/usr/share/playos/device-profile.json` `id=rog-ally` sha256 `1f11ba20…`,
   verified via `scripts/check-device-profile.sh` against target, synthetic squashfs and cpio;
   CI Device Profile Export Check run `51775040428` **success** (refdistro `0f780a2`).
-- **Still open:** consumer migration/quirk cleanup/capability diagnostics (S89); full
-  per-target image rebuilds
+- **Still open:** physical button/volume/face-swap/quit human checks and an emulator run
+  (S89 parked); full per-target image rebuilds
   with the new package run on the next CI builds (assertion steps now added to all image
   workflows); `asus-ultrabook` remains reference-only until a bring-up target selects it.
 - Track status in [`../STATUS.md`](../STATUS.md) and the sprint Result sections.
