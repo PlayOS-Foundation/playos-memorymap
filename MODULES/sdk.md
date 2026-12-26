@@ -43,6 +43,32 @@ The SDL3 porting path and Taisei worked example are on the cross-cutting
   `playos-refdistro/.kimi-code/skills/` (`playos-sdk`, `playos-raylib`,
   `playos-build-release`, `ally-images`, `rogallydeveloper`).
 
+**Sprint 91 `playos` CLI (done 2026-12-26, `playos-tools` `d64b131`)**
+- `sdk/bin/playos` + `sdk/py/playos_cli/` (stdlib Python, `__version__ 0.1.0`) implement
+  `templates list`, `new`, `validate` (`--installed`), `build`, `run` (desktop/emulator),
+  `test`, `doctor`, `sdk info`, `--version`. `PLAYOS_SDK` wins, else the SDK root resolves
+  from the launcher location.
+- Commands work without an exported SDK for `--help`/`templates`/`new`/`validate`/
+  `sdk info`; build/run delegate to the existing `sdk/scripts/*.sh` with an explicit build
+  dir; `--variant` maps to CMake `-D` args; `build --profile emulator` is build-only
+  (`run --profile emulator` stages payload + `emulator-run.sh`).
+- Profile matrix: device = all four templates; desktop = `gl-wsi`/`raylib-game`/
+  `vulkan-wsi` (`sdl3-game` desktop exits 2 — Meson desktop unsupported); emulator build =
+  all four. `run --profile device` exits 2 pointing at S94.
+- Machine contract: `--json` emits one JSON object on stdout for success and failure; exit
+  `0` success, `2` usage/unsupported combo, `1` validation/build/runtime/env/doctor.
+- Manifest validation consolidated in `playos_cli/manifest.py` with bundled
+  `schemas/game-manifest-v1.json` (pinned SHA-256 447c150b…, sibling equality test);
+  `sdk/scripts/validate-manifest.py` is a compatible wrapper. Source validate checks safe
+  id/paths/types/cloud arrays; `--installed` adds id==directory + executable checks.
+- Tests: `sdk/tests/test_playos_cli.py` (37 stdlib tests, no exported SDK); S90
+  `tools/check-sdk-docs.sh` extended (231 local checks) and `sdk-verify.yml` runs unit
+  tests + headless CLI smoke. Real build matrix: all four device (musl), gl-wsi/raylib-game/
+  vulkan-wsi desktop (glibc), sdl3-game desktop exit 2, emulator build-only, `playos test`
+  device+desktop (CMake) / device (Meson); `validate-templates.sh` + `smoke.sh` still green.
+- Docs: README/AGENTS/copilot-instructions/docs/sdk.md (`## playos CLI`, exit table,
+  matrix) + template READMEs updated; planned is now S92–S95.
+
 **Sprint 90 truth pass (done 2026-12-26)**
 - `playos-tools` README/AGENTS/copilot-instructions rewritten with implemented-vs-planned
   split; `docs/sdk.md` gained a quick-reference table, SDK/image/API compatibility matrix
@@ -106,7 +132,7 @@ sdk/bin/playos (stdlib Python) + sdk/py/playos_cli
 | Sprint | Outcome | Repos |
 |---|---|---|
 | [Sprint 90](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-90.md) | SDK truth/docs/skills + lightweight verification CI — **done 2026-12-26** | `playos-tools`, `playos-refdistro` |
-| [Sprint 91](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-91.md) | Unified `playos` CLI + project scaffolding/validation | `playos-tools` |
+| [Sprint 91](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-91.md) | Unified `playos` CLI + project scaffolding/validation — **done 2026-12-26** | `playos-tools` |
 | [Sprint 92](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-92.md) | Standalone versioned SDK bundle, manifest, checksums, release integration | `playos-refdistro`, `playos-tools` |
 | [Sprint 93](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-93.md) | Deterministic `.gpk` packaging/signing + static store/publish | `playos-tools`, `playos-spec` |
 | [Sprint 94](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-94.md) | Dev device atomic deploy/run/log loop (devd + CLI) | `playos-refdistro`, `playos-tools` |
