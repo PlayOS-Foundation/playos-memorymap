@@ -112,7 +112,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `c28d8b2` | `c28d8b2` | — (S90 SDK truth + S97/S98 results + SetHardwarePolicy contract + S99 readiness patch) |
+| spec | `5b39160` | `5b39160` | — (S90 SDK truth + S97/S98 results + SetHardwarePolicy contract + S99 readiness patch + S98 AC/DC evidence) |
 | init | `1aa4772` | `1aa4772` | — (S98 hardware policy + SetHardwarePolicy IPC; S97 resume recovery) |
 | compositor | `1d8ea05` | `1d8ea05` | — (S89 profile reserved-button mapping + boot splash) |
 | runtime | `05004cd` | `05004cd` | — (S102 `libplayos-store` + S98 SetHardwarePolicy wrapper) |
