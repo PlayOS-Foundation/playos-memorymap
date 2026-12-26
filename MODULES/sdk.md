@@ -3,7 +3,7 @@
 > **module** cross-cutting: `playos-tools/sdk` + SDK docs/templates/skills + packaging/deploy
 > tooling · **last-verified** 2026-12-26 · **source of truth**
 > `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md` and `playos-tools/docs/sdk.md` ·
-> **cost** ~3.6k tokens
+> **cost** ~4.3k tokens
 
 ## What it is
 
@@ -90,6 +90,40 @@ The SDL3 porting path and Taisei worked example are on the cross-cutting
   Parked: on-device `.gpk` install/client (S24+), hosted `--token` v2, git auto-push,
   file modes (future installer marks `manifest.executable` executable), theme type.
 
+**Sprint 94 device deploy, run and log loop (done 2026-12-26, `playos-refdistro` `c898d19`,
+`playos-tools` `05cd3c0`, spec `ea1b04d`)**
+- `playos-devd` (`src/playos-devd`): upload kind `game_tar` (`.tar`, 256 MiB →
+  `staging/<id>/game`), strict ustar preserving `0644`/`0755` and rejecting
+  `.`/`./`/trailing-slash-on-file segments, tightened `devd_game_id_valid` (first char
+  alnum, no `..`), `devd_rel_path_valid`, `devd_manifest_validate`, `devd_game_swap`
+  (`.new`/`.old` atomic swap with rollback, stale cleanup, saves/cache untouched),
+  `games_deploy` op (running-game `game_running` or `replace_running` TerminateGame +
+  ≤ 5 s wait, chmod exe `0755`, audit log, staging cleanup), `hello` capability
+  `games_deploy`, `status.device.architecture/api_version`; `test_devd` covers all helpers.
+- `playos` CLI (`sdk/py/playos_cli/{device,deploy}.py`, 0.2.0): stdlib devd client (SSH
+  tunnel + per-boot token or `--direct`, select-based line reader, capability check,
+  base64 push, logs tail/follow); `package.extract_package` (verify + re-hash while
+  writing; exe `0755`, others `0644`); deterministic ustar staging; `playos deploy
+  <project|.gpk>` (project staging at `manifest.executable` or `.gpk` verify+extract),
+  `playos run --profile device` (deploy/launch/follow `--timeout`), `playos logs <id>
+  --profile device`; JSON/exit codes 0/1/2 with stable error codes (`not_a_dev_device`,
+  `device_unreachable`, `game_running`, `arch_mismatch`, …); `run.stage_payload` uses the
+  manifest executable path.
+- `playos-dev games deploy <payload-dir|tar>` (`--replace-running`, `--game-id`) + MCP
+  `dev_games` action `deploy`; existing `playos-dev deploy` remains the shell hot-swap.
+- Docs/skills/protocol: `dev-companion-protocol.md` (`game_tar`, §5.32 `games_deploy`,
+  error codes/limits/status fields), `package-format.md` extraction modes,
+  `docs/{sdk,quickstart,packaging}.md`, README/AGENTS/copilot, `check-sdk-docs.sh`
+  (315 checks), `sdk-verify.yml` adds playos-dev tests; `playos-raylib`/`rogallydeveloper`/
+  `playos-sdk` skills use the deploy loop (manual fallback kept).
+- Evidence: SDK tests 87 OK (`test_playos_device.py` 16 new with fake devd), playos-dev
+  tests 45 OK (`test_deploy.py` 8 new), `test_devd` ok, checker 315/0, check-sprints
+  130/0, mdbook OK; Ally `192.168.0.115` (0.3.49, old devd) capability path returned
+  `not_a_dev_device` with hint (real SSH/token/hello/capability check). **Parked:** full
+  on-device project/`.gpk` deploy, `run --profile device` follow, `logs`, terminate policy,
+  swap/rollback and installed-tree checks need the next dev image with new `playos-devd`;
+  emulator devd run; production `.gpk` client S24+.
+
 **Sprint 91 `playos` CLI (done 2026-12-26, `playos-tools` `d64b131`)**
 - `sdk/bin/playos` + `sdk/py/playos_cli/` (stdlib Python, `__version__ 0.1.0`) implement
   `templates list`, `new`, `validate` (`--installed`), `build`, `run` (desktop/emulator),
@@ -132,9 +166,7 @@ The SDL3 porting path and Taisei worked example are on the cross-cutting
   heading-scoped migration exemption and self-tests) + `.github/workflows/sdk-verify.yml`.
   Docs, skills and templates now gate on it.
 
-**Remaining developer-experience layer (planned S94–S95)**
-- Device game deployment is manual `tar | ssh` into `/data/games/<id>`; `playos-dev games`
-  only lists/launches/terminates. No atomic deploy op or SDK deploy/run/log loop.
+**Remaining developer-experience layer (planned S95)**
 - Docs still lack the deep task-based API cookbook/package/deploy guide (S95); templates
   are still minimal-or-reference rather than a rich starter (S95).
 
@@ -174,7 +206,7 @@ sdk/bin/playos (stdlib Python) + sdk/py/playos_cli
 | [Sprint 91](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-91.md) | Unified `playos` CLI + project scaffolding/validation — **done 2026-12-26** | `playos-tools` |
 | [Sprint 92](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-92.md) | Standalone versioned SDK bundle, manifest, checksums, release integration — **done 2026-12-26** | `playos-refdistro`, `playos-tools` |
 | [Sprint 93](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-93.md) | Deterministic `.gpk` packaging/signing + static store/publish — **done 2026-12-26** | `playos-tools`, `playos-spec` |
-| [Sprint 94](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-94.md) | Dev device atomic deploy/run/log loop (devd + CLI) | `playos-refdistro`, `playos-tools` |
+| [Sprint 94](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-94.md) | Dev device atomic deploy/run/log loop (devd `game_tar`/`games_deploy` + CLI `deploy`/`run --profile device`/`logs`, playos-dev `games deploy`) — **done 2026-12-26** | `playos-refdistro`, `playos-tools` |
 | [Sprint 95](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-95.md) | Rich starters, API cookbook/porting/CI docs, C++/FFI, agent integration | `playos-tools`, `playos-samples`, `playos-refdistro` |
 
 Dependency order: S90 → S91 → S92/S93 (may overlap) → S94 → S95. Independent of product
