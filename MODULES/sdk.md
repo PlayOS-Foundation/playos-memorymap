@@ -118,7 +118,8 @@ The SDL3 porting path and Taisei worked example are on the cross-cutting
   `playos-sdk` skills use the deploy loop (manual fallback kept).
 - Evidence: SDK tests 87 OK (`test_playos_device.py` 16 new with fake devd), playos-dev
   tests 45 OK (`test_deploy.py` 8 new), `test_devd` ok, checker 315/0, check-sprints
-  130/0, mdbook OK; Ally `192.168.0.115` (0.3.49, old devd) capability path returned
+  130/0, mdbook OK; CI `sdk-verify` `52019398055` success (after skipping a
+  workspace-only playos-dev test off-workspace); Ally `192.168.0.115` (0.3.49, old devd) capability path returned
   `not_a_dev_device` with hint (real SSH/token/hello/capability check). **Parked:** full
   on-device project/`.gpk` deploy, `run --profile device` follow, `logs`, terminate policy,
   swap/rollback and installed-tree checks need the next dev image with new `playos-devd`;
