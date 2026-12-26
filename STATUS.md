@@ -112,7 +112,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `5b39160` | `5b39160` | — (S90 SDK truth + S97/S98 results + SetHardwarePolicy contract + S99 readiness patch + S98 AC/DC evidence) |
+| spec | `1fb9bde` | `1fb9bde` | — (S90 SDK truth + S97/S98 results + SetHardwarePolicy contract + S99 readiness + S114 sprint) |
 | init | `1aa4772` | `1aa4772` | — (S98 hardware policy + SetHardwarePolicy IPC; S97 resume recovery) |
 | compositor | `1d8ea05` | `1d8ea05` | — (S89 profile reserved-button mapping + boot splash) |
 | runtime | `05004cd` | `05004cd` | — (S102 `libplayos-store` + S98 SetHardwarePolicy wrapper) |
@@ -152,7 +152,7 @@ The Ally currently runs local dev image `0.3.38` (slot a, kernel `7.4.0`) applie
 21. **S88/S96 image/OTA closure** — `dev-v0.3.28`/`dev-v0.3.29` CI builds succeeded; the Ally is on `dev-v0.3.29` via internet OTA (profile artifact/sysfs/logs/doctor verified 2026-12-25). A fresh QEMU pivot/rollback check after the S88–S96 changes was not rerun (QEMU boot check passed).
 22. **S89 hardware-feel checks** — compositor F17/F16 reserved-action injection, profile logs and diagnostics are verified on the Ally; **owner-confirmed on `dev-v0.3.29` (2026-12-25): Armoury Crate / Command Center and hardware volume buttons work as before**. Face-swap feel, overlay quit-confirm human check and an emulator run remain parked. Standard face buttons stay on the controller DB + face-swap path.
 22a. **S98 parked checks** — fresh QEMU/Intel build + boot/pivot (absent-attr probing covered by host fixtures); Ally production image rebuild; human thermal/FPS effect of TDP presets; panel-overdrive ghosting (attribute absent on this Ally firmware). AC/DC tick re-apply was verified on 0.3.38 with a Dell USB-C PD charger (DC boot `25/30/35`, DC→AC `30/43/53`, AC→DC `25/30/35`); a Switch USB-C charger charges without asserting ACPI AC online (EC/charger quirk).
-22b. **Wi-Fi after warm reboot (S97 follow-up, observed 2026-12-26 twice on 0.3.38)** — after a soft `Reboot` the Ally sends devd beacons on `192.168.0.115` but does not answer ARP/SSH (MT7921e TX-only state) until a manual Wi-Fi reconnect or full power cycle; the S97 post-resume recovery only runs after s2idle. Needs a reboot-time radio reset/restart or PCI reset (not fixed yet).
+22b. **Wi-Fi after warm reboot (S97 follow-up, observed 2026-12-26 twice on 0.3.38; Sprint 114)** — after a soft `Reboot` the Ally sends devd beacons on `192.168.0.115` but does not answer ARP/SSH (MT7921e TX-only state) until a manual Wi-Fi reconnect or full power cycle; the S97 post-resume recovery only runs after s2idle. Needs a reboot-time radio reset/restart or PCI reset (not fixed yet).
 23. **S108 human/hardware checks** — Taisei controller-only menus/gameplay, pause, overlay BACKGROUND/RESUME, audio suspend/resume, clean TERMINATE/SIGTERM, two-profile storage, perf and sandbox were validated automatically on the Ally (Recipe 22). Audible audio quality/feel, physical-controller feel, a full playthrough/long soak, in-game replay/screenshot artifact generation (Taisei screenshot hotkey is keyboard-only; replay saves at stage end), production-image run and emulator input remain parked. Hardware SUSPEND/S0i3 was subsequently validated by S97 (2026-12-26).
 
 ## Next up
