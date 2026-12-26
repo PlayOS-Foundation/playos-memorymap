@@ -111,7 +111,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `79ad655` | `79ad655` | — (S97 suspend/S0i3 close-out) |
+| spec | `5cb4c24` | `5cb4c24` | — (S90 SDK truth refresh) |
 | init | `a2420c9` | `a2420c9` | — (S97 suspend logging + post-resume network stack restart; S96/S88) |
 | compositor | `1d8ea05` | `1d8ea05` | — (S89 profile reserved-button mapping + boot splash) |
 | runtime | `5172cb5` | `5172cb5` | — (S102 `libplayos-store` + download pause/stop controls) |
