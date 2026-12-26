@@ -1,9 +1,9 @@
 # PlayOS SDK — developer and AI-agent experience
 
 > **module** cross-cutting: `playos-tools/sdk` + SDK docs/templates/skills + packaging/deploy
-> tooling · **last-verified** 2026-12-25 · **source of truth**
+> tooling · **last-verified** 2026-12-26 · **source of truth**
 > `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md` and `playos-tools/docs/sdk.md` ·
-> **cost** ~1.8k tokens
+> **cost** ~2.2k tokens
 
 ## What it is
 
@@ -20,7 +20,7 @@ The SDL3 porting path and Taisei worked example are on the cross-cutting
 [sdl3-porting](sdl3-porting.md) page; the playbook is
 `playos-tools/docs/sdl3-porting.md`.
 
-## Current state (review 2026-12-24)
+## Current state (review 2026-12-26)
 
 **Solid build layer**
 - `sdk/scripts/build-{device,desktop,emulator}.sh` build one project for all three
@@ -37,34 +37,41 @@ The SDL3 porting path and Taisei worked example are on the cross-cutting
   bridge + a real GL 3.3 core context and is validated on emulator and Ally (Recipe 20).
 - `sdk/cmake/PlayOSShaders.cmake` compiles Vulkan GLSL → SPIR-V on the build host.
 - `sdk/perf/playos_perf.h` provides optional frame telemetry; platform ABI is
-  `PLAYOS_API_VERSION 1`, `libplayos.so.0` 0.3.0.
+  `PLAYOS_API_VERSION 1` (minor 7), `libplayos.so.0` 0.7.0.
 - Device dev tooling (`playos-dev` CLI/MCP + `playos-devd`) handles hot-swap, screenshots,
   logs, profiling, suites and input injection; canonical skills live in
-  `playos-refdistro/.kimi-code/skills/`.
+  `playos-refdistro/.kimi-code/skills/` (`playos-sdk`, `playos-raylib`,
+  `playos-build-release`, `ally-images`, `rogallydeveloper`).
 
-**Missing developer-experience layer**
+**Sprint 90 truth pass (done 2026-12-26)**
+- `playos-tools` README/AGENTS/copilot-instructions rewritten with implemented-vs-planned
+  split; `docs/sdk.md` gained a quick-reference table, SDK/image/API compatibility matrix
+  and troubleshooting; `docs/graphics.md` re-dated to the S84 stack (Mesa 26.3.2, kernel
+  7.4, Vulkan 1.4.363 RADV, 16 raylib samples); `docs/sdl3-porting.md` and
+  `docs/cloud-services.md` command/version fixes; all four template READMEs cross-linked;
+  `playos-samples/sdk-reference/README.md` refreshed with 2026-12-26 device+desktop build
+  evidence and current commands.
+- `playos-raylib` skill fixed to framework paths (`sdk/frameworks/raylib/...`) and scaffolds
+  from canonical `playos-tools/templates/raylib-game` (broken bundled template removed);
+  new generic `playos-sdk` skill + user shim route core/raw/raylib/SDL3+Meson/cloud;
+  `playos-refdistro/AGENTS.md` pointer updated.
+- `playos-tools/tools/check-sdk-docs.sh` (doc/path/skill/syntax/manifest checker with
+  heading-scoped migration exemption and self-tests) + `.github/workflows/sdk-verify.yml`.
+  Docs, skills and templates now gate on it.
+
+**Missing developer-experience layer (planned S91–S95)**
 - No unified `playos` CLI (`templates/new/validate/build/run/test/doctor`); scripts require
   manual `PLAYOS_SDK`/paths and duplicate pkg-config/profile setup.
 - `.gpk` packaging/store tooling is specified in `playos-spec/src/package-format.md` and
-  `store-tooling.md` but **not implemented**; root `playos-tools/AGENTS.md`/README mention
-  packaging/templates/deployment that do not all exist.
+  `store-tooling.md` but **not implemented**.
 - No SDK distribution bundle/version manifest: release publishes only
   `sdk-headers.tar.gz`; a third-party developer needs a full Buildroot output to export the
-  SDK. No SDK ↔ image/API/raylib/Mesa compatibility matrix.
+  SDK (the compatibility matrix now exists in `docs/sdk.md`).
 - Device game deployment is manual `tar | ssh` into `/data/games/<id>`; `playos-dev games`
   only lists/launches/terminates. No atomic deploy op or SDK deploy/run/log loop.
-- Docs are reference-heavy (`docs/sdk.md`, `docs/graphics.md`) with no quickstart, task-based
-  API cookbook, package/deploy guide or troubleshooting; `graphics.md` evidence cites Mesa
-  26.1.6 while S84 ships Mesa 26.3.2/kernel 7.4; `sdk-reference` evidence is dated
-  2026-09-22.
-- Agent readiness has drift: the canonical `playos-raylib` skill checks removed pre-Sprint-57
-  paths (`$SDK/include/raylib.h`, `$SDK/lib/libraylib.so`, `$SDK/desktop/raylib/...`) and its
-  bundled template CMake is stale; there is no generic `playos-sdk` skill, no JSON/exit-code
-  contract on SDK commands, and no SDK CI workflow in `playos-tools`.
-- Templates are either minimal (`raylib-game`, `sdl3-game` — the latter now covers
-  SDL3 bridge/input/lifecycle/audio/GL33) or huge reference clients (`gl-wsi` 758,
-  `vulkan-wsi` 1303); no rich copyable starter covering saves/assets/perf/package
-  metadata, and no C++/FFI/engine-guided examples.
+- Docs still lack the deep task-based API cookbook/package/deploy guide (S95); skills have
+  no JSON/exit-code contract on SDK commands (S91) and templates are still
+  minimal-or-reference rather than a rich starter (S95).
 
 ## Target design
 
@@ -98,7 +105,7 @@ sdk/bin/playos (stdlib Python) + sdk/py/playos_cli
 
 | Sprint | Outcome | Repos |
 |---|---|---|
-| [Sprint 90](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-90.md) | SDK truth/docs/skills + lightweight verification CI | `playos-tools`, `playos-refdistro` |
+| [Sprint 90](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-90.md) | SDK truth/docs/skills + lightweight verification CI — **done 2026-12-26** | `playos-tools`, `playos-refdistro` |
 | [Sprint 91](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-91.md) | Unified `playos` CLI + project scaffolding/validation | `playos-tools` |
 | [Sprint 92](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-92.md) | Standalone versioned SDK bundle, manifest, checksums, release integration | `playos-refdistro`, `playos-tools` |
 | [Sprint 93](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-93.md) | Deterministic `.gpk` packaging/signing + static store/publish | `playos-tools`, `playos-spec` |
