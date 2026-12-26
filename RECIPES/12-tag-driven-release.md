@@ -1,7 +1,7 @@
 # 12 — Run a tag-driven release build
 
 > **trigger** "release a build", "tag a release", "why didn't CI build?" ·
-> **last-verified** 2026-12-18 (Sprint 67: build caches, dev-channel split) ·
+> **last-verified** 2026-12-26 (Sprint 92: standalone SDK bundle asset; Sprint 67 build caches) ·
 > **danger** publishing is outward-facing; tags and releases are public
 
 **Preconditions** — `versions.lock` pins are filled and pushed; host tests are green; you
@@ -55,8 +55,17 @@ make qemu-shell-update-e2e
 `release.yml` builds the production image, signs the EFI binary, emits a **`playosb-3`** bundle
 (both payloads, Ed25519 over its header), writes and signs `playos-update.json`, verifies the
 result the way a device will (`scripts/playos-update-verify`), and publishes the GitHub Release
-with the SDK tarball and checksums. The manifest and its `.sig` are what a device actually
-fetches.
+with the SDK headers tarball, the standalone SDK bundle and checksums. The manifest and its
+`.sig` are what a device actually fetches.
+
+`release.yml` also checks out the pinned `playos-tools` commit (`.playos-tools`, from
+`PLAYOS_TOOLS_COMMIT` / `compute-pins`) and builds `playos-sdk-<version>-linux-x86_64.tar.xz`
++ `.sha256` with `scripts/export-sdk-bundle.sh --target output/ally-production --out
+output/release --tools-dir .playos-tools --samples-dir src/playos-samples` before the
+`sha256sum *` checksum step. The script sanitizes/relocates the exported toolchain, writes
+the root `sdk-manifest.json` + `checksums.sha256`, and verifies the extracted bundle
+(doctor/checksums, sdk info, new/validate/build device+desktop, validate-templates.sh,
+smoke.sh). The existing `playos-<tag>-sdk-headers.tar.gz` asset is unchanged.
 
 `dev-release.yml` on a `dev-v*` tag also builds a dev-channel update (Intel/prod jobs are
 skipped on tags since Sprint 67; full artifacts are dispatch-only): it stamps the Ally dev image with
@@ -66,7 +75,9 @@ and publishes the three fixed-name assets to the **`dev-latest`** prerelease wit
 targets (`releases/download/dev-latest/playos-update.json`); it stays a prerelease so GitHub's
 `latest` pointer keeps serving production. The publish runs as its own job gated only on
 `ally-dev`, so a slow Intel/prod image build cannot hold back the dev channel. Production
-devices use `releases/latest/download/playos-update.json`.
+devices use `releases/latest/download/playos-update.json`. `ally-dev` also builds the
+dev-version SDK bundle and uploads it as the `ally-dev-sdk` workflow artifact; the
+`dev-latest` fixed assets are unchanged.
 
 An empty `CheckForUpdate` URL is resolved by init: the first line of
 `/data/config/update-url`, else the channel default. `PLAYOS_CHANNEL` comes from
@@ -77,14 +88,18 @@ target and carries `PLAYOS_CHANNEL` (`dev`/`prod`) plus `PLAYOS_VERSION` (the ta
 leading `v`, or `dev` for local builds). Do not add a second writer.
 
 **Success signal** — the tag-triggered workflow is green; the GitHub Release carries the
-`.playosb`, SDK tarball and checksums; `sbverify` accepts the signed EFI binary; the release
-notes name the tag and the pinned component SHAs.
+`.playosb`, SDK headers tarball, standalone `playos-sdk-<version>-linux-x86_64.tar.xz`
+(+ `.sha256`) and checksums; the bundle's extraction verification passed inside the script;
+`sbverify` accepts the signed EFI binary; the release notes name the tag and the pinned
+component SHAs.
 
 **Known failures**
 
 - **A push does not build** — by design. Use `workflow_dispatch` for image builds.
-- `verify-versions.sh` fails on an empty or unpushed pin; fill `versions.lock` and push the
-  component commits first ([`06`](06-bump-versions-lock.md)).
+- `verify-versions.sh` fails on an empty or unpushed pin (including `PLAYOS_TOOLS_COMMIT`);
+  fill `versions.lock` and push the component commits first ([`06`](06-bump-versions-lock.md)).
+- `export-sdk-bundle.sh` fails on a `dev`/empty build-info version without `--version`, a
+  missing Mesa build dir or license source, or any remaining host-path/secret scan hit.
 - Tagging an unpushed commit produces a release nobody can reproduce; push `main` first.
 - The prefixes are different: `v*` is production, `dev-v*` is dev.
 - Re-running a failed workflow from the Actions tab uses the workflow file on `main`, not the

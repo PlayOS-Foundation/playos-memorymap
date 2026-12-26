@@ -3,7 +3,7 @@
 > **module** cross-cutting: `playos-tools/sdk` + SDK docs/templates/skills + packaging/deploy
 > tooling · **last-verified** 2026-12-26 · **source of truth**
 > `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md` and `playos-tools/docs/sdk.md` ·
-> **cost** ~3.2k tokens
+> **cost** ~3.6k tokens
 
 ## What it is
 
@@ -42,6 +42,33 @@ The SDL3 porting path and Taisei worked example are on the cross-cutting
   logs, profiling, suites and input injection; canonical skills live in
   `playos-refdistro/.kimi-code/skills/` (`playos-sdk`, `playos-raylib`,
   `playos-build-release`, `ally-images`, `rogallydeveloper`).
+
+**Sprint 92 standalone SDK bundle (done 2026-12-26, `playos-tools` `c8373b0`, `playos-refdistro` `28b8fec`, spec `cf7ac1d`)**
+- `playos-refdistro/scripts/export-sdk-bundle.sh` builds a deterministic
+  `playos-sdk-<version>-linux-x86_64.tar.xz` (+ `.sha256`, 105 MB, sha256
+  `278b925a…`; 6687 files / 561,459,871 B inventory)
+  from `output/<target>` with pinned `PLAYOS_TOOLS_COMMIT`/`playos-tools` scaffolding; layout
+  `sdk/`, `templates/`, `docs/` (all docs + quickstart + licenses/notices), `samples/`
+  (sdk-reference/gl-wsi-demo/vulkan-wsi-demo), root `sdk-manifest.json` (schema v1) and
+  `checksums.sha256`.
+- Sanitizer: prunes the toolchain sysroot, removes `desktop/.build`, rewrites host paths
+  (202 files, 71 binary) and strips debug from 208 ELF files (static `.a` archives are not
+  stripped — GNU strip makes them nondeterministic); zero path/secret scan hits; GNU tar
+  fixed/sorted/mtime-0 + `xz -T1 -6 --check=crc64`; extraction re-verifies in a clean env.
+- `playos_cli/sdk_manifest.py` + bundled `schemas/sdk-manifest-v1.json` (SHA pin):
+  `playos sdk info --json` reports manifest/path/validity/errors; `playos doctor` cross-checks
+  manifest values/inventory and `--verify-checksums` verifies `checksums.sha256`; launcher
+  disables bytecode writes so the bundle stays checksum-clean. `smoke.sh` discovers
+  `$SDK/../samples`.
+- Release/dev-release: `PLAYOS_TOOLS_COMMIT` pin + `compute-pins`/verify-versions; release
+  checks out pinned playos-tools and builds/publishes the bundle (checksummed); `ally-dev`
+  uploads `ally-dev-sdk` artifact without touching `dev-latest` assets. Docs
+  `docs/quickstart.md`, `docs/sdk.md` distribution section, Recipe 12.
+- Evidence: 71 host tests; checker 294 local/264 repo-only; CI `sdk-verify` run
+  `52014243956`; local archive sha `278b925a…`; two full builds produced byte-identical
+  archives; full clean-env extraction verify (doctor --verify-checksums, templates,
+  new/validate/build, smoke) passed; parked: emulator run needs separate refdistro/image,
+  real release/dev-release bundle CI run, device deploy S94, on-device store client future.
 
 **Sprint 93 `.gpk` packaging and static stores (done 2026-12-26, `playos-tools` `f93721a`)**
 - `playos_cli/ed25519.py` is a vendored stdlib-only RFC 8032 implementation (streaming
@@ -105,10 +132,7 @@ The SDL3 porting path and Taisei worked example are on the cross-cutting
   heading-scoped migration exemption and self-tests) + `.github/workflows/sdk-verify.yml`.
   Docs, skills and templates now gate on it.
 
-**Remaining developer-experience layer (planned S92, S94–S95)**
-- No SDK distribution bundle/version manifest: release publishes only
-  `sdk-headers.tar.gz`; a third-party developer needs a full Buildroot output to export the
-  SDK (the compatibility matrix now exists in `docs/sdk.md`).
+**Remaining developer-experience layer (planned S94–S95)**
 - Device game deployment is manual `tar | ssh` into `/data/games/<id>`; `playos-dev games`
   only lists/launches/terminates. No atomic deploy op or SDK deploy/run/log loop.
 - Docs still lack the deep task-based API cookbook/package/deploy guide (S95); templates
@@ -148,7 +172,7 @@ sdk/bin/playos (stdlib Python) + sdk/py/playos_cli
 |---|---|---|
 | [Sprint 90](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-90.md) | SDK truth/docs/skills + lightweight verification CI — **done 2026-12-26** | `playos-tools`, `playos-refdistro` |
 | [Sprint 91](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-91.md) | Unified `playos` CLI + project scaffolding/validation — **done 2026-12-26** | `playos-tools` |
-| [Sprint 92](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-92.md) | Standalone versioned SDK bundle, manifest, checksums, release integration | `playos-refdistro`, `playos-tools` |
+| [Sprint 92](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-92.md) | Standalone versioned SDK bundle, manifest, checksums, release integration — **done 2026-12-26** | `playos-refdistro`, `playos-tools` |
 | [Sprint 93](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-93.md) | Deterministic `.gpk` packaging/signing + static store/publish — **done 2026-12-26** | `playos-tools`, `playos-spec` |
 | [Sprint 94](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-94.md) | Dev device atomic deploy/run/log loop (devd + CLI) | `playos-refdistro`, `playos-tools` |
 | [Sprint 95](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-95.md) | Rich starters, API cookbook/porting/CI docs, C++/FFI, agent integration | `playos-tools`, `playos-samples`, `playos-refdistro` |
