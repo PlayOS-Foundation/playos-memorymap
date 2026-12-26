@@ -185,6 +185,9 @@ Recommended remaining order (2026-12-25 revision; matches `playos-spec/src/sprin
 15. **S24 — Marketplace v1 (P2 store client/official store/E2E)** — after S93 + S27 roles.
 16. **S95 — SDK Developer Content, API Cookbook and Agent Integration** — after S90/S91; final after S92–S94.
 
+**Shell UX follow-up (specified 2026-12-26):**
+19. **S115 — Dedicated Bluetooth Settings Area and Scrollable Settings Hub** — **next shell change**; move the S99 Bluetooth rows/pairing view into a dedicated Settings tab (toggle, Pair device, paired list, pairing view, unavailable state) and turn the 8-card Settings hub into a 4-column vertically scrolling 9-card grid (Bluetooth card, scissor clipping, scroll indicator, fixed preview strip); Controller & Input returns to live diagnostics; shell-only (no IPC/kernel change); headset audio remains out of scope (ADR-0007).
+
 **Optional / assessment:** S65 → S66; S20 (assessment only, no implementation).
 
 **Done / not queued:** S103 closed 2026-12-25 (public identity live, Ally device-code link verified);
