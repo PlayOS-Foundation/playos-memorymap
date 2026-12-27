@@ -3,7 +3,7 @@
 > **module** cross-cutting: `playos-tools/sdk` + SDK docs/templates/skills + packaging/deploy
 > tooling · **last-verified** 2026-12-26 · **source of truth**
 > `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md` and `playos-tools/docs/sdk.md` ·
-> **cost** ~4.3k tokens
+> **cost** ~4.8k tokens
 
 ## What it is
 
@@ -128,6 +128,29 @@ The SDL3 porting path and Taisei worked example are on the cross-cutting
   `devd_stage_cleanup` (`playos-refdistro` `bef5c98`; needs next image). **Parked:**
   emulator devd run; swap-rollback/terminate-timeout failure injection on hardware
   (host-tested); production `.gpk` client S24+.
+
+**Marketplace API publishing (Sprint 117, done 2026-12-27, `playos-marketplace` `33dea1e`,
+`playos-tools` `6cb1037`, `playos-cloud` `c0be5ac`, spec `6e40e08`)**
+- `marketplaced` (Go 1.22, `github.com/lib/pq` only): Keycloak RS256 JWKS publisher/admin
+  auth, multipart `.gpk` upload with streaming GPK1 verification (signature against
+  allowed dev platform key, SHA-256/Merkle/canonical manifest/arch/API), atomic filesystem
+  storage + Postgres metadata (`packages` migration), draft/publish/unpublish, store-key
+  signed `catalog-v1`, `/store`/`/apps`/package download with range/ETag; OpenAPI
+  `api/marketplace-v1.yaml`, Dockerfile, `deploy/docker-compose.dev.yml`, `docs/selfhost.md`,
+  CI `marketplace-verify`.
+- `playos publish --store <http(s)-url> --token <t> [--no-publish] [--json]` in
+  `playos_cli/store.py` (stdlib streaming multipart + error mapping); local store publish
+  unchanged; 7 new fake-server tests.
+- `playos-cloud` realm adds `playos-publisher` service-account client + `PUBLISHER_CLIENT_SECRET`
+  mapping in `apply-secrets.sh`.
+- Evidence: `go vet ./...` + `go test ./...` green (incl. Python-generated `.gpk` fixture,
+  Python-golden catalog, synthetic negative matrix, JWT/JWKS matrix, full lifecycle);
+  Postgres integration test passed against `postgres:16-alpine`; `docker build` + dev compose
+  health/store/catalog smoke (Python schema validation ok); Python tests 94 OK; checker
+  320/0; CI `marketplace-verify` `52121360505` + `sdk-verify` `52121363547` success.
+  Parked: VPS volume/DNS/TLS/Keycloak apply/deploy/public smoke (S118), live
+  `auth.playos.dev` publisher-token E2E, production publisher-key signing/key ceremony,
+  moderation/payments, device client (S24/S119), S3/R2 driver, multi-instance.
 
 **Sprint 91 `playos` CLI (done 2026-12-26, `playos-tools` `d64b131`)**
 - `sdk/bin/playos` + `sdk/py/playos_cli/` (stdlib Python, `__version__ 0.1.0`) implement
