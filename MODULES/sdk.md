@@ -130,7 +130,7 @@ The SDL3 porting path and Taisei worked example are on the cross-cutting
   (host-tested); production `.gpk` client S24+.
 
 **Marketplace API publishing (Sprint 117, done 2026-12-27, `playos-marketplace` `33dea1e`,
-`playos-tools` `6cb1037`, `playos-cloud` `c0be5ac`, spec `6e40e08`)**
+`playos-tools` `6cb1037`, `playos-cloud` `c0be5ac`, spec `f262e8e`)**
 - `marketplaced` (Go 1.22, `github.com/lib/pq` only): Keycloak RS256 JWKS publisher/admin
   auth, multipart `.gpk` upload with streaming GPK1 verification (signature against
   allowed dev platform key, SHA-256/Merkle/canonical manifest/arch/API), atomic filesystem
