@@ -121,7 +121,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `c6d3632` | `c6d3632` | — (S117/S118 marketplace planning + S24 P2 refresh + S94 protocol/result + S92/S93/S91/S90/S116/S115/S100/S99) |
+| spec | `bd2e03d` | `bd2e03d` | — (S119 Store shell sprint + S117/S118 marketplace planning + S24 P2 refresh + S94 protocol/result + S92/S93/S91/S90/S116/S115/S100/S99) |
 | init | `0947e44` | `0947e44` | — (S114 dev services/network recovery + S98 hwpolicy + S97 resume + S99 private dbus/BlueZ/BT relay) |
 | compositor | `1d8ea05` | `1d8ea05` | — (S89 profile reserved-button mapping + boot splash) |
 | runtime | `38561ee` | `38561ee` | — (S102 store + S98 hwpolicy + S114 dev/NetworkRestart + S99 BT wrappers) |
@@ -185,7 +185,7 @@ Recommended remaining order (2026-12-27 revision; matches `playos-spec/src/sprin
 6. **S97 — ROG Ally Suspend/S0i3 and MCU Wake** — **done 2026-12-26**; 4 cycles on 0.3.35 + 5 consecutive wake cycles on 0.3.37 (3×~22 s, 72 s, in-game) recovered without manual Wi-Fi reconnect; power-button wake validated on Ally.
 7. **S98 — ROG Ally Battery Care, TDP and Display Controls** — **done 2026-12-26**; UI/IPC/sysfs/boot-persistence validated on Ally 0.3.38 (AC/DC unplug + production/QEMU parked).
 8. **S99 — ROG Ally Bluetooth (MT7922) Radio and Controller Support** — **done 2026-12-26**; Ally 0.3.43 hci0/MT7922 firmware, private trusted D-Bus + minimal BlueZ + playos-bt bridge, Settings → Input toggle/pairing view, ADR-0025; real-controller pairing parked.
-9. **S100 — ROG Ally DRM Panic Diagnostics** — **done 2026-12-26**; DRM_PANIC + kmsg + FONTS/TER16x32 in Ally dev/prod kernels, QEMU boot/pivot green, scratch sysrq panic + auto-reboot verified on Ally; panel photo parked. **Next is the API-first marketplace chain (S117 → S118 → S24 → S95).**
+9. **S100 — ROG Ally DRM Panic Diagnostics** — **done 2026-12-26**; DRM_PANIC + kmsg + FONTS/TER16x32 in Ally dev/prod kernels, QEMU boot/pivot green, scratch sysrq panic + auto-reboot verified on Ally; panel photo parked. **Next is the API-first marketplace chain (S117 → S118 → S24 → S119 → S95).**
 
 **SDK/marketplace track (M/C; parallel when owners available):**
 10. **S90 — SDK Truth, Documentation and Agent Surface** — **done 2026-12-26**; docs/skills truth pass + `check-sdk-docs.sh`/`sdk-verify.yml` (see sprint row).
@@ -195,8 +195,9 @@ Recommended remaining order (2026-12-27 revision; matches `playos-spec/src/sprin
 14. **S94 — SDK Device Deploy, Run and Log Loop** — **done 2026-12-26**; devd `game_tar`/`games_deploy` atomic install, `playos deploy`/`run --profile device`/`logs`, `playos-dev games deploy` + MCP, 87+45 tests + devd host tests; Ally capability path verified, full device deploy parked for next dev image (see sprint row).
 15. **S117 — API-First Marketplace Publishing Service** — next; after S93 + S103/S109 (all done); `marketplaced` publisher-authenticated `.gpk` upload/verify/store + store-key-signed catalog + `playos publish --store <url> --token` (see sprint; spec refreshed 2026-12-27).
 16. **S118 — Marketplace Storage Provisioning and Public VPS Deployment** — after S117; dedicated Hetzner volume `/srv/marketplace` (100 GB, filesystem storage, no MinIO v1) + `store.playos.dev` deploy (compose/Caddy/Postgres/Keycloak/backups/smoke).
-17. **S24 — Marketplace v1 P2: Device Store Client** — after S93 + S27 roles; official-store E2E after S117+S118; verify lib (`playos_verify_*`), C worker, `playos_store.h`, Store screen, default store record; LAN-store work can start alongside S117 (sprint readiness refreshed 2026-12-27).
-18. **S95 — SDK Developer Content, API Cookbook and Agent Integration** — after S90/S91/S92–S94 (all done); alongside/after S24.
+17. **S24 — Marketplace v1 P2: Device Store Client** — after S93 + S27 roles; official-store E2E after S117+S118; verify lib (`playos_verify_*`), C worker, `playos_store.h`, default store record; shell Store UI is **Sprint 119**; LAN-store work can start alongside S117 (readiness refreshed 2026-12-27).
+18. **S119 — PlayOS Store Shell Screens, Navigation and Download/Install UX** — separate shell sprint (spec 2026-12-27): real Store catalog/detail/sources/downloads screens, controller+touch navigation, Download & Install / Update / Play / Uninstall, shared persisted global download queue wiring, library refresh; UI T1–T7 can run against a mock backend alongside S117/S118/S24; device E2E after S24-T6/T7/T9 + S118.
+18a. **S95 — SDK Developer Content, API Cookbook and Agent Integration** — after S90/S91/S92–S94 (all done); alongside/after S24/S119.
 
 **Shell UX follow-up (specified 2026-12-26):**
 19. **S115 — Dedicated Bluetooth Settings Area and Scrollable Settings Hub** — **done 2026-12-26**; dedicated Bluetooth Settings tab (On/Off/Blocked, Pair device, paired list, pairing view, unavailable states), Controller & Input back to diagnostics, 9-card 4-col scrollable Settings hub with row-snapped two-row viewport, unclipped borders, larger centred icons and partial-row vertical nav; shell-only (`playos-shell` `8592b0a`); Ally 0.3.47 verified; real-controller rows/production image parked; headset audio remains out of scope (ADR-0007).
