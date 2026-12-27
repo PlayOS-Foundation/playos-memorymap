@@ -76,6 +76,7 @@ column if the table is not enough; `08-gotchas.md` has its own index keyed the s
 | Porting a PSP/raylib sample to PlayOS: old devd deploy fails, TakeScreenshot fails, virtual-pad D-pad dead, test arm enabled at =0 | manual ustar, playos-dev shot, DPAD_Y/X, xpad unbind | `08-gotchas.md` + [`RECIPES/23-port-psp-sample-to-playos.md`](RECIPES/23-port-psp-sample-to-playos.md) | G-054 |
 | Keycloak admin automation token 401/403, scripts fail after TOTP, second-tenant 403 | kc-admin-api, lightweight token, client_credentials, CONFIGURE_TOTP | `08-gotchas.md` + `playos-cloud/docs/security-hardening.md` | G-055 |
 | Keycloak read-only container exits (`transformed-bytecode.jar`), 26.8 realm drift | Quarkus auto-build, read-only exception, drift filter normalization | `08-gotchas.md` | G-056 |
+| store.playos.dev deploy: marketplaced write/key errors, volume on root disk, compose env failure, `playos store verify --key` error | 65532 ownership, mount guard, DB env, key file path | `08-gotchas.md` + `playos-marketplace/docs/vps-deploy.md` | G-057 |
 | a repo `AGENTS.md` contradicts the code | stale status header | [`AGENTS.md`](AGENTS.md) §7, then fix that repo's file | — |
 
 ## When nothing here fits

@@ -120,8 +120,12 @@ clients only — a game cannot open a text session directly, and must go through
 `auth.playos.dev` runs on a single Hetzner Cloud CAX11 VPS (`playos-auth-01`,
 `2.31.11.15`; Ubuntu 26.04.1, kernel `7.0.0-56`, Docker Compose stack
 `/opt/playos-cloud/identity`): pinned Keycloak `26.8.4`, Postgres `16.16-alpine3.24`,
-Caddy `2.11.9-alpine`, `accountd`, `leaderboardd`, `achievementd`, `web` (plus
-`marketplaced`/`store.playos.dev` from S118). Caddy exposes only the public sites with
+Caddy `2.11.9-alpine`, `accountd`, `leaderboardd`, `achievementd`, `web`, and
+`marketplaced` serving `https://store.playos.dev` (S118: 100 GB Hetzner volume ext4 at
+`/srv/marketplace` owned 65532, separate-mount guard; `playos_marketplace` DB; store
+signing seed `identity/marketplace/store-key.sec` owned 65532 mode 600 and included in the
+restic snapshot; public store key `iowa/PpxkcHy9mxvqGNwrDw4ca5Wix7wTx24vnLsyqo=`; signed
+catalog + package downloads; publisher auth via the S120 `playos-publisher` client). Caddy exposes only the public sites with
 the shared `(playos_security_headers)` snippet (HSTS/nosniff/XFO/no-referrer/
 Permissions-Policy, `Server` suppressed, Keycloak realm CSP preserved) and returns 404
 for `/admin`, `/admin/*`, `/realms/master`, `/realms/master/*`; Keycloak's management
@@ -141,6 +145,8 @@ encrypted restic snapshot (current dumps + `.env` + S118 store key; local encryp
 unless `PLAYOS_BACKUP_OFFSITE_REPOSITORY` is set) with `restore-drill.sh`; SMTP email
 verification/password reset is `SMTP_*`-gated and disabled until real credentials are
 configured. Read-only gate: `identity/scripts/security-audit.sh` (`--static` in CI; full
-run on the VPS reported 99 ok / 0 failures / 4 warnings: documented Keycloak rootfs
-exception + operator-gated TOTP enrollment, SMTP, offsite restic destination).
+run on the VPS reported 0 failures / 4 warnings: documented Keycloak rootfs exception +
+operator-gated TOTP enrollment, SMTP, offsite restic destination) and now also checks the
+marketplace routes/headers/TLS, the `/srv/marketplace` mount/owner/usage and the store-key
+snapshot; `identity/scripts/marketplace-smoke.sh` covers the public store surface.
 Runbook: `playos-cloud/docs/security-hardening.md` and `docs/identity-vps-deploy.md`.

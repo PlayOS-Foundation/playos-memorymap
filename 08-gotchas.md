@@ -66,6 +66,7 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-054 | Porting a PSP raylib sample to PlayOS: old devd `not_a_dev_device`, `TakeScreenshot` fails, virtual-pad D-pad dead, `CAVE_TEST=0` enables tests | manual ustar staging, `playos-dev shot`, `DPAD_Y/X` axes + xpad unbind, define test macros only when ON | G-054 |
 | G-055 | Keycloak 26.8 automation token gets 401/403; scripts fail after admin TOTP; second-tenant API 403 | `kc-admin-api` client scope, `client.use.lightweight.access.token.enabled`, `client_credentials`, `CONFIGURE_TOTP`, admin-cli direct grants | G-055 |
 | G-056 | Keycloak container exits "Read-only file system: /opt/keycloak/lib/quarkus/transformed-bytecode.jar"; 26.8 export drift | read-only rootfs exception (Quarkus auto-build), `AuthnContextClassRef`/`kc-admin-api`/org roles/`idp_link`/priority normalization | G-056 |
+| G-057 | `store.playos.dev` deploy: marketplaced can't write/read key; `nofail` volume writes to root; compose fails missing env; `playos store verify --key <b64>` fails | non-root 65532 `/srv/marketplace` + store-key 600, mount guard, `PLAYOS_MARKETPLACE_DB_PASSWORD` in compose/CI/test-local, `--key` wants a file path | G-057 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -999,3 +1000,29 @@ GL43 links Wayland client/egl, EGL, atomic, libplayos, libc — not `libGL`/`lib
   required-action `priority`, ID-scoped component defaults, SMTP password). Re-render +
   check drift twice after any Keycloak minor upgrade. `playos-publisher` is created from
   the rendered template by `apply-secrets.sh` when `PUBLISHER_CLIENT_SECRET` is set.
+
+## G-057 — Hosted marketplace deploy on the VPS (Sprint 118)
+
+- **Ownership:** `marketplaced` runs as uid/gid `65532` (S120). `/srv/marketplace` must
+  be `chown -R 65532:65532` (dirs 755) and `identity/marketplace/store-key.sec` owned
+  `65532:65532` mode `600` (parent `marketplace/` root `700`); otherwise the bind-mounted
+  seed is unreadable or package writes fail. `security-audit.sh` fails on wrong owner/mode.
+- **`nofail` mount trap:** if the Hetzner volume fails to mount, `/srv/marketplace` is a
+  directory on the root filesystem and Docker would write blobs there. Check `findmnt`
+  (separate ext4 source, not `/dev/sda1`) before starting; audit checks mount and <80% use.
+- **Required compose interpolation:** adding `DATABASE_URL: …${PLAYOS_MARKETPLACE_DB_PASSWORD:?…}`
+  makes every `docker compose` command fail until the password is in `.env`/CI/
+  `test-public-local.sh`; append it silently to VPS `.env` before pulling, and pass it to
+  `postgres` env for fresh-cluster init (`02-cloud-service-dbs.sh`).
+- **`playos store verify --key` expects a path**, not the base64 key string: passing the
+  base64 directly returns `key_unreadable: No such file or directory`; write the public
+  key (base64 text or 32 raw bytes) to a file and pass `--key /path/file`. To verify item
+  hashes place the downloaded package under its catalog filename in the store dir.
+- **Store key install:** generate on the workstation with `playos store keygen <dir>
+  --json`; transfer only the seed via stdin/scp (never `cat`), keep an offline copy, and
+  record only `public_key_b64`/fingerprint; S24-T9 uses `official` / `PlayOS Store` /
+  `https://store.playos.dev/api/v1/marketplace/catalog.json` / key `iowa/PpxkcHy9mxvqGNwrDw4ca5Wix7wTx24vnLsyqo=`.
+- **413 test:** don't upload 1 GiB; temporarily set `PLAYOS_MARKETPLACE_MAX_UPLOAD_BYTES=1024`
+  in `.env`, recreate `marketplaced`, test, remove the line and recreate (verify catalog
+  persists). 403 needs a token from an allowed client without publisher (e.g. `playos-web`
+  player), not `playos-device` (not in `PLAYOS_MARKETPLACE_CLIENTS` → 401).
