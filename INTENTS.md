@@ -71,6 +71,9 @@ column if the table is not enough; `08-gotchas.md` has its own index keyed the s
 | two protocol XML copies differ | mirror, sync | `03-repositories.md` §Two shared wire contracts | — |
 | SDL3 window stays 800x600 windowed; fullscreen flag missing on PlayOS; Taisei SDK build hits sysroot `libSDL3.a`, LTO, mimalloc or pkg-config | Taisei, fullscreen, xdg_toplevel, default_library, b_lto, allocator=libc | `08-gotchas.md` + [`RECIPES/21-taisei-sdk-port.md`](RECIPES/21-taisei-sdk-port.md) | G-050 |
 | SDL3 port controller input wrong (START=L3), devd pad ignored, overlay toggle, perf shows shell scene, games list duplicate | Taisei, uinput pad, xpad unbind, KEY_PROG1, games[], .old | `08-gotchas.md` + [`RECIPES/22-sdl3-porting.md`](RECIPES/22-sdl3-porting.md) | G-051 |
+| PlayOS raylib game: lightmap RT gone/mirrored, backgrounded game killed, lifecycle wrapper can't save | BeginTextureMode, RT flip, EndDrawing, screen camera | `08-gotchas.md` | G-052 |
+| PlayOS game runs ~55 fps instead of 60; FRAME fps reads low; STATS drops after overlay | SetTargetFPS, nanosleep, frame pacing, GetFPS | `08-gotchas.md` | G-053 |
+| Porting a PSP/raylib sample to PlayOS: old devd deploy fails, TakeScreenshot fails, virtual-pad D-pad dead, test arm enabled at =0 | manual ustar, playos-dev shot, DPAD_Y/X, xpad unbind | `08-gotchas.md` + [`RECIPES/23-port-psp-sample-to-playos.md`](RECIPES/23-port-psp-sample-to-playos.md) | G-054 |
 | a repo `AGENTS.md` contradicts the code | stale status header | [`AGENTS.md`](AGENTS.md) §7, then fix that repo's file | — |
 
 ## When nothing here fits

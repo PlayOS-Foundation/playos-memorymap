@@ -1,7 +1,7 @@
 # 12 — Run a tag-driven release build
 
 > **trigger** "release a build", "tag a release", "why didn't CI build?" ·
-> **last-verified** 2026-12-26 (Sprint 92: standalone SDK bundle asset; Sprint 67 build caches) ·
+> **last-verified** 2026-12-27 (dev-v0.3.41: first CI dev SDK bundle + S94 devd; Sprint 92/67) ·
 > **danger** publishing is outward-facing; tags and releases are public
 
 **Preconditions** — `versions.lock` pins are filled and pushed; host tests are green; you
@@ -60,7 +60,7 @@ with the SDK headers tarball, the standalone SDK bundle and checksums. The manif
 
 `release.yml` also checks out the pinned `playos-tools` commit (`.playos-tools`, from
 `PLAYOS_TOOLS_COMMIT` / `compute-pins`) and builds `playos-sdk-<version>-linux-x86_64.tar.xz`
-+ `.sha256` with `scripts/export-sdk-bundle.sh --target output/ally-production --out
++ `.sha256` with `scripts/export-sdk-bundle.sh --target ally-production --out
 output/release --tools-dir .playos-tools --samples-dir src/playos-samples` before the
 `sha256sum *` checksum step. The script sanitizes/relocates the exported toolchain, writes
 the root `sdk-manifest.json` + `checksums.sha256`, and verifies the extracted bundle
@@ -77,7 +77,10 @@ targets (`releases/download/dev-latest/playos-update.json`); it stays a prerelea
 `ally-dev`, so a slow Intel/prod image build cannot hold back the dev channel. Production
 devices use `releases/latest/download/playos-update.json`. `ally-dev` also builds the
 dev-version SDK bundle and uploads it as the `ally-dev-sdk` workflow artifact; the
-`dev-latest` fixed assets are unchanged.
+`dev-latest` fixed assets are unchanged. This ran successfully for the first time on
+`dev-v0.3.41` (2026-12-27, run `52042878174`; `dev-latest` manifest version `0.3.41`, bundle
+sha256 `cc9bae26…`, 190,932,849 B; `ally-dev-sdk` 109,686,560 B, `ally-dev-img`
+402,075,862 B; includes the S94 `games_deploy` devd).
 
 An empty `CheckForUpdate` URL is resolved by init: the first line of
 `/data/config/update-url`, else the channel default. `PLAYOS_CHANNEL` comes from
@@ -100,6 +103,13 @@ component SHAs.
   fill `versions.lock` and push the component commits first ([`06`](06-bump-versions-lock.md)).
 - `export-sdk-bundle.sh` fails on a `dev`/empty build-info version without `--version`, a
   missing Mesa build dir or license source, or any remaining host-path/secret scan hit.
+- `export-sdk-bundle.sh --target` takes the **output name** (`ally`, `ally-production`), not
+  `output/<name>`; `--target output/ally` fails with `buildroot output not found:
+  .../output/output/ally` (dev-v0.3.39, fixed in dev-release.yml).
+- The SDK bundle verification builds the host desktop raylib shim (`export-sdk.sh`), so CI
+  needs the GLFW X11 dev headers (`libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev
+  libxext-dev`) and `libcurl4-openssl-dev` (for the native platform-api stub build);
+  `scripts/setup-ubuntu.sh` now installs them (dev-v0.3.40 failure).
 - Tagging an unpushed commit produces a release nobody can reproduce; push `main` first.
 - The prefixes are different: `v*` is production, `dev-v*` is dev.
 - Re-running a failed workflow from the Actions tab uses the workflow file on `main`, not the

@@ -42,6 +42,7 @@ explicitly. Never leave a step that silently needs `sudo` or a ROG Ally.
 | 20 | [Build and validate an SDL3 game on PlayOS](20-sdl3-game-validation.md) | "validate an SDL3 game", "playos_sdl bridge", "SDL_Init failed: Failed to create XKB context" |
 | 21 | [Build the Taisei SDK port and PlayOS game bundle](21-taisei-sdk-port.md) | "build Taisei", "ports/taisei", "Taisei opens 800x600 windowed instead of fullscreen" |
 | 22 | [Port an SDL3 game to PlayOS with the SDK](22-sdl3-porting.md) | "port an SDL3 game", "SDL3 porting playbook", "wire playos_sdl into an upstream game" |
+| 23 | [Port a PSP/Vita raylib sample to PlayOS](23-port-psp-sample-to-playos.md) | "port this PSP sample to PlayOS", "same directory PlayOS build", "raylib sample ROG Ally" |
 
 Adding a recipe: copy the six-field shape, verify the commands by running them, add the row
 above, and bump this file's `last-verified`.

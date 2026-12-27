@@ -61,6 +61,9 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-049 | SDL3 game: `Failed to create XKB context`; `SDL_Gamepad` never updates; no joystick events; window drops to shell; `MODE` inject becomes R3; emulator shell `eglGetDisplay failed` | bridge creates `$XDG_CONFIG_HOME/xkb`; `SDL_INIT_GAMEPAD`; `SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1`; don't mix 3.3 GL attrs with `SDL_CreateRenderer`; Mesa GLVND needs `mesa3d-dirclean`; devd uinput DB index shift (TL2/TR2) | G-049 |
 | G-050 | SDL3 fullscreen window stays 800x600 windowed on PlayOS; Taisei SDK build resolves sysroot `libSDL3.a`, LTO/mimalloc fails, `cglm/types.h` double sysroot | PlayOS compositor no xdg fullscreen state; `SDL_WINDOW_RESIZABLE`; `default_library=shared`; SDK `bfd-plugins` LTO plugin; `allocator=libc`; host `pkg-config`; `.VERSION` | G-050 |
 | G-051 | SDL3 port on Ally: START arrives as L3, no controller input with devd pad, `games list` duplicate, `playos-dev perf` shows 1 fps shell scene, overlay toggle needs KEY_PROG1 | clean-layout uinput pad, unbind xpad `1-2:1.0`, `.old` manifest scan, `games[]` perf entry, uinput keyboard helper | G-051 |
+| G-052 | PlayOS raylib port: lightmap RT disappears/mirrored, backgrounded game killed, lifecycle in compat cannot save | single-level `BeginTextureMode`, negative-height RT composite, re-apply screen camera after `EndTextureMode`, keep `EndDrawing()` while backgrounded, lifecycle helpers in main.c | G-052 |
+| G-053 | PlayOS game runs ~55 fps with `SetTargetFPS(60)`; `FRAME` fps reads low; `STATS` averages down after the overlay | backend frame pacing hook (`platform_playos_set_frame_pacing`), `SetTargetFPS(0)`, wall-clock 60-frame fps log, `STATS` is wall time | G-053 |
+| G-054 | Porting a PSP raylib sample to PlayOS: old devd `not_a_dev_device`, `TakeScreenshot` fails, virtual-pad D-pad dead, `CAVE_TEST=0` enables tests | manual ustar staging, `playos-dev shot`, `DPAD_Y/X` axes + xpad unbind, define test macros only when ON | G-054 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -923,3 +926,35 @@ GL43 links Wayland client/egl, EGL, atomic, libplayos, libc — not `libGL`/`lib
   `playos_sdl_init()` after `SDL_INIT_GAMEPAD`; pause the SDL audio device on BACKGROUND/SUSPEND (Taisei added
   `audio_set_suspended`); call `playos_sdl_shutdown()` before the joystick subsystem is torn down. Add
   `libplayos.so.0` to the bundle NEEDED allowlist when linking `playos-sdl`.
+
+## G-052 — PlayOS raylib port: render targets, camera re-apply, background (Sprint JC-A1)
+
+- **Single-level RT / flip / camera:** `BeginTextureMode`/`EndTextureMode` have no stack; do not
+  wrap the scene in a canvas RT (scale the cameras instead). Composite FBOs with a negative-height
+  source rect; re-apply `BeginMode2D(screen_camera)` after `EndTextureMode`; `BLEND_MULTIPLIED`
+  needs RT alpha 1.
+- **Background:** keep calling `EndDrawing()` (Wayland pump), draw a cheap frame, `WaitTime(0.05)`
+  and freeze the frame counter; `TERMINATE` saves + `CloseWindow()` + `return 0` within 2 s. Put
+  lifecycle/save/audio helpers in `main.c` (file-static state), stateless shims in compat with a
+  `cave_playos_` prefix. Test defines use `#if defined(...)` — define them only when ON.
+
+## G-053 — PlayOS game pacing and FPS telemetry (Sprint JC-A1)
+
+- `SetTargetFPS(60)` nanosleep pacing measured ~55.6 fps on the Ally; use
+  `platform_playos_set_frame_pacing(VSYNC ? 1 : 0, 60.0)` + `SetTargetFPS(0)` on device (desktop
+  keeps `SetTargetFPS(60)`) → `STATS 16.668 ms / 59.99 fps`, `FRAME n fps 60`.
+- `GetFPS()` reads low when sampled once per second — log a wall-clock 60-frame window instead.
+  `STATS avg_ms` is wall elapsed, so backgrounded time inflates it; read `games[]` in
+  `playos-dev perf` for game metrics.
+
+## G-054 — Porting a PSP/Vita raylib sample to PlayOS (same-directory layout, Sprint JC-A1)
+
+- Same directory (root `CMakeLists.txt` + `manifest.json` + shims + `assets/icon.png`; reuse
+  `vita/include/platforms/rlpsp_light2d.h`); old devd `0.3.49` lacks `games_deploy` → stage a
+  deterministic ustar into `/data/games/<id>` + `playos-dev games launch`; pass
+  `--build-dir build-playos-device` to `playos deploy/run`.
+- Do not use raylib `TakeScreenshot()` on device (prefixes the read-only cwd) — use
+  `playos-dev shot`. devd virtual-pad `BTN_DPAD_*` did not move menus: use `DPAD_Y`/`DPAD_X`
+  axes and unbind the physical xpad (`1-2:1.0`) before `input attach`; overlay needs a uinput
+  `KEY_PROG1` helper (G-051).
+- Detailed steps and results: `RECIPES/23-port-psp-sample-to-playos.md`.
