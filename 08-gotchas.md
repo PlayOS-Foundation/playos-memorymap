@@ -1,7 +1,7 @@
 # 08 — Gotchas & Lessons Learned
 
 > **scope** accumulated traps and lessons, one entry per symptom ·
-> **last-verified** 2026-12-25 · **source of truth** observed behaviour on QEMU/Ally ·
+> **last-verified** 2026-12-27 · **source of truth** observed behaviour on QEMU/Ally ·
 > **cost** ~13k tokens — index only
 
 Do not read top to bottom: scan the index, find your symptom, jump to the `G-###` entry.
@@ -64,6 +64,8 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-052 | PlayOS raylib port: lightmap RT disappears/mirrored, backgrounded game killed, lifecycle in compat cannot save | single-level `BeginTextureMode`, negative-height RT composite, re-apply screen camera after `EndTextureMode`, keep `EndDrawing()` while backgrounded, lifecycle helpers in main.c | G-052 |
 | G-053 | PlayOS game runs ~55 fps with `SetTargetFPS(60)`; `FRAME` fps reads low; `STATS` averages down after the overlay | backend frame pacing hook (`platform_playos_set_frame_pacing`), `SetTargetFPS(0)`, wall-clock 60-frame fps log, `STATS` is wall time | G-053 |
 | G-054 | Porting a PSP raylib sample to PlayOS: old devd `not_a_dev_device`, `TakeScreenshot` fails, virtual-pad D-pad dead, `CAVE_TEST=0` enables tests | manual ustar staging, `playos-dev shot`, `DPAD_Y/X` axes + xpad unbind, define test macros only when ON | G-054 |
+| G-055 | Keycloak 26.8 automation token gets 401/403; scripts fail after admin TOTP; second-tenant API 403 | `kc-admin-api` client scope, `client.use.lightweight.access.token.enabled`, `client_credentials`, `CONFIGURE_TOTP`, admin-cli direct grants | G-055 |
+| G-056 | Keycloak container exits "Read-only file system: /opt/keycloak/lib/quarkus/transformed-bytecode.jar"; 26.8 export drift | read-only rootfs exception (Quarkus auto-build), `AuthnContextClassRef`/`kc-admin-api`/org roles/`idp_link`/priority normalization | G-056 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -958,3 +960,42 @@ GL43 links Wayland client/egl, EGL, atomic, libplayos, libc — not `libGL`/`lib
   axes and unbind the physical xpad (`1-2:1.0`) before `input attach`; overlay needs a uinput
   `KEY_PROG1` helper (G-051).
 - Detailed steps and results: `RECIPES/23-port-psp-sample-to-playos.md`.
+
+## G-055 — Keycloak 26.8 admin automation tokens, TOTP and cross-realm 403 (Sprint 120)
+
+- **Service-account token gets 401 on Admin API:** Keycloak 26.8 requires the master client
+  scope `kc-admin-api` (admin-audience mapper) on the client, and clients like `admin-cli`
+  also set `client.use.lightweight.access.token.enabled: true`. Add both to the master
+  service-account client (`playos-automation`) and map master realm role `admin`; otherwise
+  `GET /admin/realms/master` returns `{"error":"HTTP 401 Unauthorized"}`.
+- **Second/imported realms return 403** with a non-lightweight service-account token even
+  when master `admin` is mapped (composite roles for realms imported by `kc.sh import` are
+  not in the token). Setting `client.use.lightweight.access.token.enabled: true` makes the
+  admin API work across all realms (seen in CI `TenantIsolationTests`).
+- **Do not enable TOTP before creating the automation client:** `CONFIGURE_TOTP` on the
+  admin breaks the password-grant admin token used by `lib.sh:admin_token()` and
+  `tests/identity/test_contract.py`; the scripts/tests now prefer `client_credentials`
+  (`KC_AUTOMATION_CLIENT_ID/SECRET`) with password fallback only for fresh installs.
+  `apply-hardening.sh` is guarded by `CONFIRM_HARDENING=1`/`DRY_RUN=1`, creates/maps the
+  client + scope + lightweight attribute, then sets master policies/events/TOTP and
+  disables `admin-cli` direct grants. Keep the secret in `.env` (600), never logs.
+
+## G-056 — Keycloak 26.8 read-only rootfs and realm-drift normalization (Sprint 120)
+
+- **Read-only rootfs fails:** Keycloak 26.x auto-builds its Quarkus runner jar at start and
+  writes `/opt/keycloak/lib/quarkus/transformed-bytecode.jar`; `read_only: true` exits with
+  `Read-only file system`. Keep Keycloak's rootfs writable (documented exception; it still
+  runs uid 1000, `cap_drop: ALL`, `no-new-privileges`, tmpfs `/tmp`). The one-shot
+  `keycloak-tools` is writable too; Postgres/Caddy/Go services use read-only + tmpfs.
+  Postgres entrypoint needs `CHOWN/DAC_OVERRIDE/FOWNER/SETGID/SETUID`; Caddy needs
+  `NET_BIND_SERVICE`.
+- **26.1 → 26.8 export drift** added built-ins (`kc-admin-api` scope, `AuthnContextClassRef`
+  default scope, organization roles in `realm-management`, `idp_link` required action,
+  required-action priority renumbering, `scimApiEnabled`, idp `types`/google issuer,
+  webAuthn resident-key fields, `min`/`maxSecondaryAuthFailures`, `playos-publisher` in
+  `roles.client`, component defaults). The template was updated for the stable fields;
+  `filter-realm.jq` normalizes version-dependent built-ins (strip `kc-admin-api`/
+  `AuthnContextClassRef`, org roles, empty `consent.screen.text`/`user`, `idp_link`,
+  required-action `priority`, ID-scoped component defaults, SMTP password). Re-render +
+  check drift twice after any Keycloak minor upgrade. `playos-publisher` is created from
+  the rendered template by `apply-secrets.sh` when `PUBLISHER_CLIENT_SECRET` is set.

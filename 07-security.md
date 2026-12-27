@@ -115,22 +115,32 @@ clients only — a game cannot open a text session directly, and must go through
   dm-verity/IMA rootfs → signed `.playosb`. Dev keys under `playos-refdistro/keys/dev/`
   (`efi-signing-key.pem`, `efi-signing-cert.pem`, `scripts/sign-efi.sh`).
 
-## Public identity / cloud deployment (2026-12-27)
+## Public identity / cloud deployment (2026-12-27, Sprint 120)
 
 `auth.playos.dev` runs on a single Hetzner Cloud CAX11 VPS (`playos-auth-01`,
-`2.31.11.15`; Ubuntu, Docker Compose stack `/opt/playos-cloud/identity`): Keycloak 26.1,
-Postgres 16, Caddy 2.8.4, `accountd`, `leaderboardd`, `achievementd`, `web` (plus
-`marketplaced`/`store.playos.dev` from S118). Caddy exposes only the public site and
-returns 404 for `/admin`, `/admin/*`, `/realms/master`, `/realms/master/*`; Keycloak's
-management listener is loopback-only; UFW allows 22/80/443; fail2ban guards SSH;
-secrets live only in the mode-600 `.env` on the VPS.
-
-A read-only audit on 2026-12-27 found no compromise, with open gaps tracked by
-**[Sprint 120](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-120.md)**
-(specified): pending kernel/security reboot, older pinned Keycloak/Caddy images, master
-realm without brute-force/password policy and admin without MFA, SSH password auth +
-X11/agent forwarding enabled, no Caddy security headers/HSTS, no container hardening or
-log rotation, local-only backups without `.env`/offsite/restore drill, and
-`verifyEmail`/`resetPasswordAllowed` disabled (`eventsEnabled` off). The sprint's
-`security-audit.sh` is the planned regression gate; runbook lives in
-`playos-cloud/docs/identity-vps-deploy.md` (+ hardening doc added by S120).
+`2.31.11.15`; Ubuntu 26.04.1, kernel `7.0.0-56`, Docker Compose stack
+`/opt/playos-cloud/identity`): pinned Keycloak `26.8.4`, Postgres `16.16-alpine3.24`,
+Caddy `2.11.9-alpine`, `accountd`, `leaderboardd`, `achievementd`, `web` (plus
+`marketplaced`/`store.playos.dev` from S118). Caddy exposes only the public sites with
+the shared `(playos_security_headers)` snippet (HSTS/nosniff/XFO/no-referrer/
+Permissions-Policy, `Server` suppressed, Keycloak realm CSP preserved) and returns 404
+for `/admin`, `/admin/*`, `/realms/master`, `/realms/master/*`; Keycloak's management
+listener is loopback-only; SSH is key-only (no password/X11/agent forwarding,
+`AllowTcpForwarding local` for the admin tunnel, 3 tries/30 s/300 s) persisted in
+cloud-init; UFW IPv4+IPv6 allows only 22/80/443; fail2ban guards SSH; containers run
+`no-new-privileges`, `cap_drop: ALL` (+ minimal tested adds), read-only rootfs/tmpfs
+except Keycloak's documented Quarkus auto-build exception, limits, healthchecks and
+log rotation; Go images + marketplace run uid 65532. Secrets live only in the mode-600
+`.env` on the VPS; admin automation uses the master `playos-automation` service-account
+client (`client_credentials`, `kc-admin-api` scope, lightweight admin token) with
+`KC_AUTOMATION_*`; the dedicated admin has `CONFIGURE_TOTP` (operator enrollment
+pending), `admin-cli` direct grants are disabled, master + `playos` realms have
+brute-force/password policy `length(12)` and audit events enabled, and `playos-device`
+keeps the password grant required by the S25 daemon. Backups: nightly SQL dumps +
+encrypted restic snapshot (current dumps + `.env` + S118 store key; local encrypted repo
+unless `PLAYOS_BACKUP_OFFSITE_REPOSITORY` is set) with `restore-drill.sh`; SMTP email
+verification/password reset is `SMTP_*`-gated and disabled until real credentials are
+configured. Read-only gate: `identity/scripts/security-audit.sh` (`--static` in CI; full
+run on the VPS reported 99 ok / 0 failures / 4 warnings: documented Keycloak rootfs
+exception + operator-gated TOTP enrollment, SMTP, offsite restic destination).
+Runbook: `playos-cloud/docs/security-hardening.md` and `docs/identity-vps-deploy.md`.
