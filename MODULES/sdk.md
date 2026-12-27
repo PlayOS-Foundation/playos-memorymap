@@ -120,10 +120,14 @@ The SDL3 porting path and Taisei worked example are on the cross-cutting
   tests 45 OK (`test_deploy.py` 8 new), `test_devd` ok, checker 315/0, check-sprints
   130/0, mdbook OK; CI `sdk-verify` `52019398055` success (after skipping a
   workspace-only playos-dev test off-workspace); Ally `192.168.0.115` (0.3.49, old devd) capability path returned
-  `not_a_dev_device` with hint (real SSH/token/hello/capability check). **Parked:** full
-  on-device project/`.gpk` deploy, `run --profile device` follow, `logs`, terminate policy,
-  swap/rollback and installed-tree checks need the next dev image with new `playos-devd`;
-  emulator devd run; production `.gpk` client S24+.
+  `not_a_dev_device` with hint. **On-device dev-v0.3.41 (Ally, 2026-12-27):** project
+  deploy (`gl-wsi`, 7 files, `bin/game` 0755), `run --profile device --timeout 8`
+  (launch + FOREGROUND log), `logs` tail, `game_running` refusal, `.gpk` (49 files) deploy
+  with `--replace-running`, follow-up project replace; `playos-dev games list` green.
+  Device finding fixed: failed `games_deploy` left its staging upload dir →
+  `devd_stage_cleanup` (`playos-refdistro` `bef5c98`; needs next image). **Parked:**
+  emulator devd run; swap-rollback/terminate-timeout failure injection on hardware
+  (host-tested); production `.gpk` client S24+.
 
 **Sprint 91 `playos` CLI (done 2026-12-26, `playos-tools` `d64b131`)**
 - `sdk/bin/playos` + `sdk/py/playos_cli/` (stdlib Python, `__version__ 0.1.0`) implement
