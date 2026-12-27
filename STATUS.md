@@ -124,7 +124,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `e7e182e` | `e7e182e` | — (Sprint 24 done close-out Result/roadmap + platform-api §5.11 + init `/data` store dirs + readiness patch + S118/S120 account-CI note + hosted marketplace done + S120 hardening + S117 marketplace API + S119/S118 planning + best-order roadmap + S94 protocol/result + S92/S93/S91/S90/S116/S115/S100/S99) |
+| spec | `a7ad8cd` | `a7ad8cd` | — (Sprint 119 readiness patch: S24 API contract, QUEUED queue/single worker, touch helper, Add Store 4 fields, real Library provider task + playos-shell-spec Store/Downloads + roadmap + S24 done close-out Result/roadmap + platform-api §5.11 + init `/data` store dirs + readiness patch + S118/S120 account-CI note + hosted marketplace done + S120 hardening + S117 marketplace API + best-order roadmap + S94 protocol/result + S92/S93/S91/S90/S116/S115/S100/S99) |
 | init | `258fbfc` | `258fbfc` | — (S24 `/data/entitlements`+`/data/stores` dirs + create-only default store seed + S114 dev services/network recovery + S98 hwpolicy + S97 resume + S99 private dbus/BlueZ/BT relay) |
 | compositor | `1d8ea05` | `1d8ea05` | — (S89 profile reserved-button mapping + boot splash) |
 | runtime | `ecd53c7` | `ecd53c7` | — (S24 `libplayos-verify` GPK1/catalog/entitlement verifier + fixtures/tests + S102 store + S98 hwpolicy + S114 dev/NetworkRestart + S99 BT wrappers) |
@@ -205,13 +205,13 @@ Recommended remaining order (2026-12-27 best-order revision; matches `playos-spe
 16. **S118 — Marketplace Storage Provisioning and Public VPS Deployment** — **done 2026-12-27**; `store.playos.dev` live with 100 GB `/srv/marketplace` (65532), hardened `marketplaced`, signed catalog, publish/download/verify + negatives, restic/restore; audit 0 failures/4 operator warnings; store public key `iowa/PpxkcHy9mxvqGNwrDw4ca5Wix7wTx24vnLsyqo=`; operator volume-snapshot/offsite/TOTP/SMTP/firewall items parked (§Parked 24/25); S24-T9/T10 + S119-T8 unblocked.
 17. **S120 — VPS and Keycloak Security Hardening** — **done 2026-12-27** (live VPS audit 0 failures/4 operator warnings; local `test-public-local.sh` PASS; operator-gated TOTP enrollment/SMTP/offsite destination parked — see §Parked 24); pins Keycloak 26.8.4/Caddy 2.11.9-alpine/Postgres 16.16-alpine3.24, hardened Compose/headers/SSH/restic/automation client/security-audit.
 18. **S24 — Marketplace v1 P2: Device Store Client** — **done 2026-12-27** (see row 24): verify lib, C worker, `playos_store.h` 0.8.0, init dirs/seed, default official record, dev+LAN Ally E2E; published `com.playos.s24-devtest` 1.0.0/1.1.0/1.2.0 on `store.playos.dev`; shell Store UI is S119.
-19. **S119 — PlayOS Store Shell Screens, Navigation and Download/Install UX** — **order 1 (next)**; S24 API/worker done 2026-12-27; T8 Ally E2E on the same 0.3.43+ dev image; real catalog/detail/sources/downloads screens, Download & Install/Update/Play/Uninstall, persisted global download queue, library refresh.
+19. **S119 — PlayOS Store Shell Screens, Navigation and Download/Install UX** — **order 1 (next)**; readiness reviewed/patched 2026-12-27 (spec `a7ad8cd`): real `playos_store_*` API contract (list_items `installed`/multi-version collapse, event sequences/error names, one active worker, no pause/cancel), QUEUED queue extension (single worker + auto-start next, v1-compatible JSON, game vs update actions), Add Store 4 OSK fields (ID/Name/URL/key; no fingerprint/generated_at/remote icon), shared touch tap helper, six missing Lucide SVGs, **S119-T7 real Library provider** replacing fictional `library_placeholder_provider()` (blocker for Library visibility), T8 wiring/visual, T9 Ally E2E on the same 0.3.43+ dev image, T10 close-out.
 19a. **S95 — SDK Developer Content, API Cookbook and Agent Integration** — **order 2**; hosted-publish + S24 store docs unblocked (S117/S118/S24 done); can run alongside S119.
 
 **Best order / parallel waves (2026-12-27, matches `playos-spec/src/sprints/roadmap.md`):**
 - Strict single-owner order: **S117 → S118 → S24 P2 → S119 → S95 → optional S65 → S66** (S20 assessment only); **S117/S118/S120/S24 done 2026-12-27**; next is **S119**.
 - **Wave 1–3 (done):** S117, S118, S120 and **S24 P2** complete (verify lib/worker/API 0.8.0/init seed/default store/Ally official+LAN E2E).
-- **Next wave:** **S119** Store shell screens/navigation/downloads UX (T1–T7 on real `playos_store_*` + mock; T8 Ally E2E on 0.3.43+) with **S95** SDK content alongside; then optional S65 → S66.
+- **Next wave:** **S119** Store shell screens/navigation/downloads UX (T1–T8 on real `playos_store_*` + mock, including T6 QUEUED queue/touch and T7 real Library provider; T9 Ally E2E on 0.3.43+) with **S95** SDK content alongside; then optional S65 → S66.
 - **Critical path:** S24 (done) → S119 → S95.
 
 **Shell UX follow-up (specified 2026-12-26):**
