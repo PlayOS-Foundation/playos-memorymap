@@ -1,7 +1,7 @@
 # 07 — Security model
 
-> **scope** trust zones, game sandbox, IPC boundary, signing ·
-> **last-verified** 2026-12-24 · **source of truth** `playos-spec/src/security-model.md` ·
+> **scope** trust zones, game sandbox, IPC boundary, signing, public cloud deployment ·
+> **last-verified** 2026-12-27 · **source of truth** `playos-spec/src/security-model.md` ·
 > **implementation** `playos-init/src/security/`, `playos-compositor/src/text_input.c` ·
 > **cost** ~1.5k tokens
 
@@ -114,3 +114,23 @@ clients only — a game cannot open a text session directly, and must go through
 - **Secure Boot (foundations only):** target chain UEFI SB → `BOOTX64.EFI` → kernel →
   dm-verity/IMA rootfs → signed `.playosb`. Dev keys under `playos-refdistro/keys/dev/`
   (`efi-signing-key.pem`, `efi-signing-cert.pem`, `scripts/sign-efi.sh`).
+
+## Public identity / cloud deployment (2026-12-27)
+
+`auth.playos.dev` runs on a single Hetzner Cloud CAX11 VPS (`playos-auth-01`,
+`2.31.11.15`; Ubuntu, Docker Compose stack `/opt/playos-cloud/identity`): Keycloak 26.1,
+Postgres 16, Caddy 2.8.4, `accountd`, `leaderboardd`, `achievementd`, `web` (plus
+`marketplaced`/`store.playos.dev` from S118). Caddy exposes only the public site and
+returns 404 for `/admin`, `/admin/*`, `/realms/master`, `/realms/master/*`; Keycloak's
+management listener is loopback-only; UFW allows 22/80/443; fail2ban guards SSH;
+secrets live only in the mode-600 `.env` on the VPS.
+
+A read-only audit on 2026-12-27 found no compromise, with open gaps tracked by
+**[Sprint 120](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-120.md)**
+(specified): pending kernel/security reboot, older pinned Keycloak/Caddy images, master
+realm without brute-force/password policy and admin without MFA, SSH password auth +
+X11/agent forwarding enabled, no Caddy security headers/HSTS, no container hardening or
+log rotation, local-only backups without `.env`/offsite/restore drill, and
+`verifyEmail`/`resetPasswordAllowed` disabled (`eventsEnabled` off). The sprint's
+`security-audit.sh` is the planned regression gate; runbook lives in
+`playos-cloud/docs/identity-vps-deploy.md` (+ hardening doc added by S120).

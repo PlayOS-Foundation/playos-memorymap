@@ -122,7 +122,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `f262e8e` | `f262e8e` | — (S117 marketplace API done + S119/S118 planning + best-order roadmap + S24 P2 refresh + S94 protocol/result + S92/S93/S91/S90/S116/S115/S100/S99) |
+| spec | `5ea105a` | `5ea105a` | — (S120 VPS/Keycloak hardening planning + S117 marketplace API done + S119/S118 planning + best-order roadmap + S24 P2 refresh + S94 protocol/result + S92/S93/S91/S90/S116/S115/S100/S99) |
 | init | `0947e44` | `0947e44` | — (S114 dev services/network recovery + S98 hwpolicy + S97 resume + S99 private dbus/BlueZ/BT relay) |
 | compositor | `1d8ea05` | `1d8ea05` | — (S89 profile reserved-button mapping + boot splash) |
 | runtime | `38561ee` | `38561ee` | — (S102 store + S98 hwpolicy + S114 dev/NetworkRestart + S99 BT wrappers) |
@@ -196,17 +196,18 @@ Recommended remaining order (2026-12-27 best-order revision; matches `playos-spe
 14. **S94 — SDK Device Deploy, Run and Log Loop** — **done 2026-12-26**; devd `game_tar`/`games_deploy` atomic install, `playos deploy`/`run --profile device`/`logs`, `playos-dev games deploy` + MCP, 87+45 tests + devd host tests; Ally capability path verified, full device deploy parked for next dev image (see sprint row).
 15. **S117 — API-First Marketplace Publishing Service** — **done 2026-12-27**; `marketplaced` service + `playos publish --store <url> --token` + Keycloak publisher client + CI/local Docker/Postgres evidence (see sprint row); VPS deploy next.
 16. **S118 — Marketplace Storage Provisioning and Public VPS Deployment** — **order 1 (critical path, next)**; after S117 (done); T1 volume provisioning can start immediately; dedicated Hetzner volume `/srv/marketplace` (100 GB, filesystem storage, no MinIO v1) + `store.playos.dev` deploy (compose/Caddy/Postgres/Keycloak/backups/smoke); gates S24-T9/T10 + S119-T8.
-17. **S24 — Marketplace v1 P2: Device Store Client** — **order 2**; T2/T6/T7 (verify lib `playos_verify_*`, C worker, `playos_store.h`) can run alongside S118 (LAN store/S93 fixtures); T9/T10 (default store + hosted E2E) after S118; shell Store UI is S119.
-18. **S119 — PlayOS Store Shell Screens, Navigation and Download/Install UX** — **order 3**; shell UI T1–T7 run alongside S118/S24 with mock + LAN store; T8 Ally E2E after S24-T7/T9 + S118; real catalog/detail/sources/downloads screens, Download & Install/Update/Play/Uninstall, persisted global download queue, library refresh.
-18a. **S95 — SDK Developer Content, API Cookbook and Agent Integration** — **order 4**; after S118 for hosted-publish docs (S117 CLI/docs and S90–S94 done); can run alongside late S24/S119; include S24/S119 developer/user docs.
+17. **S120 — VPS and Keycloak Security Hardening** — **order 2 (after S118; ops-only, no device/image change)**; closes the 2026-12-27 VPS/Keycloak audit: pending reboot + patched Keycloak/Postgres/Caddy pins, master/realm admin hardening + TOTP + audit events, SSH/firewall/Docker-daemon hardening, Caddy security headers/HSTS, hardened containers with limits/log rotation, encrypted offsite backups including `.env` + restore drill, SMTP-gated email verification/password reset, read-only `security-audit.sh` gate; shares Compose/Caddyfile/VPS with S118 so apply after it (T1 host prep/reboot and T4 host hardening may start earlier; preserve S118 store service/site/volume); parallel-safe with S24/S119 UI work.
+18. **S24 — Marketplace v1 P2: Device Store Client** — **order 3**; T2/T6/T7 (verify lib `playos_verify_*`, C worker, `playos_store.h`) can run alongside S118/S120 (LAN store/S93 fixtures); T9/T10 (default store + hosted E2E) after S118; shell Store UI is S119.
+19. **S119 — PlayOS Store Shell Screens, Navigation and Download/Install UX** — **order 4**; shell UI T1–T7 run alongside S118/S120/S24 with mock + LAN store; T8 Ally E2E after S24-T7/T9 + S118; real catalog/detail/sources/downloads screens, Download & Install/Update/Play/Uninstall, persisted global download queue, library refresh.
+19a. **S95 — SDK Developer Content, API Cookbook and Agent Integration** — **order 5**; after S118 for hosted-publish docs (S117 CLI/docs and S90–S94 done); can run alongside late S24/S119; include S24/S119 developer/user docs.
 
 **Best order / parallel waves (2026-12-27, matches `playos-spec/src/sprints/roadmap.md`):**
-- Strict single-owner order: **S117 → S118 → S24 P2 → S119 → S95 → optional S65 → S66** (S20 assessment only).
+- Strict single-owner order: **S117 → S118 → S120 → S24 P2 → S119 → S95 → optional S65 → S66** (S20 assessment only).
 - **Wave 1 (S117 done):** **S118** now heads the critical path (T1 volume provisioning immediately, then T2–T5) + S24-T2/T6/T7 + S119-T1–T7 (mock/LAN) in parallel.
 - **Wave 2:** S118 service deploy (compose/Caddy/Postgres/Keycloak/store key/backups/public smoke); finish S24 tests + S119 UI/tests; start S95 SDK-only chapters.
-- **Wave 3:** S24-T9/T10 + S119-T8 in parallel (both need S118+S24-T7) for Ally hosted + LAN E2E.
+- **Wave 3:** **S120** VPS/Keycloak hardening after S118 in a short maintenance window (reboot, patched pins, realm/admin hardening, headers, containers, backups, audit gate; preserve S118) + S24-T9/T10 + S119-T8 in parallel (both need S118+S24-T7) for Ally hosted + LAN E2E.
 - **Wave 4:** S95 completion, then optional S65 → S66.
-- **Critical path:** S117 (done) → S118 → S24-T9/T10 + S119-T8 → S95; S24-T2/T6/T7 and S119-T1–T7 are front-loaded so they do not extend it.
+- **Critical path:** S117 (done) → S118 → S120 → S24-T9/T10 + S119-T8 → S95; S24-T2/T6/T7 and S119-T1–T7 are front-loaded so they do not extend it.
 
 **Shell UX follow-up (specified 2026-12-26):**
 19. **S115 — Dedicated Bluetooth Settings Area and Scrollable Settings Hub** — **done 2026-12-26**; dedicated Bluetooth Settings tab (On/Off/Blocked, Pair device, paired list, pairing view, unavailable states), Controller & Input back to diagnostics, 9-card 4-col scrollable Settings hub with row-snapped two-row viewport, unclipped borders, larger centred icons and partial-row vertical nav; shell-only (`playos-shell` `8592b0a`); Ally 0.3.47 verified; real-controller rows/production image parked; headset audio remains out of scope (ADR-0007).
