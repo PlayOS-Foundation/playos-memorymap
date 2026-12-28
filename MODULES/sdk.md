@@ -2,7 +2,7 @@
 
 > **module** cross-cutting: `playos-tools/sdk` + SDK docs/templates/skills + packaging/deploy
 > tooling · **last-verified** 2026-12-28 · **source of truth**
-> `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md` (S95 done 2026-12-28), `Sprint-122.md`–`Sprint-131.md`, and `playos-tools/docs/sdk.md` ·
+> `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md` (S95 done 2026-12-28), `Sprint-122.md` (done 2026-12-28), `Sprint-123.md`–`Sprint-131.md`, and `playos-tools/docs/sdk.md` ·
 > **cost** ~4.8k tokens
 
 ## What it is
@@ -211,11 +211,48 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   95/95, playos-dev 45/45, checker 396/0 (13 headers/81 API symbols), 11 template builds,
   smoke + C++ host/musl, skills check 0 failures.
 
-**SDK developer-platform follow-up (specified 2026-12-28; next S122)**
-- S122 owns `playos check`/game contract checks and CI automation, S123 workbench/MCP
-  parity, S128 lockfile/SDK manager, S129 SDL3 desktop/C++/Rust/Zig/engine starters.
-- Follow-up order in `roadmap.md` (next **S122**): **S122 (contract test kit/CI) → S123
-  (workbench) → S128 (lockfile/versioning/hosts) → S129 (engine/language starters) → S125
+**S122 game contract test kit/CI (done 2026-12-28)**
+- `playos-tools` `ad83334`: `sdk/py/playos_cli/check.py` implements read-only `playos
+  check [dir] [--report FILE] [--json]` with fixed check IDs/severities
+  (`manifest.valid`, `manifest.assets`, `manifest.executable`, `paths.safe`,
+  `package.hygiene`, `security.secrets`, `source.forbidden_runtime`,
+  `sdk.api_compatibility`; statuses `pass/fail/warn/parked/skip`; `ok` true iff no
+  error-severity failure); `playos_test-report-v1` deterministic schema including
+  `project`/`sdk`/`tiers`/`checks`/`profiles`/`warnings`/`parked` (no timestamps);
+  `playos ci init` (`ci_init.py`) generates `.github/workflows/playos-ci.yml`
+  (SDK bundle download/verify, doctor/sdk info/validate/check/test-report/pkg round-trip,
+  idempotent, refuses non-generated unless `--force`); `playos test` gains repeatable
+  `--profile`, `--report`, opt-in `--runtime`/`--runtime-timeout` (bounded desktop probe
+  via current display or `xvfb-run`; timeout pass / signal fail / no display parked) while
+  preserving legacy `manifest`/`profiles_tested`/`results`; docs/README/AGENTS/copilot/
+  checker tokens updated; `tools/check-sdk-docs.sh` **412/0**; CI `sdk-verify` smoke calls
+  `playos check` + `ci init`.
+- `playos-samples` `a76fc41`: `sdk-reference` README documents `playos check`/`playos test
+  --report`; all five templates and `sdk-reference`/`gl-wsi-demo`/`vulkan-wsi-demo` pass
+  `playos check` (unstaged executable warning only).
+- `playos-skills` `9dae75d`: SDK reference updated with S122 commands/contract and next
+  sprint S123.
+- `playos-refdistro` `335fa52`: `scripts/sdk-bundle-smoke.sh` (doctor
+  `--verify-checksums`, `sdk info`, template check, `smoke.sh`, `sdk-reference` test
+  report, clean package/verify) wired into `dev-release.yml`/`release.yml` with uploaded
+  reports; fixes S95 exporter gaps — bundle `sdk-manifest.json` includes
+  `raylib-2d-starter`, and `sdk/tests/cpp_headers.cpp` is staged. Local exported-bundle
+  smoke (`sdk 0.3.52`, API 1.9, libplayos 0.9.0, 6716 files) passed: doctor ok, 11 template
+  variants + samples + cpp headers, test report device/desktop pass (host/device parked),
+  package verify ok (43,348 B).
+- Evidence: SDK tests **108/108** (13 new `test_playos_check.py`), playos-dev 45/45,
+  checker 412/0 (13 headers/81 symbols), skills check 0, 145 sprint docs 0 failures,
+  mdbook build; spec `67added`. **Parked:** GitHub Actions release-smoke run (next
+  tag/dispatch), full exporter rebuild with fixes; device lifecycle stays explicit
+  deploy/run/logs.
+
+**SDK developer-platform follow-up (specified 2026-12-28; S122 done, next S123)**
+- Remaining sprints: S123 workbench/MCP parity, S128 lockfile/SDK manager, S129 SDL3
+  desktop/C++/Rust/Zig/engine starters, S125 power/thermal/display runtime, S124
+  haptics/hotplug/input, S126 publisher self-service/channels, S127 cloud saves, optional
+  S130 assets/localization and S131 crash diagnostics.
+- Follow-up order in `roadmap.md` (next **S123**): **S123 (workbench) → S128
+  (lockfile/versioning/hosts) → S129 (engine/language starters) → S125
   (power/thermal/display-aware runtime) → S124 (haptics/hotplug/input) → S126 (publisher
   self-service/channels) → S127 (cloud saves)**; optional **S130 (assets/localization) →
   S131 (crash diagnostics)**.
@@ -224,7 +261,7 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
 
 ```text
 sdk/bin/playos (stdlib Python) + sdk/py/playos_cli
-  templates/ new/ validate/ build/ run/ test/ doctor/ sdk info
+  templates/ new/ validate/ check/ build/ run/ test --report/ ci init/ doctor/ sdk info
         │
         ├─ templates/ (canonical: raylib-game, raylib-2d-starter, gl-wsi, vulkan-wsi)
         ├─ standalone SDK bundle: playos-sdk-<ver>-linux-x86_64.tar.xz
@@ -258,7 +295,7 @@ sdk/bin/playos (stdlib Python) + sdk/py/playos_cli
 | [Sprint 93](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-93.md) | Deterministic `.gpk` packaging/signing + static store/publish — **done 2026-12-26** | `playos-tools`, `playos-spec` |
 | [Sprint 94](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-94.md) | Dev device atomic deploy/run/log loop (devd `game_tar`/`games_deploy` + CLI `deploy`/`run --profile device`/`logs`, playos-dev `games deploy`) — **done 2026-12-26** | `playos-refdistro`, `playos-tools` |
 | [Sprint 95](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-95.md) | Rich `raylib-2d-starter`, updated quickstart + cookbook/API-reference/porting/CI/troubleshooting docs, C++ header check, refreshed samples/skills/agent path — **done 2026-12-28** (`playos-tools` `b6c3951`, `playos-samples` `1a63d43`, `playos-skills` `6393a66`) | `playos-tools`, `playos-samples`, `playos-skills`, `playos-spec`, `playos-refdistro` |
-| [Sprint 122](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-122.md) | Game contract test kit/CI automation — **specified 2026-12-28** | `playos-tools`, `playos-samples`, `playos-spec`, `playos-refdistro` |
+| [Sprint 122](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-122.md) | Game contract test kit/CI automation — **done 2026-12-28** (`playos-tools` `ad83334`, `playos-samples` `a76fc41`, `playos-skills` `9dae75d`, `playos-refdistro` `335fa52`) | `playos-tools`, `playos-samples`, `playos-spec`, `playos-refdistro` |
 | [Sprint 123](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-123.md) | Developer workbench/remote iteration loop — **specified 2026-12-28** | `playos-tools`, `playos-refdistro`, `playos-spec` |
 | [Sprint 124](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-124.md) | Gamepad haptics/hotplug/input capabilities — **specified 2026-12-28** | `playos-platform-api`, `playos-samples`, `playos-tools`, `playos-refdistro` |
 | [Sprint 125](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-125.md) | Power/thermal/display-aware game runtime — **specified 2026-12-28** | `playos-platform-api`, `playos-tools`, `playos-samples`, `playos-spec` |
@@ -269,8 +306,8 @@ sdk/bin/playos (stdlib Python) + sdk/py/playos_cli
 | [Sprint 130](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-130.md) | Asset/audio/localization pipeline — **specified 2026-12-28 (optional)** | `playos-tools`, `playos-samples`, `playos-spec` |
 | [Sprint 131](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-131.md) | Crash reporting/diagnostics/support bundles — **specified 2026-12-28 (optional)** | `playos-tools`, `playos-refdistro`, `playos-cloud`, `playos-spec` |
 
-Dependency order: S90 → S91 → S92/S93 (may overlap) → S94 → S95 (done) → S122 → S123 →
-S128 → S129 → S125 → S124 → S126 → S127; optional S130/S131. S122 is next; S122–S127 are
+Dependency order: S90 → S91 → S92/S93 (may overlap) → S94 → S95 (done) → S122 (done) →
+S123 → S128 → S129 → S125 → S124 → S126 → S127; optional S130/S131. S123 is next; S123–S127 are
 independent of the completed product/hardware lanes where noted in each sprint, with
 parallel waves in `roadmap.md`.
 
@@ -280,7 +317,7 @@ parallel waves in `roadmap.md`.
 |---|---|
 | SDK guide / graphics matrix / quickstart | `playos-tools/docs/` |
 | Build profiles / pkg-config / shader helper / Meson | `playos-tools/sdk/{scripts,cmake,meson,frameworks-src,pkgconfig}` |
-| Unified CLI/scaffolding | `playos-tools/sdk/{bin,py,tests}` + `templates/` |
+| Unified CLI/scaffolding/contract checks/CI init | `playos-tools/sdk/{bin,py,tests}` + `templates/` |
 | SDK export/bundle/release artifacts | `playos-refdistro/scripts/export-sdk*.sh`, `.github/workflows/release.yml` |
 | `.gpk` package/store tooling | `playos-tools/sdk/py/playos_cli/` + `playos-spec/src/{package-format,store-tooling}.md` |
 | Device deploy loop | `playos-refdistro/src/playos-devd/main.c`, `playos-tools/tools/playos-dev/` |
