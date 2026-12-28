@@ -25,7 +25,7 @@ dev image on the Ally with SSH + `playos-dev`. Read `playos-tools/docs/sdl3-port
    the game's env, SDL hints, `xkb` dir and `execv` (no shell/fork); build with `-s`.
 5. Add `libplayos.so.0` to the build.sh NEEDED allowlist (and assert one `libSDL3.so.0`); validate
    manifest id == dirname, versions, icon, permissions; build twice and diff build-info.
-6. Deploy with the rogallydeveloper SSH-tar recipe, keeping `.old` until verified then removing it;
+6. Deploy with the `device-debug` SSH-tar recipe in `playos-skills`, keeping `.old` until verified then removing it;
    run controller-only + lifecycle + two-profile storage + perf/startup + sandbox checks per
    `docs/sdl3-porting.md` §5; record evidence and park human checks.
 7. Publish the generic playbook updates (`playos-tools/docs/sdl3-porting.md` + port README) and

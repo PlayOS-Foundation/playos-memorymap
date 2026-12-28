@@ -48,6 +48,6 @@ Adding a recipe: copy the six-field shape, verify the commands by running them, 
 above, and bump this file's `last-verified`.
 
 For the end-to-end distribution loop (build matrix → validation → pins → tag/release) start
-with the `playos-build-release` skill at
-`playos-refdistro/.kimi-code/skills/playos-build-release/SKILL.md`; the recipes below remain
-the detailed procedures it routes to.
+with the `build-release` reference in the consolidated `playos-skills` repository
+(`playos-skills/skills/playos/references/build-release.md`); the recipes below remain the
+detailed procedures it routes to.

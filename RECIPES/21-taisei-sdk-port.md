@@ -9,7 +9,7 @@ with `sdk/frameworks/sdl3`; host Meson >= 1.10, Python with `compression.zstd`/`
 host `pkg-config` that does not inject a sysroot (for Buildroot host tools use
 `PATH=playos-refdistro/output/ally/host/bin:$PATH`; the Buildroot `pkg-config` wrapper is skipped by `build.sh`).
 For the Ally: the S104 dev image (SDL3 libs; bundle 0.3.30 slot b or newer) and SSH + `playos-dev`. There is no
-`playos-dev` game-install command — deploy with the `rogallydeveloper` SSH-tar recipe. Upstream is cached in
+`playos-dev` game-install command — deploy with the `device-debug` SSH-tar recipe in `playos-skills`. Upstream is cached in
 `~/.cache/playos-taisei/src` (override `PLAYOS_TAISEI_CACHE`); `ports/taisei/out/` is gitignored.
 
 **Steps**

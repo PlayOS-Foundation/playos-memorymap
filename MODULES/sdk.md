@@ -37,11 +37,12 @@ The SDL3 porting path and Taisei worked example are on the cross-cutting
   bridge + a real GL 3.3 core context and is validated on emulator and Ally (Recipe 20).
 - `sdk/cmake/PlayOSShaders.cmake` compiles Vulkan GLSL → SPIR-V on the build host.
 - `sdk/perf/playos_perf.h` provides optional frame telemetry; platform ABI is
-  `PLAYOS_API_VERSION 1` (minor 7), `libplayos.so.0` 0.7.0.
+  `PLAYOS_API_VERSION 1` (minor 8), `libplayos.so.0` 0.8.0.
 - Device dev tooling (`playos-dev` CLI/MCP + `playos-devd`) handles hot-swap, screenshots,
-  logs, profiling, suites and input injection; canonical skills live in
-  `playos-refdistro/.kimi-code/skills/` (`playos-sdk`, `playos-raylib`,
-  `playos-build-release`, `ally-images`, `rogallydeveloper`).
+  logs, profiling, suites and input injection; the consolidated agent skill lives in the
+  separate `playos-skills` repo (`skills/playos/SKILL.md` + `references/`, installed at
+  `~/.kimi-code/skills/playos`). The old per-skill copies under
+  `playos-refdistro/.kimi-code/skills/` were retired.
 
 **Sprint 92 standalone SDK bundle (done 2026-12-26, `playos-tools` `c8373b0`, `playos-refdistro` `28b8fec`, spec `cf7ac1d`)**
 - `playos-refdistro/scripts/export-sdk-bundle.sh` builds a deterministic
@@ -114,8 +115,8 @@ The SDL3 porting path and Taisei worked example are on the cross-cutting
 - Docs/skills/protocol: `dev-companion-protocol.md` (`game_tar`, §5.32 `games_deploy`,
   error codes/limits/status fields), `package-format.md` extraction modes,
   `docs/{sdk,quickstart,packaging}.md`, README/AGENTS/copilot, `check-sdk-docs.sh`
-  (315 checks), `sdk-verify.yml` adds playos-dev tests; `playos-raylib`/`rogallydeveloper`/
-  `playos-sdk` skills use the deploy loop (manual fallback kept).
+  (315 checks), `sdk-verify.yml` adds playos-dev tests; the consolidated `playos` skill
+  references (`raylib.md`, `device-debug.md`, `sdk.md`) use the deploy loop (manual fallback kept).
 - Evidence: SDK tests 87 OK (`test_playos_device.py` 16 new with fake devd), playos-dev
   tests 45 OK (`test_deploy.py` 8 new), `test_devd` ok, checker 315/0, check-sprints
   130/0, mdbook OK; CI `sdk-verify` `52019398055` success (after skipping a
@@ -188,8 +189,8 @@ The SDL3 porting path and Taisei worked example are on the cross-cutting
   evidence and current commands.
 - `playos-raylib` skill fixed to framework paths (`sdk/frameworks/raylib/...`) and scaffolds
   from canonical `playos-tools/templates/raylib-game` (broken bundled template removed);
-  new generic `playos-sdk` skill + user shim route core/raw/raylib/SDL3+Meson/cloud;
-  `playos-refdistro/AGENTS.md` pointer updated.
+  those per-skill files were later consolidated into the separate `playos-skills`
+  repository; `playos-refdistro/AGENTS.md` points there.
 - `playos-tools/tools/check-sdk-docs.sh` (doc/path/skill/syntax/manifest checker with
   heading-scoped migration exemption and self-tests) + `.github/workflows/sdk-verify.yml`.
   Docs, skills and templates now gate on it.
@@ -250,7 +251,7 @@ lanes (S27/S25/S26/S24) and device-profile lane (S86–S89); parallel-safe.
 | SDK export/bundle/release artifacts | `playos-refdistro/scripts/export-sdk*.sh`, `.github/workflows/release.yml` |
 | `.gpk` package/store tooling | `playos-tools/sdk/py/playos_cli/` + `playos-spec/src/{package-format,store-tooling}.md` |
 | Device deploy loop | `playos-refdistro/src/playos-devd/main.c`, `playos-tools/tools/playos-dev/` |
-| Agent skills / shims | `playos-refdistro/.kimi-code/skills/{playos-sdk,playos-raylib,rogallydeveloper}/` + `~/.kimi-code/skills/` |
+| Agent skill | `playos-skills` repo (`skills/playos/SKILL.md` + `references/`), installed at `~/.kimi-code/skills/playos/` |
 | SDK CI | `playos-tools/.github/workflows/sdk-verify.yml` |
 
 ## Validation and gaps
@@ -259,5 +260,5 @@ lanes (S27/S25/S26/S24) and device-profile lane (S86–S89); parallel-safe.
   builds but not runtime, packaging, deployment, docs command truth or agent workflows.
 - The lane closes those gaps; track start/status in [`../STATUS.md`](../STATUS.md) and each
   sprint Result. Do not claim `.gpk`/CLI/deploy features before their sprint lands.
-- See `playos-tools/AGENTS.md` (repo rules), `playos-refdistro/.kimi-code/skills/` (canonical
+- See `playos-tools/AGENTS.md` (repo rules), `playos-skills/skills/playos/` (canonical
   agent procedures), and `playos-spec/src/sprints/roadmap.md` Lane M.

@@ -32,7 +32,7 @@ cp --reflink=auto "$W/playos-data.img" /tmp/data.img && e2fsck -fy /tmp/data.img
 debugfs -R "cat /log/game-com.example.template-sdl3-game-stderr.log" /tmp/data.img | tr -d '\0'
 debugfs -R "cat /log/compositor-stderr.log" /tmp/data.img | tr -d '\0' | tail -20
 
-# 4. Ally: deploy via the rogallydeveloper SSH-tar recipe (no playos-dev game install)
+# 4. Ally: deploy via the `device-debug` SSH-tar recipe in `playos-skills` (no playos-dev game install)
 P="python3 /home/nikmes/playos/playos-tools/tools/playos-dev/playos_dev.py --host <ally-ip>"
 ID=com.example.template-sdl3-game
 mkdir -p /tmp/payload/bin /tmp/payload/assets
