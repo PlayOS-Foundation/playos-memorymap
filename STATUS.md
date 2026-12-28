@@ -132,12 +132,12 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `657db34` | `657db34` | — (S132 delta updates close-out + S129 Raylib/SDL starter expansion close-out + S128 close-out/sdk-lockfile/ADR-0026; prior S123/S122/S95 close-outs, S122–S132 sprint specs/order, S121/S119/S24 etc.) |
+| spec | `b2641a0` | `b2641a0` | — (S101 Account link QR follow-up note; S132 delta updates close-out + S129 Raylib/SDL starter expansion close-out + S128 close-out/sdk-lockfile/ADR-0026; prior S123/S122/S95 close-outs, S122–S132 sprint specs/order, S121/S119/S24 etc.) |
 | init | `e272920` | `e272920` | — (S119: clear compositor expected game on pre-frame exit/spawn failure + S24 `/data/entitlements`+`/data/stores` dirs + create-only default store seed + S114 dev services/network recovery + S98 hwpolicy + S97 resume + S99 private dbus/BlueZ/BT relay) |
 | compositor | `1d8ea05` | `1d8ea05` | — (S89 profile reserved-button mapping + boot splash) |
 | runtime | `53fc9e1` | `53fc9e1` | — (S132 GPD1/deltas index verify/apply + fixtures/tests; S24 GPK1/catalog/entitlement verifier + S102 store + S98 hwpolicy + S114 dev/NetworkRestart + S99 BT wrappers) |
 | platform-api | `33ac09f` | `33ac09f` | — (S121 `playos_store_icon_path()` + libplayos 0.9.0/minor 9 + `test_store`; S24 store API 0.8.0 + S112 cloud API + S97/S98 + S99 hci probe) |
-| shell | `2c14230` | `2c14230` | — (S121 Store catalog icons/fallback/cache + Library load on Store enter; S119 Store screens/QUEUED queue/touch/real Library provider/Lucide icons + Library empty state + S113 cloud UI + S98/S114 + S115 hub/Bluetooth + S116 Lucide icon pack) |
+| shell | `0b98444` | `0b98444` | — (S101 Account link scannable QR (`account_qr.c` + vendored `qr_codegen.c`) + `test_account_qr`; S121 Store catalog icons/fallback/cache + Library load on Store enter; S119 Store screens/QUEUED queue/touch/real Library provider/Lucide icons + Library empty state + S113 cloud UI + S98/S114 + S115 hub/Bluetooth + S116 Lucide icon pack) |
 | samples | `7dc7734` | `7dc7734` | — (S129 `cpp-demo` + SDK 0.3.54 rebuild version bumps published to Store: 19 samples 1.0.1, sdk-reference 1.0.2, cpp-demo 1.0.0; earlier S122/S95/S121) |
 | reference-devices | `d016731` | `d016731` | — (S98/S99 capabilities + S100 DRM panic note) |
 | cloud | `22a84ee` | `22a84ee` | — (S132 /deltas Caddy route + delta config; S118 hosted marketplace + S120 hardening + S117 publisher client + account CI fix + volume doc + S112 daemon; S27 identity + S25/S26/S101/S102/S103) |
