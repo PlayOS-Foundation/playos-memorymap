@@ -80,11 +80,11 @@ graph LR
 | `src/ui_chrome.c/.h`, `layout_math.c/.h` | classic glass/focus/chip/header helpers, primitive outline hints, pure layout math |
 | `src/screen_users.c` | OpenXMB login picker carousel, add/manage/recolour/delete profiles, OSK entry, power menu |
 | `src/screen_splash.c` | PS5-style boot splash overlay: OpenXMB backdrop, ribbons/particles, SVG logo cache, hint, 1.8 s hold + 0.55 s fade, A skip |
-| `src/screen_store.c` + `screen_store_detail.c` + `screen_store_sources.c` + `screen_store_downloads.c` | OpenXMB Store family: real S24 catalog/detail/sources/downloads over `playos_store_*` (S119) |
+| `src/screen_store.c` + `screen_store_detail.c` + `screen_store_sources.c` + `screen_store_downloads.c` | OpenXMB Store family: real S24 catalog/detail/sources/downloads over `playos_store_*` (S119); S121 real cached catalog icons with Library/Lucide fallback (`store_icon_cache.c`/`store_icon_model.c`) |
 | `src/screen_settings.c` | Five-tab Settings (Display/Audio/Power/Input/Appearance) in OpenXMB Kit; L1/R1 tabs, theme/accent/toggles/persistence preserved |
 | `src/screen_home.c` + `home_model.c` | OpenXMB Home carousel/hero/quick cards, recent list model |
 | `src/screen_library_view.c` + `library_model.c` + `library_live.c` + `cover_registry.c` | OpenXMB Game Library, real `/data/games` provider and cover cache (S119) |
-| `src/store_model.c` + `store_backend.c` + `store_runtime.c` + `store_ui.c` + `downloads.c` + `downloads_ui.c` | pure Store/queue models, real+mock API seam, worker tick/queue pump, shared Store/Downloads UI (S119) |
+| `src/store_model.c` + `store_backend.c` + `store_runtime.c` + `store_ui.c` + `downloads.c` + `downloads_ui.c` + `store_icon_cache.c` + `store_icon_model.c` | pure Store/queue models, real+mock API seam, worker tick/queue pump, shared Store/Downloads UI (S119), cached Store icon texture cache/fallback (S121) |
 | `src/screen_network.c` + `screen_network_view.c` | Wi-Fi model/actions/OSK (`s->network`, `net_*` API) and OpenXMB Network screen |
 | `src/screen_system.c` + `screen_system_view.c` | System/Power actions, labels/values, shared modals and OpenXMB 13-row grid |
 | `src/screen_library.c` | installed-game loader: scans `/data/games`, validates manifests, icons, playtime/favorites/search helpers |

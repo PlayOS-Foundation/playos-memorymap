@@ -1,7 +1,7 @@
 # PlayOS SDK — developer and AI-agent experience
 
 > **module** cross-cutting: `playos-tools/sdk` + SDK docs/templates/skills + packaging/deploy
-> tooling · **last-verified** 2026-12-26 · **source of truth**
+> tooling · **last-verified** 2026-12-28 · **source of truth**
 > `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md` and `playos-tools/docs/sdk.md` ·
 > **cost** ~4.8k tokens
 
@@ -37,12 +37,17 @@ The SDL3 porting path and Taisei worked example are on the cross-cutting
   bridge + a real GL 3.3 core context and is validated on emulator and Ally (Recipe 20).
 - `sdk/cmake/PlayOSShaders.cmake` compiles Vulkan GLSL → SPIR-V on the build host.
 - `sdk/perf/playos_perf.h` provides optional frame telemetry; platform ABI is
-  `PLAYOS_API_VERSION 1` (minor 8), `libplayos.so.0` 0.8.0.
+  `PLAYOS_API_VERSION 1` (minor 9), `libplayos.so.0` 0.9.0 (`playos_store_icon_path` added in S121).
 - Device dev tooling (`playos-dev` CLI/MCP + `playos-devd`) handles hot-swap, screenshots,
   logs, profiling, suites and input injection; the consolidated agent skill lives in the
   separate `playos-skills` repo (`skills/playos/SKILL.md` + `references/`, installed at
   `~/.kimi-code/skills/playos`). The old per-skill copies under
   `playos-refdistro/.kimi-code/skills/` were retired.
+
+**S121 Store catalog icons (done 2026-12-28)**
+- `playos-tools` `162881f`: `playos.pc` 0.9.0, SDK docs ABI 0.9.0 and doc checker
+tracking; the `playos-store-worker` caches catalog icons on refresh and the shell Store
+renders cached → installed Library → Lucide fallback (see `MODULES/shell/index.md`).
 
 **Sprint 92 standalone SDK bundle (done 2026-12-26, `playos-tools` `c8373b0`, `playos-refdistro` `28b8fec`, spec `cf7ac1d`)**
 - `playos-refdistro/scripts/export-sdk-bundle.sh` builds a deterministic

@@ -1,7 +1,7 @@
 # playos-shell — architecture
 
 > **scope** internal structure, control flow, state ownership and seams of the shell process ·
-> **last-verified** 2026-12-24 · **source of truth** `playos-shell/src/` + `include/` (read) ·
+> **last-verified** 2026-12-28 · **source of truth** `playos-shell/src/` + `include/` (read) ·
 > **cost** ~2.8k tokens
 
 The shell is one process, one thread, one event loop. After Sprints 68–73 it has one UI kit:
@@ -47,7 +47,9 @@ shell contract and `tools/check-screen-wiring.sh` enforce screen registration.
   provider over `/data/games` (S119). `store_backend.c` is the Store API seam (real
   `playos_store_*` + dev-only mock), `store_runtime.c` pumps worker events/queue/Library,
   `store_model.c` is the pure view/status/validation model, and `downloads.c`/`downloads_ui.c`
-  own the shared persisted queue (S119 QUEUED/source/action/version).
+  own the shared persisted queue (S119 QUEUED/source/action/version); `store_icon_cache.c`/
+  `store_icon_model.c` resolve S121 worker-cached catalog icons via `playos_store_icon_path`
+  with cached → installed Library → Lucide fallback (cleared on refresh/init).
 - `perf_stats.c/.h` computes rendered-frame windows and formats `PERF` lines with optional
   shell `scene` (S73); devd/CLI consume them.
 
