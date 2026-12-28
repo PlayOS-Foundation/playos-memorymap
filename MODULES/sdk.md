@@ -2,7 +2,7 @@
 
 > **module** cross-cutting: `playos-tools/sdk` + SDK docs/templates/skills + packaging/deploy
 > tooling · **last-verified** 2026-12-28 · **source of truth**
-> `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md` (S95 done 2026-12-28), `Sprint-122.md`/`Sprint-123.md`/`Sprint-128.md`/`Sprint-129.md` (done 2026-12-28), `Sprint-124.md`–`Sprint-131.md`, `sdk-lockfile.md`, `sdk-desktop-shim.md`, ADR-0026, and `playos-tools/docs/sdk.md` ·
+> `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md` (S95 done 2026-12-28), `Sprint-122.md`/`Sprint-123.md`/`Sprint-128.md`/`Sprint-129.md`/`Sprint-132.md` (done 2026-12-28), `Sprint-124.md`–`Sprint-131.md`, `sdk-lockfile.md`, `sdk-desktop-shim.md`, ADR-0026, and `playos-tools/docs/sdk.md` ·
 > **cost** ~4.8k tokens
 
 ## What it is
@@ -331,17 +331,17 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   **parked:** Rust/Zig compile checks (cargo/zig absent) and device cross-builds, Ally/
   emulator runs for the new starters, full Buildroot image rebuild.
 
-**SDK developer-platform follow-up (specified 2026-12-28; S129/S122/S123/S128 done, next S125)**
+**SDK developer-platform follow-up (specified 2026-12-28; S129/S132/S122/S123/S128 done, next S125)**
 - Remaining sprints: S125 power/thermal/display runtime, S124 haptics/hotplug/input, S126
-  publisher self-service/channels, S127 cloud saves, S132 delta/patch-based app updates
-  (signed `.gpd`, CDC copy/insert, publisher auto-delta, separate signed `deltas.json` index +
-  marketplace storage, worker delta-first with full fallback), optional S130
-  assets/localization and S131 crash
-  diagnostics. S129 Raylib/SDL starter expansion is done 2026-12-28.
+  publisher self-service/channels, S127 cloud saves, optional S130 assets/localization and
+  S131 crash diagnostics. S129 Raylib/SDL starter expansion and S132 delta/patch-based app
+  updates (signed `.gpd`, CDC copy/insert, publisher auto-delta, separate signed
+  `deltas.json` index + marketplace storage, worker delta-first with full fallback) are
+  **done 2026-12-28** (S132 host/Go/C + local Docker E2E; VPS deploy + Ally image E2E
+  parked).
 - Follow-up order in `roadmap.md` (next **S125**): **S125 (power/thermal/display-aware
   runtime) → S124 (haptics/hotplug/input) → S126 (publisher self-service/channels) → S127
-  (cloud saves) → S132 (delta updates)**; optional **S130 (assets/localization) → S131
-  (crash diagnostics)**.
+  (cloud saves)**; optional **S130 (assets/localization) → S131 (crash diagnostics)**.
 
 ## Target design
 
