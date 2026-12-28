@@ -2,7 +2,7 @@
 
 > **module** cross-cutting: `playos-tools/sdk` + SDK docs/templates/skills + packaging/deploy
 > tooling · **last-verified** 2026-12-28 · **source of truth**
-> `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md` and `playos-tools/docs/sdk.md` ·
+> `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md` (S95 readiness-patched 2026-12-28), `Sprint-122.md`–`Sprint-131.md`, and `playos-tools/docs/sdk.md` ·
 > **cost** ~4.8k tokens
 
 ## What it is
@@ -200,9 +200,17 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   heading-scoped migration exemption and self-tests) + `.github/workflows/sdk-verify.yml`.
   Docs, skills and templates now gate on it.
 
-**Remaining developer-experience layer (planned S95)**
-- Docs still lack the deep task-based API cookbook/package/deploy guide (S95); templates
-  are still minimal-or-reference rather than a rich starter (S95).
+**Remaining developer-experience layer (S95 next; S122–S131 specified 2026-12-28)**
+- S95 is readiness-patched and next: required `raylib-2d-starter`, updated quickstart,
+  cookbook/API-reference/porting/CI/troubleshooting docs, C++ header compile check,
+  refreshed sample evidence, consolidated `playos-skills` references and agent-path fixture.
+  It owns content/docs; S122 owns `playos check`/CI automation, S123 workbench/MCP parity,
+  S128 lockfile/SDK manager, S129 SDL3 desktop/C++/Rust/Zig/engine starters.
+- Follow-up order in `roadmap.md`: **S122 (contract test kit/CI) → S123 (workbench) →
+  S128 (lockfile/versioning/hosts) → S129 (engine/language starters) → S125 (power/thermal/
+  display-aware runtime) → S124 (haptics/hotplug/input) → S126 (publisher self-service/
+  channels) → S127 (cloud saves)**; optional **S130 (assets/localization) → S131
+  (crash diagnostics)**.
 
 ## Target design
 
@@ -241,10 +249,22 @@ sdk/bin/playos (stdlib Python) + sdk/py/playos_cli
 | [Sprint 92](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-92.md) | Standalone versioned SDK bundle, manifest, checksums, release integration — **done 2026-12-26** | `playos-refdistro`, `playos-tools` |
 | [Sprint 93](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-93.md) | Deterministic `.gpk` packaging/signing + static store/publish — **done 2026-12-26** | `playos-tools`, `playos-spec` |
 | [Sprint 94](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-94.md) | Dev device atomic deploy/run/log loop (devd `game_tar`/`games_deploy` + CLI `deploy`/`run --profile device`/`logs`, playos-dev `games deploy`) — **done 2026-12-26** | `playos-refdistro`, `playos-tools` |
-| [Sprint 95](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-95.md) | Rich starters, API cookbook/porting/CI docs, C++/FFI, agent integration | `playos-tools`, `playos-samples`, `playos-refdistro` |
+| [Sprint 95](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-95.md) | Rich `raylib-2d-starter`, updated quickstart + cookbook/API-reference/porting/CI/troubleshooting docs, C++ header check, refreshed samples/skills/agent path — **specified, readiness-patched 2026-12-28** | `playos-tools`, `playos-samples`, `playos-skills`, `playos-platform-api` (tests/docs), `playos-spec`, `playos-refdistro` (pins) |
+| [Sprint 122](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-122.md) | Game contract test kit/CI automation — **specified 2026-12-28** | `playos-tools`, `playos-samples`, `playos-spec`, `playos-refdistro` |
+| [Sprint 123](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-123.md) | Developer workbench/remote iteration loop — **specified 2026-12-28** | `playos-tools`, `playos-refdistro`, `playos-spec` |
+| [Sprint 124](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-124.md) | Gamepad haptics/hotplug/input capabilities — **specified 2026-12-28** | `playos-platform-api`, `playos-samples`, `playos-tools`, `playos-refdistro` |
+| [Sprint 125](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-125.md) | Power/thermal/display-aware game runtime — **specified 2026-12-28** | `playos-platform-api`, `playos-tools`, `playos-samples`, `playos-spec` |
+| [Sprint 126](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-126.md) | Publisher self-service/release channels — **specified 2026-12-28** | `playos-marketplace`, `playos-cloud`, `playos-foundation`, `playos-tools` |
+| [Sprint 127](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-127.md) | Cloud saves + PlayOSUniverse SDK expansion — **specified 2026-12-28** | `playos-platform-api`, `playos-cloud`, `playos-tools`, `playos-samples`, `playos-refdistro` |
+| [Sprint 128](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-128.md) | SDK versioning/lockfile/cross-platform hosts — **specified 2026-12-28** | `playos-tools`, `playos-refdistro`, `playos-spec`, `playos-skills` |
+| [Sprint 129](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-129.md) | Engine/language starter expansion — **specified 2026-12-28** | `playos-tools`, `playos-samples`, `playos-refdistro`, `playos-spec` |
+| [Sprint 130](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-130.md) | Asset/audio/localization pipeline — **specified 2026-12-28 (optional)** | `playos-tools`, `playos-samples`, `playos-spec` |
+| [Sprint 131](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-131.md) | Crash reporting/diagnostics/support bundles — **specified 2026-12-28 (optional)** | `playos-tools`, `playos-refdistro`, `playos-cloud`, `playos-spec` |
 
-Dependency order: S90 → S91 → S92/S93 (may overlap) → S94 → S95. Independent of product
-lanes (S27/S25/S26/S24) and device-profile lane (S86–S89); parallel-safe.
+Dependency order: S90 → S91 → S92/S93 (may overlap) → S94 → S95 → S122 → S123 → S128 →
+S129 → S125 → S124 → S126 → S127; optional S130/S131. S95 is next/order 1; S122–S127 are
+independent of the completed product/hardware lanes where noted in each sprint, with
+parallel waves in `roadmap.md`.
 
 ## Where to change what
 
