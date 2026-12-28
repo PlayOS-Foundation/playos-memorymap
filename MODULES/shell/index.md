@@ -2,7 +2,7 @@
 
 > **module** `playos-shell` · **install** `/usr/bin/playos-shell` + `/usr/share/playos-shell/assets` ·
 > **language** C99 + CMake, links vendored Raylib 6.0 (`libraylib.so.600`) + `libplayos` ·
-> **runs as** root (trusted Wayland client) · **last-verified** 2026-12-24 ·
+> **runs as** root (trusted Wayland client) · **last-verified** 2026-12-28 ·
 > **contract** ADR-0006, ADR-0007, ADR-0013, ADR-0014,
 > `playos-spec/src/playos-shell-spec.md` · **cost** ~2.2k tokens
 
@@ -10,9 +10,10 @@
 
 The console UI. Normal boot shows the PS5-style boot splash overlay first (`screen_splash.c`,
 1.8 s hold + 0.55 s cross-fade over the already-prepared picker; A skips; debug-screen/recovery
-skip it), then lands on the OpenXMB PS5 user picker (`SCREEN_USERS`); sign-in switches to OpenXMB Home (`SCREEN_HOME` — Store tile opening `SCREEN_STORE` placeholder, recent games, Library tile,
+skip it), then lands on the OpenXMB PS5 user picker (`SCREEN_USERS`); sign-in switches to OpenXMB Home (`SCREEN_HOME` — Store tile opening `SCREEN_STORE`, recent games, Library tile,
 top nav Games/Media/Network/Settings, quick cards). Explicit screens cover Game Library
-(`SCREEN_LIBRARY`, placeholder provider), Network (`SCREEN_NETWORK`, Wi-Fi model/OSK),
+(`SCREEN_LIBRARY`, real `/data/games` provider), Network (`SCREEN_NETWORK`, Wi-Fi model/OSK), Store
+family (`SCREEN_STORE`/`SCREEN_STORE_DETAIL`/`SCREEN_STORE_SOURCES`/`SCREEN_STORE_DOWNLOADS`),
 System + Power (`SCREEN_SYSTEM`), Settings (five tabs, L1/R1 cycles tabs), Game Detail,
 Gallery + albums, About, Date & Time, Recovery and Installer. The shell never exits across a
 game transition — init spawns it once and restarts it only if it crashes.
@@ -20,7 +21,7 @@ game transition — init spawns it once and restarts it only if it crashes.
 Rendering is Raylib 6.0 through the custom PlayOS Wayland/EGL backend
 (`external/raylib/src/platforms/rcore_playos.c`), with frame-callback 60 Hz pacing. The shell
 has no LVGL layer since Sprint 28/ADR-0014 (`playos-lvgl` serves only the overlay OSK).
-Current tree: 90 C/header files, ~27.3k lines in `src/` + `include/`, 21 host test suites,
+Current tree: 122 C/header files, ~38.4k lines in `src/` + `include/`, 28 host test suites,
 fonts/icons/library covers under `assets/` (plus retained `assets/media_bar/icons/` fallback).
 
 ## Boundaries
@@ -79,10 +80,11 @@ graph LR
 | `src/ui_chrome.c/.h`, `layout_math.c/.h` | classic glass/focus/chip/header helpers, primitive outline hints, pure layout math |
 | `src/screen_users.c` | OpenXMB login picker carousel, add/manage/recolour/delete profiles, OSK entry, power menu |
 | `src/screen_splash.c` | PS5-style boot splash overlay: OpenXMB backdrop, ribbons/particles, SVG logo cache, hint, 1.8 s hold + 0.55 s fade, A skip |
-| `src/screen_store.c` | OpenXMB Store placeholder: static featured/placeholder cards, coming-soon chips, B→Home, A toast; no backend |
+| `src/screen_store.c` + `screen_store_detail.c` + `screen_store_sources.c` + `screen_store_downloads.c` | OpenXMB Store family: real S24 catalog/detail/sources/downloads over `playos_store_*` (S119) |
 | `src/screen_settings.c` | Five-tab Settings (Display/Audio/Power/Input/Appearance) in OpenXMB Kit; L1/R1 tabs, theme/accent/toggles/persistence preserved |
 | `src/screen_home.c` + `home_model.c` | OpenXMB Home carousel/hero/quick cards, recent list model |
-| `src/screen_library_view.c` + `library_model.c` + `library_placeholder.c` + `cover_registry.c` | OpenXMB Game Library and placeholder provider/cover cache |
+| `src/screen_library_view.c` + `library_model.c` + `library_live.c` + `cover_registry.c` | OpenXMB Game Library, real `/data/games` provider and cover cache (S119) |
+| `src/store_model.c` + `store_backend.c` + `store_runtime.c` + `store_ui.c` + `downloads.c` + `downloads_ui.c` | pure Store/queue models, real+mock API seam, worker tick/queue pump, shared Store/Downloads UI (S119) |
 | `src/screen_network.c` + `screen_network_view.c` | Wi-Fi model/actions/OSK (`s->network`, `net_*` API) and OpenXMB Network screen |
 | `src/screen_system.c` + `screen_system_view.c` | System/Power actions, labels/values, shared modals and OpenXMB 13-row grid |
 | `src/screen_library.c` | installed-game loader: scans `/data/games`, validates manifests, icons, playtime/favorites/search helpers |
@@ -90,7 +92,7 @@ graph LR
 | `src/shell_hud.c`, `shell_icons.c`, `icon_registry.c`, `hud_model.c` | top HUD + icons + pure HUD model |
 | `src/json_util.c/.h`, `perf_stats.c/.h`, `update_flow.c`, `settings.c`, `gallery_scan.c`, `library_view.c`, `timezone.c`, `gamepad_db.c`, `screencopy.c` | shared/tested helpers and hardware boundaries |
 | `assets/` | fonts (Inter, Space Grotesk, Ubuntu, Space Mono; OFL/UFL), XMB icons + boot logo SVG (`assets/xmb/boot/playos-logo.svg`) + 12 library covers, README/LICENSE files |
-| `docs/stitch-screen-contract.md`, `tools/check-screen-wiring.sh` | Stitch ↔ shell naming/token/component contract, screen skeleton/gap register, and the 13-screen wiring guard (ctest `screen_wiring`) |
+| `docs/stitch-screen-contract.md`, `tools/check-screen-wiring.sh` | Stitch ↔ shell naming/token/component contract, screen skeleton/gap register, and the 23-screen wiring guard (ctest `screen_wiring`) |
 | `protocols/playos-v1.xml` | mirror of the canonical XML in `playos-runtime` |
 
 ## Interfaces
@@ -166,9 +168,10 @@ in `include/shell.h`.
 - **Shared libraylib symbol drift**: `playos-shell` links `libraylib.so.600`; adding a symbol
   to `rcore_playos.c` requires rebuilding/binding the matching raylib before deploying the
   shell or the loader aborts with `symbol not found` and init's restart cap can trip.
-- **Game Library entries are placeholders**: `library_placeholder.c` holds 12 fictional
-  entries (sizes/install/demo flags) until a real library/store backend exists; Store tile
-  and quick-card store actions are placeholders.
+- **Library/Store are real (S119)**: `library_live.c` builds entries from the `/data/games`
+  scan; `screen_store*.c` use `playos_store_*` (dev mock gated on `PLAYOS_STORE_MOCK=1` +
+  `/etc/playos/devd.enable`). Touch taps use the shared one-frame
+  `shell_input_touch_tap()` latch; OSK owns input while open.
 - **Frame callback timeout is deliberate**: the backend bounds its `wl_surface_frame` wait by
   the 60 Hz deadline so a hidden/stalled surface cannot deadlock.
 - Ally reserved buttons are momentary taps (press+release inside one poll) — tap semantics,
@@ -200,7 +203,8 @@ in `include/shell.h`.
 | tokens/palettes/theme descriptors | `src/shell_tokens.h`, `src/shell_theme.c/.h` |
 | OpenXMB visual kit / classic chrome | `src/xmb_ui.c/.h`, `xmb_layout.c/.h`, `ui_chrome.c/.h`, `shell_background.c/.h` |
 | login/profile management | `src/screen_users.c` (+ `settings.c` profile store, trusted `set_active_profile`) |
-| Home / Game Library | `src/screen_home.c`, `home_model.c`, `screen_library_view.c`, `library_model.c`, `library_placeholder.c` |
+| Home / Game Library | `src/screen_home.c`, `home_model.c`, `screen_library_view.c`, `library_model.c`, `library_live.c` |
+| Store / Downloads | `src/screen_store*.c`, `store_model.c`, `store_backend.c`, `store_runtime.c`, `downloads.c`, `downloads_ui.c` |
 | Network/System | `src/screen_network.c`, `screen_network_view.c`, `screen_system.c`, `screen_system_view.c` |
 | classic screens | `src/screen_{settings,gallery,game_detail,about,time,recovery,installer}.c` |
 | PERF record format/scene | `src/perf_stats.c/.h`, `src/main.c`, `playos-spec/src/performance-metrics.md` |

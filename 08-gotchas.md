@@ -565,8 +565,12 @@ compositor's background colour. Killing the game process did **not** recover it;
 compositor, and then the shell (which survives a dead connection holding its old pid), brought
 the UI back.
 
-The fix belongs in the state machine: a launch that never produces a surface should time out
-back to the shell instead of waiting forever. Until then, this is the recovery procedure.
+**Partial fix (2026-12-28, `playos-init` `e272920`):** when the launched process exits (or
+spawn fails), init now sends `ClearExpectedGame` so the compositor returns to
+`SHELL_FOREGROUND`; this also restores the shell's OSK/text requests, which were refused with
+`playos_text: request refused (pid N is not the foreground client)` while stuck in
+`GAME_STARTING`. A state-machine timeout for a process that stays alive without presenting a
+surface remains future work. On older images, this is the recovery procedure.
 
 **Why the game died is not established.** The first hypothesis - statically linked games vs a
 dynamically linked test build - was tested and rejected: the shipped sample is dynamically

@@ -6,7 +6,7 @@
 
 The shell is one process, one thread, one event loop. After Sprints 68–73 it has one UI kit:
 OpenXMB screens (`screen_users`, `screen_home`, `screen_library_view`,
-`screen_network_view`, `screen_system_view`, `screen_settings`, `screen_store`) render over
+`screen_network_view`, `screen_system_view`, `screen_settings`, `screen_store` family) render over
 `xmb_ui`, with the `screen_splash` boot overlay drawn above the picker while
 `s->splash.active`, while classic panels (`screen_gallery`, `screen_game_detail`,
 `screen_about`, `screen_time`, `screen_recovery`, `screen_installer`) use `ui_chrome` +
@@ -15,7 +15,7 @@ shell contract and `tools/check-screen-wiring.sh` enforce screen registration.
 
 ## Internal structure
 
-`src/` + `include/` is 90 C/header files, ~27.3k lines (all features included). Key seams:
+`src/` + `include/` is 122 C/header files, ~38.4k lines (all features included). Key seams:
 
 - `shell_tokens.h` — the single token header: OpenXMB palette/design units (`XMB_*`, 1280×720
   reference with `u = H/720`), classic fractional layout/type roles (`UI_*`,
@@ -43,8 +43,11 @@ shell contract and `tools/check-screen-wiring.sh` enforce screen registration.
   texture/ring helpers in `screen_gallery.c`, `xmb_ui.c`, `screen_home.c`, `screen_users.c`,
   `shell_icons.c`, `screen_library*.c`, `cover_registry.c`, `main.c` thumbnail.
 - `screen_library.c` loads installed-game manifests/icons/playtime/favorites/search;
-  `library_placeholder.c` + `library_model.c` + `cover_registry.c` provide the current
-  placeholder Game Library provider until a real library/store backend exists.
+  `library_live.c` + `library_model.c` + `cover_registry.c` provide the real Game Library
+  provider over `/data/games` (S119). `store_backend.c` is the Store API seam (real
+  `playos_store_*` + dev-only mock), `store_runtime.c` pumps worker events/queue/Library,
+  `store_model.c` is the pure view/status/validation model, and `downloads.c`/`downloads_ui.c`
+  own the shared persisted queue (S119 QUEUED/source/action/version).
 - `perf_stats.c/.h` computes rendered-frame windows and formats `PERF` lines with optional
   shell `scene` (S73); devd/CLI consume them.
 
@@ -58,7 +61,7 @@ graph TD
   LOOP --> LIB[screen_library_view.c OpenXMB Library]
   LOOP --> NET[screen_network_view.c OpenXMB Network]
   LOOP --> SYS[screen_system_view.c OpenXMB System/Power]
-  LOOP --> STORE[screen_store.c OpenXMB Store placeholder]
+  LOOP --> STORE[screen_store.c / detail / sources / downloads OpenXMB Store family]
   LOOP --> CLASSIC[classic panels: settings, gallery, detail, about, time, recovery, installer]
   HOME --> XMB[xmb_ui.c / xmb_tokens via shell_tokens.h]
   LIB --> XMB
@@ -141,8 +144,12 @@ stateDiagram-v2
   hero metadata/quick cards, top nav Games/Media/Network/Settings; `home_model.c` builds the
   recent list. `home.nav` 0..3 selects top-nav pills; B preserves `tile`/`focus`/`nav` when
   returning from Library/Network/System.
-- `SCREEN_LIBRARY` is the OpenXMB Game Library over `library_model` + placeholder provider;
-  filters All/Installed/Demos via L1/R1, D-pad grid, A select, B Home.
+- `SCREEN_LIBRARY` is the OpenXMB Game Library over `library_model` + `library_live` real
+  provider; filters All/Installed/Demos via L1/R1, D-pad grid, A→Game Detail, B Home.
+- `SCREEN_STORE`/`SCREEN_STORE_DETAIL`/`SCREEN_STORE_SOURCES`/`SCREEN_STORE_DOWNLOADS`
+  (S119) browse the real S24 catalog, run Download & Install/Update/Play/Uninstall, manage
+  sources via OSK and show the shared persisted queue; `shell_store_tick()` drains worker
+  events and refreshes Library when installs complete.
 - `SCREEN_NETWORK` uses the `screen_network.c` model (`s->network`, `net_*` API taking
   `struct playos_shell *`): connection card, AP/action list, OSK passphrase (`pass_ap`
   targets the selected AP), Y rescan, X disconnect, B Home.
@@ -153,8 +160,9 @@ stateDiagram-v2
   Input/Appearance), tab-specific D-pad/L-R/A edits; B Home. Home Performance quick card opens
   the Power tab.
 - State ownership: screen controller structs live in `include/shell_screen_state.h`
-  (`home`, `library_view`, `system_view`, `network`, `users`, `gallery`, `about`, `time`,
-  `input`) with reset hooks in `shell_screen_state.c`; `screen_network.c` has no file-scope
+  (`home`, `library_view`, `store`, `store_detail`, `store_sources`, `store_downloads`,
+  `system_view`, `network`, `users`, `gallery`, `about`, `time`, `input`) with reset hooks in
+  `shell_screen_state.c`; `screen_network.c` has no file-scope
   controller state; `screen_network_state_reset` restores scan sentinels (`-1`).
 
 ## External boundaries
