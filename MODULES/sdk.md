@@ -302,11 +302,11 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   real WSL2 clean-host run (fixtures + Linux run), native Windows/macOS per ADR-0026.
 
 **SDK developer-platform follow-up (specified 2026-12-28; S122/S123/S128 done, next S129)**
-- Remaining sprints: S129 SDL3 desktop/C++/Rust/Zig/engine starters, S125
+- Remaining sprints: S129 Raylib/SDL starter expansion (SDL3 desktop, C++/Raylib, Rust/Zig FFI), S125
   power/thermal/display runtime, S124 haptics/hotplug/input, S126 publisher
   self-service/channels, S127 cloud saves, optional S130 assets/localization and S131
   crash diagnostics.
-- Follow-up order in `roadmap.md` (next **S129**): **S129 (engine/language starters) →
+- Follow-up order in `roadmap.md` (next **S129**): **S129 (Raylib/SDL starter expansion) →
   S125 (power/thermal/display-aware runtime) → S124 (haptics/hotplug/input) → S126
   (publisher self-service/channels) → S127 (cloud saves)**; optional **S130
   (assets/localization) → S131 (crash diagnostics)**.
@@ -358,7 +358,7 @@ sdk/bin/playos (stdlib Python) + sdk/py/playos_cli
 | [Sprint 126](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-126.md) | Publisher self-service/release channels — **specified 2026-12-28** | `playos-marketplace`, `playos-cloud`, `playos-foundation`, `playos-tools` |
 | [Sprint 127](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-127.md) | Cloud saves + PlayOSUniverse SDK expansion — **specified 2026-12-28** | `playos-platform-api`, `playos-cloud`, `playos-tools`, `playos-samples`, `playos-refdistro` |
 | [Sprint 128](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-128.md) | SDK versioning/lockfile/cross-platform hosts — **done 2026-12-28** (`playos-tools` `fef63fe`, `playos-skills` `b2100ee`, `playos-refdistro` `2c772c5`) | `playos-tools`, `playos-refdistro`, `playos-spec`, `playos-skills` |
-| [Sprint 129](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-129.md) | Engine/language starter expansion — **specified 2026-12-28** | `playos-tools`, `playos-samples`, `playos-refdistro`, `playos-spec` |
+| [Sprint 129](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-129.md) | Raylib/SDL starter expansion (SDL3 desktop, C++/Raylib, Rust/Zig FFI) — **specified 2026-12-28** | `playos-tools`, `playos-samples`, `playos-refdistro`, `playos-spec` |
 | [Sprint 130](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-130.md) | Asset/audio/localization pipeline — **specified 2026-12-28 (optional)** | `playos-tools`, `playos-samples`, `playos-spec` |
 | [Sprint 131](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-131.md) | Crash reporting/diagnostics/support bundles — **specified 2026-12-28 (optional)** | `playos-tools`, `playos-refdistro`, `playos-cloud`, `playos-spec` |
 
