@@ -2,7 +2,7 @@
 
 > **module** cross-cutting: `playos-tools/sdk` + SDK docs/templates/skills + packaging/deploy
 > tooling · **last-verified** 2026-12-28 · **source of truth**
-> `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md` (S95 done 2026-12-28), `Sprint-122.md`/`Sprint-123.md` (done 2026-12-28), `Sprint-124.md`–`Sprint-131.md`, and `playos-tools/docs/sdk.md` ·
+> `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md` (S95 done 2026-12-28), `Sprint-122.md`/`Sprint-123.md`/`Sprint-128.md` (done 2026-12-28), `Sprint-124.md`–`Sprint-131.md`, `sdk-lockfile.md`, ADR-0026, and `playos-tools/docs/sdk.md` ·
 > **cost** ~4.8k tokens
 
 ## What it is
@@ -274,21 +274,48 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   last` + `dev_crashes` ok; spec `526486f`. **Parked:** live device `dev` watch redeploy,
   real QEMU run with fetched payload, release workflow emulator attachment.
 
-**SDK developer-platform follow-up (specified 2026-12-28; S122/S123 done, next S128)**
-- Remaining sprints: S128 lockfile/SDK manager, S129 SDL3 desktop/C++/Rust/Zig/engine
-  starters, S125 power/thermal/display runtime, S124 haptics/hotplug/input, S126
-  publisher self-service/channels, S127 cloud saves, optional S130 assets/localization
-  and S131 crash diagnostics.
-- Follow-up order in `roadmap.md` (next **S128**): **S128 (lockfile/versioning/hosts) →
-  S129 (engine/language starters) → S125 (power/thermal/display-aware runtime) → S124
-  (haptics/hotplug/input) → S126 (publisher self-service/channels) → S127 (cloud saves)**;
-  optional **S130 (assets/localization) → S131 (crash diagnostics)**.
+**S128 SDK lockfile/SDK manager/host matrix (done 2026-12-28)**
+- `playos-tools` `fef63fe`: `lock.py` implements `playos.lock.json` v1 (schema
+  `schemas/playos-lock-v1.json`, pinned SHA `9065a739…`, canonical `manifest_sha256`,
+  workspace fallback, optional sdk_sha256/source/target_channel, unknown-key preservation),
+  `playos new` writes it, `playos lock update` atomically refreshes it, and compatibility
+  checks run in validate/build/run/dev/test/doctor `--project` (`lock_missing` warning;
+  `lock_invalid`, `lock_game_mismatch`, `lock_manifest_mismatch`, `lock_platform_mismatch`,
+  `lock_api_mismatch`, `lock_sdk_mismatch` errors; newer-minor/unverified warnings; build
+  reports add `sdk` snapshot + `lock` summary); `sdk_manager.py` adds `playos sdk
+  install/use/update/list` with cache `$XDG_CACHE_HOME/playos/sdk`/`~/.cache`,
+  `<version>/`, `meta/`, `current`, `PLAYOS_SDK` > cache > launcher resolution, default
+  dev-latest/prod-v URLs, required SHA-256/sidecar, 2 GiB/4 GiB/30000 bounds + safe
+  extraction, manifest/cross-check/checksum validation, version-conflict/force handling;
+  `host.py` adds Linux x86_64/WSL2 detection and `unsupported_host`; `doctor` adds
+  `host_platform`/`host_python`; docs/README/AGENTS/copilot/checker/CI updated; tests
+  `test_playos_lock_sdk.py` (12 new); schema `playos-lock-v1.json`; docs `docs/sdk.md`
+  § Lockfile/SDK manager/host support + quickstart.
+- `playos-skills` `b2100ee`: SDK/setup references updated (lock/SDK manager/WSL2/ADR-0026).
+- `playos-refdistro` `2c772c5`: dev-release `dev-channel` uploads the SDK bundle +
+  `.sha256` to `dev-latest` for default dev URL resolution; CI build-cache docs updated.
+- `playos-spec` `9f1996f`: `sdk-lockfile.md`, schema `playos-lock-v1.json`, ADR-0026
+  (Linux/WSL2 first, native Windows/macOS deferred), Sprint 128 close-out/roadmap.
+- Evidence: SDK tests **133/133** (12 new), playos-dev 50/50, checker **464/0**, skills
+  check 0, 145 sprint docs/mdbook pass; **parked:** live public GitHub release download
+  (local/file fixtures tested; dev-latest workflow change applies on next dev release),
+  real WSL2 clean-host run (fixtures + Linux run), native Windows/macOS per ADR-0026.
+
+**SDK developer-platform follow-up (specified 2026-12-28; S122/S123/S128 done, next S129)**
+- Remaining sprints: S129 SDL3 desktop/C++/Rust/Zig/engine starters, S125
+  power/thermal/display runtime, S124 haptics/hotplug/input, S126 publisher
+  self-service/channels, S127 cloud saves, optional S130 assets/localization and S131
+  crash diagnostics.
+- Follow-up order in `roadmap.md` (next **S129**): **S129 (engine/language starters) →
+  S125 (power/thermal/display-aware runtime) → S124 (haptics/hotplug/input) → S126
+  (publisher self-service/channels) → S127 (cloud saves)**; optional **S130
+  (assets/localization) → S131 (crash diagnostics)**.
 
 ## Target design
 
 ```text
 sdk/bin/playos (stdlib Python) + sdk/py/playos_cli
-  templates/ new/ validate/ check/ build/ run/ dev/ test --report/ ci init/ profile/ bench/ crash/ doctor/ sdk info|fetch-emulator
+  templates/ new/ validate/ check/ build/ run/ dev/ test --report/ ci init/ profile/ bench/ crash/ doctor/ lock update/ sdk info|fetch-emulator|install|use|update|list
         │
         ├─ templates/ (canonical: raylib-game, raylib-2d-starter, gl-wsi, vulkan-wsi)
         ├─ standalone SDK bundle: playos-sdk-<ver>-linux-x86_64.tar.xz
@@ -330,13 +357,14 @@ sdk/bin/playos (stdlib Python) + sdk/py/playos_cli
 | [Sprint 125](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-125.md) | Power/thermal/display-aware game runtime — **specified 2026-12-28** | `playos-platform-api`, `playos-tools`, `playos-samples`, `playos-spec` |
 | [Sprint 126](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-126.md) | Publisher self-service/release channels — **specified 2026-12-28** | `playos-marketplace`, `playos-cloud`, `playos-foundation`, `playos-tools` |
 | [Sprint 127](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-127.md) | Cloud saves + PlayOSUniverse SDK expansion — **specified 2026-12-28** | `playos-platform-api`, `playos-cloud`, `playos-tools`, `playos-samples`, `playos-refdistro` |
-| [Sprint 128](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-128.md) | SDK versioning/lockfile/cross-platform hosts — **specified 2026-12-28** | `playos-tools`, `playos-refdistro`, `playos-spec`, `playos-skills` |
+| [Sprint 128](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-128.md) | SDK versioning/lockfile/cross-platform hosts — **done 2026-12-28** (`playos-tools` `fef63fe`, `playos-skills` `b2100ee`, `playos-refdistro` `2c772c5`) | `playos-tools`, `playos-refdistro`, `playos-spec`, `playos-skills` |
 | [Sprint 129](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-129.md) | Engine/language starter expansion — **specified 2026-12-28** | `playos-tools`, `playos-samples`, `playos-refdistro`, `playos-spec` |
 | [Sprint 130](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-130.md) | Asset/audio/localization pipeline — **specified 2026-12-28 (optional)** | `playos-tools`, `playos-samples`, `playos-spec` |
 | [Sprint 131](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-131.md) | Crash reporting/diagnostics/support bundles — **specified 2026-12-28 (optional)** | `playos-tools`, `playos-refdistro`, `playos-cloud`, `playos-spec` |
 
 Dependency order: S90 → S91 → S92/S93 (may overlap) → S94 → S95 (done) → S122 (done) →
-S123 (done) → S128 → S129 → S125 → S124 → S126 → S127; optional S130/S131. S128 is next; S124–S127 are
+S123 (done) → S128 (done) → S129 → S125 → S124 → S126 → S127; optional S130/S131. S129 is
+next; S124–S127 are
 independent of the completed product/hardware lanes where noted in each sprint, with
 parallel waves in `roadmap.md`.
 
