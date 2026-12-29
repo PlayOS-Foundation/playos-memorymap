@@ -142,7 +142,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 | reference-devices | `d016731` | `d016731` | — (S98/S99 capabilities + S100 DRM panic note) |
 | cloud | `f5baaff` | `f5baaff` | — (S133 BFF allowlisted `next`/CORS + store portal Caddy routes/compose/smoke/audit/docs; S132 /deltas Caddy route + delta config; S118 hosted marketplace + S120 hardening + S117 publisher client + account CI fix + volume doc + S112 daemon; S27 identity + S25/S26/S101/S102/S103) |
 | playos-tools | `23468e0` | `23468e0` | — (S132 `.gpd` delta tooling/publish flow + schemas/tests + S129 SDL3 desktop/Meson + cpp/rust/zig starters + S128 lockfile/SDK manager/host matrix + S123 workbench/MCP + S122 checks/CI + S95 raylib-2d-starter + S121/S118/S117/S94/S93/S92/S91/S90) |
-| marketplace | `21488d0` | `21488d0` | — (S133 PlayOS-themed store portal `web/` + signed-out front page + `go:embed` serving/tests; prior S132 delta service/index/worker update flow + migration 0002 + tests/docs + S121 worker catalog-icon cache + S24 C99 `playos-store-worker` + S117/S118 service/deploy) |
+| marketplace | `e9371c3` | `e9371c3` | — (S133 PlayOS-themed store portal `web/` + signed-out front page + `go:embed` serving/tests; prior S132 delta service/index/worker update flow + migration 0002 + tests/docs + S121 worker catalog-icon cache + S24 C99 `playos-store-worker` + S117/S118 service/deploy) |
 | raylib / buildroot | `dbc56a8` (6.0) / `b13b064` (2027.02-git) | — | — |
 
 Kernel `7.4` (S83; production readback and Ally live-USB boot remain parked). `versions.lock` is the contract for fresh clones and CI; the workspace
