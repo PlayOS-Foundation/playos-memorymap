@@ -67,6 +67,7 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-055 | Keycloak 26.8 automation token gets 401/403; scripts fail after admin TOTP; second-tenant API 403 | `kc-admin-api` client scope, `client.use.lightweight.access.token.enabled`, `client_credentials`, `CONFIGURE_TOTP`, admin-cli direct grants | G-055 |
 | G-056 | Keycloak container exits "Read-only file system: /opt/keycloak/lib/quarkus/transformed-bytecode.jar"; 26.8 export drift | read-only rootfs exception (Quarkus auto-build), `AuthnContextClassRef`/`kc-admin-api`/org roles/`idp_link`/priority normalization | G-056 |
 | G-057 | `store.playos.dev` deploy: marketplaced can't write/read key; `nofail` volume writes to root; compose fails missing env; `playos store verify --key <b64>` fails | non-root 65532 `/srv/marketplace` + store-key 600, mount guard, `PLAYOS_MARKETPLACE_DB_PASSWORD` in compose/CI/test-local, `--key` wants a file path | G-057 |
+| G-058 | VPS `git pull` done but Caddy still serves old routes / store portal 404; `caddy reload` says "config is unchanged" | single-file bind mount pins inode; `docker compose restart caddy` after pull | G-058 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -1030,3 +1031,18 @@ GL43 links Wayland client/egl, EGL, atomic, libplayos, libc — not `libGL`/`lib
   in `.env`, recreate `marketplaced`, test, remove the line and recreate (verify catalog
   persists). 403 needs a token from an allowed client without publisher (e.g. `playos-web`
   player), not `playos-device` (not in `PLAYOS_MARKETPLACE_CLIENTS` → 401).
+
+## G-058 — VPS Caddyfile bind mount pins the inode after `git pull` (Sprint 133)
+
+- **Symptom:** `/opt/playos-cloud/identity/proxy/Caddyfile` on the host shows the new
+  routes, `caddy reload --config /etc/caddy/Caddyfile` logs `config is unchanged`, and the
+  live host still returns the old fallback (e.g. `store.playos.dev/` 404 after the S133
+  portal deploy). `docker compose exec caddy cat /etc/caddy/Caddyfile` shows the **old**
+  file even though the host path is updated.
+- **Cause:** the Caddy container bind-mounts a single file (`./proxy/Caddyfile ->
+  /etc/caddy/Caddyfile`). `git pull` replaces the host file by rename (new inode); a
+  single-file bind mount stays attached to the old inode.
+- **Fix:** restart the container so Docker re-binds the host path:
+  `docker compose restart caddy` (or `docker compose up -d --force-recreate caddy`), then
+  verify `docker compose exec caddy grep handle /etc/caddy/Caddyfile` and the live route.
+  Directory bind mounts do not have this problem; only single-file mounts pin the inode.
