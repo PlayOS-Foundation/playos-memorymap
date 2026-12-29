@@ -132,7 +132,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `b2641a0` | `1d7ec41` | docs ahead of pinned commit (S125 implementation-ready + S133 PlayOS Store web portal spec; doc-only, no image impact; prior S101 Account link QR + S132/S129/S128 close-outs) |
+| spec | `b2641a0` | `3f764c8` | docs ahead of pinned commit (S125 implementation-ready + S133 PlayOS Store web portal spec and T1–T2 status; doc-only, no image impact; prior S101 Account link QR + S132/S129/S128 close-outs) |
 | init | `e272920` | `e272920` | — (S119: clear compositor expected game on pre-frame exit/spawn failure + S24 `/data/entitlements`+`/data/stores` dirs + create-only default store seed + S114 dev services/network recovery + S98 hwpolicy + S97 resume + S99 private dbus/BlueZ/BT relay) |
 | compositor | `1d8ea05` | `1d8ea05` | — (S89 profile reserved-button mapping + boot splash) |
 | runtime | `53fc9e1` | `53fc9e1` | — (S132 GPD1/deltas index verify/apply + fixtures/tests; S24 GPK1/catalog/entitlement verifier + S102 store + S98 hwpolicy + S114 dev/NetworkRestart + S99 BT wrappers) |
@@ -142,7 +142,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 | reference-devices | `d016731` | `d016731` | — (S98/S99 capabilities + S100 DRM panic note) |
 | cloud | `22a84ee` | `22a84ee` | — (S132 /deltas Caddy route + delta config; S118 hosted marketplace + S120 hardening + S117 publisher client + account CI fix + volume doc + S112 daemon; S27 identity + S25/S26/S101/S102/S103) |
 | playos-tools | `23468e0` | `23468e0` | — (S132 `.gpd` delta tooling/publish flow + schemas/tests + S129 SDL3 desktop/Meson + cpp/rust/zig starters + S128 lockfile/SDK manager/host matrix + S123 workbench/MCP + S122 checks/CI + S95 raylib-2d-starter + S121/S118/S117/S94/S93/S92/S91/S90) |
-| marketplace | `dff3d52` | `dff3d52` | — (S132 delta service/index/worker update flow + migration 0002 + tests/docs + S121 worker catalog-icon cache + S24 C99 `playos-store-worker` + S117/S118 service/deploy) |
+| marketplace | `dff3d52` | `ae80a16` | local work ahead of pin: S133 web portal `web/` + `go:embed` serving/tests (T1–T2); pin bump at close-out; prior S132 delta service/index/worker update flow + migration 0002 + tests/docs + S121 worker catalog-icon cache + S24 C99 `playos-store-worker` + S117/S118 service/deploy |
 | raylib / buildroot | `dbc56a8` (6.0) / `b13b064` (2027.02-git) | — | — |
 
 Kernel `7.4` (S83; production readback and Ally live-USB boot remain parked). `versions.lock` is the contract for fresh clones and CI; the workspace
@@ -223,7 +223,7 @@ Recommended remaining order (2026-12-28 revision; matches `playos-spec/src/sprin
 19e. **S123 — Developer Workbench and Remote Iteration Loop** — **done 2026-12-28** (see row 123): `playos dev` watch loop, `profile`/`bench`/`crash`, `sdk fetch-emulator`, MCP `dev_select`/parity.
 19f. **S128 — SDK Versioning, Lockfile and Cross-Platform Hosts** — **done 2026-12-28** (see row 128): `playos.lock.json`/`lock update`, verified `sdk install/use/update/list`, Linux/WSL2 host matrix + ADR-0026.
 19g. **S129 — Raylib and SDL Starter Expansion** — **done 2026-12-28** (see row 129): host SDL3 desktop framework + Meson desktop profile, `cpp-game`/`rust-game`/`zig-game` templates + `cpp-demo`, FFI check (parked without cargo/zig), 15 template variants; next is **S125**.
-19h. **S133 — PlayOS Store Web Portal (Player Storefront)** — **specified 2026-12-29** (`playos-spec` `1d7ec41`): static, dependency-free player storefront at `store.playos.dev` embedded in `marketplaced` (same-origin signed catalog, app detail + `.gpk` download), Sign in/Sign up via the existing `auth.playos.dev` BFF (allowlisted absolute `next` + exact-origin credentialed CORS on `/auth/session`), Caddy/compose/env updates, operator-gated VPS deploy; touches `playos-marketplace`, `playos-cloud`, `playos-foundation`, `playos-spec`; no device/image changes, publisher self-service stays S126; independent of the S125 SDK lane and ready to implement.
+19h. **S133 — PlayOS Store Web Portal (Player Storefront)** — **in progress 2026-12-29** (`playos-spec` `3f764c8`; `playos-marketplace` `ae80a16`): **T1–T2 done** — PlayOS-themed static portal (`web/`: playos.dev palette/fonts/cards/nav/footer, catalog grid + search/filter, latest-version collapse, app detail + `.gpk` download, CSP, 404) embedded and served by `marketplaced` (`/`, `/app/<id>`, `/assets/*`, tests; `go test`/`vet` green; desktop/mobile/detail rendered in headless Chromium). Remaining: T3 BFF CORS/allowlisted `next`, T4 Caddy/compose/smoke/audit, T5 local E2E, T6 `marketplace.md` section, T7 playos.dev link, T8 operator-gated VPS deploy, T9 close-out. No device/image changes; publisher self-service stays S126.
 
 **Best order / parallel waves (2026-12-28, matches `playos-spec/src/sprints/roadmap.md`; S125 is next):**
 - Strict single-owner order: **S117 → S118 → S24 P2 → S119 → S121 → S95 → S122 → S123 → S128 → S129 → S125 → S124 → S126 → S127 → optional S130 → S131** (optional S65 → S66, S20 assessment only); **S117/S118/S120/S24/S119/S121/S95/S122/S123/S128/S129 done 2026-12-27/28**; next is **S125**.
