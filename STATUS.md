@@ -132,7 +132,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `83bbe42` | `83bbe42` | — (S133 Store web portal close-out + `marketplace.md` §12 web-portal contract; S125 implementation-ready; prior S101 Account link QR + S132/S129/S128 close-outs) |
+| spec | `9567370` | `9567370` | — (S133 Store web portal close-out + `marketplace.md` §12 web-portal contract; S125 implementation-ready; prior S101 Account link QR + S132/S129/S128 close-outs) |
 | init | `e272920` | `e272920` | — (S119: clear compositor expected game on pre-frame exit/spawn failure + S24 `/data/entitlements`+`/data/stores` dirs + create-only default store seed + S114 dev services/network recovery + S98 hwpolicy + S97 resume + S99 private dbus/BlueZ/BT relay) |
 | compositor | `1d8ea05` | `1d8ea05` | — (S89 profile reserved-button mapping + boot splash) |
 | runtime | `53fc9e1` | `53fc9e1` | — (S132 GPD1/deltas index verify/apply + fixtures/tests; S24 GPK1/catalog/entitlement verifier + S102 store + S98 hwpolicy + S114 dev/NetworkRestart + S99 BT wrappers) |
@@ -140,9 +140,9 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 | shell | `0b98444` | `0b98444` | — (S101 Account link scannable QR (`account_qr.c` + vendored `qr_codegen.c`) + `test_account_qr`; S121 Store catalog icons/fallback/cache + Library load on Store enter; S119 Store screens/QUEUED queue/touch/real Library provider/Lucide icons + Library empty state + S113 cloud UI + S98/S114 + S115 hub/Bluetooth + S116 Lucide icon pack) |
 | samples | `7dc7734` | `7dc7734` | — (S129 `cpp-demo` + SDK 0.3.54 rebuild version bumps published to Store: 19 samples 1.0.1, sdk-reference 1.0.2, cpp-demo 1.0.0; earlier S122/S95/S121) |
 | reference-devices | `d016731` | `d016731` | — (S98/S99 capabilities + S100 DRM panic note) |
-| cloud | `f5baaff` | `f5baaff` | — (S133 BFF allowlisted `next`/CORS + store portal Caddy routes/compose/smoke/audit/docs; S132 /deltas Caddy route + delta config; S118 hosted marketplace + S120 hardening + S117 publisher client + account CI fix + volume doc + S112 daemon; S27 identity + S25/S26/S101/S102/S103) |
+| cloud | `45cc329` | `45cc329` | — (S133 BFF allowlisted `next`/CORS + store portal Caddy routes/compose/smoke/audit/docs; S132 /deltas Caddy route + delta config; S118 hosted marketplace + S120 hardening + S117 publisher client + account CI fix + volume doc + S112 daemon; S27 identity + S25/S26/S101/S102/S103) |
 | playos-tools | `23468e0` | `23468e0` | — (S132 `.gpd` delta tooling/publish flow + schemas/tests + S129 SDL3 desktop/Meson + cpp/rust/zig starters + S128 lockfile/SDK manager/host matrix + S123 workbench/MCP + S122 checks/CI + S95 raylib-2d-starter + S121/S118/S117/S94/S93/S92/S91/S90) |
-| marketplace | `e9371c3` | `e9371c3` | — (S133 PlayOS-themed store portal `web/` + signed-out front page + `go:embed` serving/tests; prior S132 delta service/index/worker update flow + migration 0002 + tests/docs + S121 worker catalog-icon cache + S24 C99 `playos-store-worker` + S117/S118 service/deploy) |
+| marketplace | `4af22c0` | `4af22c0` | — (S133 PlayOS-themed store portal `web/` + signed-out front page + `go:embed` serving/tests; prior S132 delta service/index/worker update flow + migration 0002 + tests/docs + S121 worker catalog-icon cache + S24 C99 `playos-store-worker` + S117/S118 service/deploy) |
 | raylib / buildroot | `dbc56a8` (6.0) / `b13b064` (2027.02-git) | — | — |
 
 Kernel `7.4` (S83; production readback and Ally live-USB boot remain parked). `versions.lock` is the contract for fresh clones and CI; the workspace
