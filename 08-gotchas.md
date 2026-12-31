@@ -69,6 +69,7 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-057 | `store.playos.dev` deploy: marketplaced can't write/read key; `nofail` volume writes to root; compose fails missing env; `playos store verify --key <b64>` fails | non-root 65532 `/srv/marketplace` + store-key 600, mount guard, `PLAYOS_MARKETPLACE_DB_PASSWORD` in compose/CI/test-local, `--key` wants a file path | G-057 |
 | G-058 | VPS `git pull` done but Caddy still serves old routes / store portal 404; `caddy reload` says "config is unchanged" | single-file bind mount pins inode; `docker compose restart caddy` after pull | G-058 |
 | G-059 | Game has network but cloud calls stay `offline:true`; `getaddrinfo` fails `EAI_AGAIN` in the sandbox | `/etc/resolv.conf` symlink to `/run/resolv.conf`; Landlock rule on symlink target; `playos-init` `f20d296` | G-059 |
+| G-060 | `achievementd import-def` fails `requires points and target`; leaderboard/achievement calls stay `offline:true` (404 `unknown_title`) | definitions not provisioned from the catalog; `import-def` compose-run usage; achievement defaults (S136) | G-060 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -1064,3 +1065,32 @@ GL43 links Wayland client/egl, EGL, atomic, libplayos, libc — not `libGL`/`lib
   the file is readable and a sibling file is still denied. Remember this class of trap
   when adding a Landlock path: a symlink inside an allowed directory that points outside
   it is **not** covered.
+
+## G-060 — Leaderboard/achievement definitions are not provisioned; `import-def` needs points+target (Sprint 134 follow-up / 136)
+
+- **Symptom:** a game with a linked account still gets `offline:true` from
+  `playos_leaderboard_*` / `playos_achievement_*` while cloud saves go online. The
+  service answers `404 {"error":"unknown_title"}`: no definitions are registered for
+  `(tenant, title)` — `leaderboard_defs`/`achievement_defs` are empty on the live stack
+  because nothing imports them when a package is published (`playos-marketplace` only
+  stores the manifest JSONB).
+- **Import command** (admin CLI, file must be readable inside the container; entrypoint
+  is the daemon binary, so `import-def` is the first argument):
+  ```sh
+  docker compose --env-file versions.lock --env-file .env run --rm --no-deps \
+    -v /abs/manifest.json:/tmp/manifest.json:ro leaderboardd \
+    import-def --tenant playos --title <app-id> --manifest /tmp/manifest.json
+  ```
+  (same for `achievementd`). Import is an idempotent upsert per `(tenant, title)`; changing
+  `score_type`/`order`/`min`/`max` on an existing board id is rejected.
+- **`achievementd` strictness:** `ParseManifest` requires `points` AND `target` on every
+  achievement (`internal/achievements/model.go`), while the SDK validator
+  (`sdk/py/playos_cli/manifest.py`) treats them as optional and the published
+  `cloud-demo` 1.0.1 manifest omits `target` for `first-run` → import fails with
+  `achievement[0] requires points and target`. Sample fixed in `playos-samples` `10eb7ae`
+  (`target: 1`); S136 makes the server default `points`→0/`target`→1 and adds the
+  `sync-cloud-defs.sh` reconcile.
+- **Verify online:** with definitions imported, a ticket-authenticated call returns real
+  JSON (no `offline:true`): e.g. `submit high 100` → `{"improved":true,"personal_best":100,
+  "rank":1,…}`, `get high` → `{"entries":[…,"is_me":true],"total":1}`, achievements list
+  shows `unlocked_at`/`progress`.

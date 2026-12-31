@@ -38,6 +38,7 @@ column if the table is not enough; `08-gotchas.md` has its own index keyed the s
 | the clock is wrong, or jumps after suspend; TLS says certificate not valid | date, RTC, NTP, clock | `08-gotchas.md` | G-039 |
 | update offered right after a fresh install | boot.json default, build-info | `08-gotchas.md` | G-040 |
 | VPS git pull but Caddy routes/portal still old; reload says "config is unchanged" | Caddyfile, single-file bind mount, inode, restart caddy | `08-gotchas.md` | G-058 || game cloud saves/leaderboards stay `offline:true`, DNS fails in sandbox | getaddrinfo, EAI_AGAIN, resolv.conf, Landlock | `08-gotchas.md` | G-059 |
+| game cloud saves online but leaderboard/achievements stay `offline:true` (404 `unknown_title`); `import-def` fails points+target | definitions provisioned from catalog, `import-def` compose run, achievement defaults | `08-gotchas.md` | G-060 |
 
 | update fails "internal error" and the running slot breaks | /EFI mountpoint, boot.json, active slot | `08-gotchas.md` | G-041 |
 | the UI vanished after a transition | overlay, handoff, foreground | `08-gotchas.md` | G-008, G-027 |
