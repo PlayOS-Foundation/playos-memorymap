@@ -331,7 +331,7 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   **parked:** Rust/Zig compile checks (cargo/zig absent) and device cross-builds, Ally/
   emulator runs for the new starters, full Buildroot image rebuild.
 
-**SDK developer-platform follow-up (updated 2026-12-31; S127 done; only optional S130/S131 remain)**
+**SDK developer-platform follow-up (updated 2026-12-31; S127 done; S134 rollout next, then optional S130/S131)**
 - Remaining sprints: optional S130 assets/localization and S131 crash diagnostics. S129
   Raylib/SDL starter expansion and S132 delta/patch-based app updates (signed `.gpd`, CDC
   copy/insert, publisher auto-delta, separate signed `deltas.json` index + marketplace
@@ -341,8 +341,9 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   runtime), S126 (publisher self-service/channels) and S127 (cloud saves, `savesd`
   `/api/v1/saves/*` + Postgres quotas, `playos_cloud_save_*`, libplayos 0.12.0/minor 12,
   `cloud-demo` 1.0.2) are **done 2026-12-30/31**.
-- Follow-up order in `roadmap.md`: only optional **S130 (assets/localization) → S131
-  (crash diagnostics)** remain.
+- Follow-up order in `roadmap.md`: **S134 (cloud saves rollout/release/verification —
+  S127 follow-ups) is next**; after S134 only optional **S130 (assets/localization) →
+  S131 (crash diagnostics)** remain.
 
 ## Target design
 
