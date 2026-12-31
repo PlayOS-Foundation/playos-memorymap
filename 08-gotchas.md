@@ -68,6 +68,7 @@ Do not read top to bottom: scan the index, find your symptom, jump to the `G-###
 | G-056 | Keycloak container exits "Read-only file system: /opt/keycloak/lib/quarkus/transformed-bytecode.jar"; 26.8 export drift | read-only rootfs exception (Quarkus auto-build), `AuthnContextClassRef`/`kc-admin-api`/org roles/`idp_link`/priority normalization | G-056 |
 | G-057 | `store.playos.dev` deploy: marketplaced can't write/read key; `nofail` volume writes to root; compose fails missing env; `playos store verify --key <b64>` fails | non-root 65532 `/srv/marketplace` + store-key 600, mount guard, `PLAYOS_MARKETPLACE_DB_PASSWORD` in compose/CI/test-local, `--key` wants a file path | G-057 |
 | G-058 | VPS `git pull` done but Caddy still serves old routes / store portal 404; `caddy reload` says "config is unchanged" | single-file bind mount pins inode; `docker compose restart caddy` after pull | G-058 |
+| G-059 | Game has network but cloud calls stay `offline:true`; `getaddrinfo` fails `EAI_AGAIN` in the sandbox | `/etc/resolv.conf` symlink to `/run/resolv.conf`; Landlock rule on symlink target; `playos-init` `f20d296` | G-059 |
 
 ## G-001 — Wayland NULL listener slot aborts the process (blue screen)
 
@@ -1046,3 +1047,20 @@ GL43 links Wayland client/egl, EGL, atomic, libplayos, libc — not `libGL`/`lib
   `docker compose restart caddy` (or `docker compose up -d --force-recreate caddy`), then
   verify `docker compose exec caddy grep handle /etc/caddy/Caddyfile` and the live route.
   Directory bind mounts do not have this problem; only single-file mounts pin the inode.
+
+## G-059 — Sandboxed game has network but DNS fails `EAI_AGAIN` (Sprint 134)
+
+- **Symptom:** `cloud-demo` cloud save/leaderboard calls keep reporting
+  `offline:true` even with a linked account and a working VPS; an in-game probe prints
+  `getaddrinfo("auth.playos.dev", ...) -> -3 (Try again)` while root `nc`/`curl` succeeds.
+  Ticket acquisition over `PLAYOS_ACCOUNT_FD` still works (it does not need DNS).
+- **Cause:** `/etc/resolv.conf` is a symlink to `/run/resolv.conf` (dhcpcd writes it).
+  Landlock matches the resolved inode, and the `/etc` directory rule does not cover the
+  symlink target, so musl's resolver cannot read the nameserver list inside the game
+  sandbox and `getaddrinfo()` returns `EAI_AGAIN`.
+- **Fix:** optional read-only single-file Landlock rule for `/run/resolv.conf`
+  (`resolv_conf` field on `struct playos_landlock_paths`, set to `/run/resolv.conf` in
+  `playos_security_apply_landlock()`; `playos-init` `f20d296`); `test_security` asserts
+  the file is readable and a sibling file is still denied. Remember this class of trap
+  when adding a Landlock path: a symlink inside an allowed directory that points outside
+  it is **not** covered.

@@ -331,7 +331,7 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   **parked:** Rust/Zig compile checks (cargo/zig absent) and device cross-builds, Ally/
   emulator runs for the new starters, full Buildroot image rebuild.
 
-**SDK developer-platform follow-up (updated 2026-12-31; S127 done; S134 rollout next, then optional S130/S131)**
+**SDK developer-platform follow-up (updated 2026-12-31; S127 and S134 done; only optional S130/S131 remain)**
 - Remaining sprints: optional S130 assets/localization and S131 crash diagnostics. S129
   Raylib/SDL starter expansion and S132 delta/patch-based app updates (signed `.gpd`, CDC
   copy/insert, publisher auto-delta, separate signed `deltas.json` index + marketplace
@@ -341,9 +341,13 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   runtime), S126 (publisher self-service/channels) and S127 (cloud saves, `savesd`
   `/api/v1/saves/*` + Postgres quotas, `playos_cloud_save_*`, libplayos 0.12.0/minor 12,
   `cloud-demo` 1.0.2) are **done 2026-12-30/31**.
-- Follow-up order in `roadmap.md`: **S134 (cloud saves rollout/release/verification —
-  S127 follow-ups) is next**; after S134 only optional **S130 (assets/localization) →
-  S131 (crash diagnostics)** remain.
+- **S134 (cloud saves rollout/release/verification — S127 follow-ups) is done 2026-12-31**:
+  live `savesd` on `auth.playos.dev` (round-trip/smoke/audit/restore), `playos-platform-api`
+  `5937172` save crash recovery, `playos-cloud` `bb11921`/`f057034`/`e502a34` isolation
+  test + runbook + limits docs, `playos-init` `f20d296` Landlock `/run/resolv.conf` DNS
+  fix, refdistro tag `dev-v0.3.57`, Ally offline+reboot persistence and online save
+  round-trip. Only optional **S130 (assets/localization) → S131 (crash diagnostics)**
+  remain; S135 Desktop-Hosted PlayOS Session is specified 2026-12-31.
 
 ## Target design
 
