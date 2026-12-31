@@ -177,7 +177,7 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
 - Machine contract: `--json` emits one JSON object on stdout for success and failure; exit
   `0` success, `2` usage/unsupported combo, `1` validation/build/runtime/env/doctor.
 - Manifest validation consolidated in `playos_cli/manifest.py` with bundled
-  `schemas/game-manifest-v1.json` (pinned SHA-256 447c150b…, sibling equality test);
+  `schemas/game-manifest-v1.json` (pinned SHA-256 2da9659d… after the S136 required-field update, sibling equality test);
   `sdk/scripts/validate-manifest.py` is a compatible wrapper. Source validate checks safe
   id/paths/types/cloud arrays; `--installed` adds id==directory + executable checks.
 - Tests: `sdk/tests/test_playos_cli.py` (37 stdlib tests, no exported SDK); S90
@@ -331,7 +331,7 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   **parked:** Rust/Zig compile checks (cargo/zig absent) and device cross-builds, Ally/
   emulator runs for the new starters, full Buildroot image rebuild.
 
-**SDK developer-platform follow-up (updated 2026-12-31; S127 and S134 done; only optional S130/S131 remain)**
+**SDK developer-platform follow-up (updated 2026-12-31; S127, S134 and S136 done; only optional S130/S131 remain)**
 - Remaining sprints: optional S130 assets/localization and S131 crash diagnostics. S129
   Raylib/SDL starter expansion and S132 delta/patch-based app updates (signed `.gpd`, CDC
   copy/insert, publisher auto-delta, separate signed `deltas.json` index + marketplace
@@ -347,7 +347,11 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   test + runbook + limits docs, `playos-init` `f20d296` Landlock `/run/resolv.conf` DNS
   fix, refdistro tag `dev-v0.3.57`, Ally offline+reboot persistence and online save
   round-trip. Only optional **S130 (assets/localization) → S131 (crash diagnostics)**
-  remain; S135 Desktop-Hosted PlayOS Session is specified 2026-12-31.
+  remain; S135 Desktop-Hosted PlayOS Session is specified 2026-12-31. **S136 is done
+  2026-12-31**: `sync-cloud-defs.sh` catalog reconcile, achievement defaults
+  (`points`→0, `target`→1) + SDK validator/schema required fields (`min`/`max`,
+  `points`/`target`), 10 s cloud timeouts, docs/runbooks, local-stack + live VPS
+  verification.
 
 ## Target design
 

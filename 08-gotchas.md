@@ -1083,13 +1083,22 @@ GL43 links Wayland client/egl, EGL, atomic, libplayos, libc — not `libGL`/`lib
   ```
   (same for `achievementd`). Import is an idempotent upsert per `(tenant, title)`; changing
   `score_type`/`order`/`min`/`max` on an existing board id is rejected.
-- **`achievementd` strictness:** `ParseManifest` requires `points` AND `target` on every
-  achievement (`internal/achievements/model.go`), while the SDK validator
-  (`sdk/py/playos_cli/manifest.py`) treats them as optional and the published
-  `cloud-demo` 1.0.1 manifest omits `target` for `first-run` → import fails with
-  `achievement[0] requires points and target`. Sample fixed in `playos-samples` `10eb7ae`
-  (`target: 1`); S136 makes the server default `points`→0/`target`→1 and adds the
-  `sync-cloud-defs.sh` reconcile.
+- **`achievementd` strictness (fixed in S136):** `ParseManifest` used to require `points`
+  AND `target` on every achievement while the SDK validator made them optional and the
+  published `cloud-demo` 1.0.1 manifest omits `target` for `first-run` → import failed
+  with `achievement[0] requires points and target`. Sample fixed in `playos-samples`
+  `10eb7ae` (`target: 1`); S136 (`playos-cloud` `b41ebf3`) defaults omitted `points`→0 /
+  `target`→1 on the server, and the SDK validator + `game-manifest-v1.json` now require
+  `leaderboards[].min`/`max` and `achievements[].points`/`target` for new publishes
+  (`playos-tools` `1c76d1e`).
+- **Provisioning from the catalog (S136):** run `identity/scripts/sync-cloud-defs.sh`
+  (`--dry-run`, `--app`, `--tenant`) after publishing; it reads the latest published
+  manifest per app from `playos_marketplace.packages` and calls
+  `leaderboardd`/`achievementd import-def` in a throwaway container. The docs previously
+  showed `run … leaderboardd /usr/local/bin/leaderboardd import-def …` — with the
+  Dockerfile `ENTRYPOINT` that starts the server instead of importing; the working form
+  is `run --rm --no-deps -T -v <manifest>:/tmp/playos-manifest.json:ro leaderboardd
+  import-def …`.
 - **Verify online:** with definitions imported, a ticket-authenticated call returns real
   JSON (no `offline:true`): e.g. `submit high 100` → `{"improved":true,"personal_best":100,
   "rank":1,…}`, `get high` → `{"entries":[…,"is_me":true],"total":1}`, achievements list
