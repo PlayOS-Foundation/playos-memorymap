@@ -136,7 +136,7 @@ Execution order is **not** numeric: the roadmap's "Implementation Order" lanes w
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `41f866d` | `41f866d` | — (S134 cloud saves rollout review/ready 2026-12-31 + S135 Desktop-Hosted PlayOS Session specified; S127 close-out; S127 readiness review; S124 close-out + human-confirmed rumble; S125 close-out; S126 docs; prior S133/S132/S129/S128/S101 closes) |
+| spec | `671d461` | `671d461` | — (S134 cloud saves rollout review/ready 2026-12-31 + S135 Desktop-Hosted PlayOS Session specified; S127 close-out; S127 readiness review; S124 close-out + human-confirmed rumble; S125 close-out; S126 docs; prior S133/S132/S129/S128/S101 closes) |
 | init | `244a07e` | `244a07e` | — (S124 Landlock `/dev/input` read-write for `FF_RUMBLE` haptics + O_RDWR security tests; S119: clear compositor expected game on pre-frame exit/spawn failure + S24 `/data/entitlements`+`/data/stores` dirs + create-only default store seed + S114 dev services/network recovery + S98 hwpolicy + S97 resume + S99 private dbus/BlueZ/BT relay) |
 | compositor | `1d8ea05` | `1d8ea05` | — (S89 profile reserved-button mapping + boot splash) |
 | runtime | `53fc9e1` | `53fc9e1` | — (S132 GPD1/deltas index verify/apply + fixtures/tests; S24 GPK1/catalog/entitlement verifier + S102 store + S98 hwpolicy + S114 dev/NetworkRestart + S99 BT wrappers) |
