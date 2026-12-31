@@ -331,17 +331,17 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   **parked:** Rust/Zig compile checks (cargo/zig absent) and device cross-builds, Ally/
   emulator runs for the new starters, full Buildroot image rebuild.
 
-**SDK developer-platform follow-up (specified 2026-12-28; S129/S132/S122/S123/S128 done, next S125)**
-- Remaining sprints: S125 power/thermal/display runtime, S124 haptics/hotplug/input, S126
-  publisher self-service/channels, S127 cloud saves, optional S130 assets/localization and
-  S131 crash diagnostics. S129 Raylib/SDL starter expansion and S132 delta/patch-based app
-  updates (signed `.gpd`, CDC copy/insert, publisher auto-delta, separate signed
-  `deltas.json` index + marketplace storage, worker delta-first with full fallback) are
-  **done 2026-12-28** (S132 host/Go/C + local Docker E2E; VPS deploy + Ally image E2E
-  parked).
-- Follow-up order in `roadmap.md` (next **S125**): **S125 (power/thermal/display-aware
-  runtime) → S124 (haptics/hotplug/input) → S126 (publisher self-service/channels) → S127
-  (cloud saves)**; optional **S130 (assets/localization) → S131 (crash diagnostics)**.
+**SDK developer-platform follow-up (updated 2026-12-31; S124/S125/S126 done, next S127)**
+- Remaining sprints: S127 cloud saves, optional S130 assets/localization and S131 crash
+  diagnostics. S129 Raylib/SDL starter expansion and S132 delta/patch-based app updates
+  (signed `.gpd`, CDC copy/insert, publisher auto-delta, separate signed `deltas.json`
+  index + marketplace storage, worker delta-first with full fallback) are **done
+  2026-12-28** (S132 host/Go/C + local Docker E2E; VPS deploy + Ally image E2E parked).
+  S124 (controller info/hotplug/haptics, libplayos 0.11.0/minor 11, Landlock `/dev/input`
+  RW, 18 capabilities) and S125 (power/thermal/display-aware runtime) are **done
+  2026-12-31**; S126 (publisher self-service/channels) is **done 2026-12-30**.
+- Follow-up order in `roadmap.md` (next **S127**): **S127 (cloud saves and PlayOSUniverse
+  SDK expansion)**; optional **S130 (assets/localization) → S131 (crash diagnostics)**.
 
 ## Target design
 
@@ -385,18 +385,18 @@ sdk/bin/playos (stdlib Python) + sdk/py/playos_cli
 | [Sprint 95](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-95.md) | Rich `raylib-2d-starter`, updated quickstart + cookbook/API-reference/porting/CI/troubleshooting docs, C++ header check, refreshed samples/skills/agent path — **done 2026-12-28** (`playos-tools` `b6c3951`, `playos-samples` `1a63d43`, `playos-skills` `6393a66`) | `playos-tools`, `playos-samples`, `playos-skills`, `playos-spec`, `playos-refdistro` |
 | [Sprint 122](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-122.md) | Game contract test kit/CI automation — **done 2026-12-28** (`playos-tools` `ad83334`, `playos-samples` `a76fc41`, `playos-skills` `9dae75d`, `playos-refdistro` `335fa52`) | `playos-tools`, `playos-samples`, `playos-spec`, `playos-refdistro` |
 | [Sprint 123](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-123.md) | Developer workbench/remote iteration loop — **done 2026-12-28** (`playos-tools` `5cbdd03`, `playos-skills` `2e7d379`, `playos-refdistro` `a6bd45d`) | `playos-tools`, `playos-refdistro`, `playos-spec` |
-| [Sprint 124](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-124.md) | Gamepad haptics/hotplug/input capabilities — **specified 2026-12-28** | `playos-platform-api`, `playos-samples`, `playos-tools`, `playos-refdistro` |
-| [Sprint 125](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-125.md) | Power/thermal/display-aware game runtime — **specified 2026-12-28** | `playos-platform-api`, `playos-tools`, `playos-samples`, `playos-spec` |
-| [Sprint 126](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-126.md) | Publisher self-service/release channels — **specified 2026-12-28** | `playos-marketplace`, `playos-cloud`, `playos-foundation`, `playos-tools` |
-| [Sprint 127](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-127.md) | Cloud saves + PlayOSUniverse SDK expansion — **specified 2026-12-28** | `playos-platform-api`, `playos-cloud`, `playos-tools`, `playos-samples`, `playos-refdistro` |
+| [Sprint 124](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-124.md) | Gamepad haptics/hotplug/input capabilities — **done 2026-12-31** (`playos-platform-api` `620b44e`, `playos-init` `244a07e`, `playos-samples` `32fc341`, `playos-tools` `7ef179b`, `playos-reference-devices` `c54aa3c`; Ally `haptics=1` + pulse/stop/info/terminate) | `playos-platform-api`, `playos-init`, `playos-samples`, `playos-tools`, `playos-refdistro`, `playos-reference-devices` |
+| [Sprint 125](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-125.md) | Power/thermal/display-aware game runtime — **done 2026-12-30** (`playos-platform-api` `c47ecc1`, `playos-samples` `8c6fe2b`, `playos-tools` `d6a843f`) | `playos-platform-api`, `playos-tools`, `playos-samples`, `playos-spec` |
+| [Sprint 126](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-126.md) | Publisher self-service/release channels — **done 2026-12-30** (`playos-marketplace` `5b7b863`, `playos-cloud` `e4564f0`/`20f0dd5`, `playos-foundation` `b9400ea`, `playos-tools` `57d3a9c`) | `playos-marketplace`, `playos-cloud`, `playos-foundation`, `playos-tools` |
+| [Sprint 127](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-127.md) | Cloud saves + PlayOSUniverse SDK expansion — **specified 2026-12-28; next** | `playos-platform-api`, `playos-cloud`, `playos-tools`, `playos-samples`, `playos-refdistro` |
 | [Sprint 128](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-128.md) | SDK versioning/lockfile/cross-platform hosts — **done 2026-12-28** (`playos-tools` `fef63fe`, `playos-skills` `b2100ee`, `playos-refdistro` `2c772c5`) | `playos-tools`, `playos-refdistro`, `playos-spec`, `playos-skills` |
 | [Sprint 129](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-129.md) | Raylib/SDL starter expansion (SDL3 desktop host framework/Meson profile, C++/Raylib, Rust/Zig FFI, 8-template matrix) — **done 2026-12-28** (`playos-tools` `04f3974`, `playos-samples` `b023712`, `playos-refdistro` `53b2218`/`c1b31ed`, `playos-skills` `e049fc9`) | `playos-tools`, `playos-samples`, `playos-refdistro`, `playos-skills`, `playos-spec` |
 | [Sprint 130](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-130.md) | Asset/audio/localization pipeline — **specified 2026-12-28 (optional)** | `playos-tools`, `playos-samples`, `playos-spec` |
 | [Sprint 131](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-131.md) | Crash reporting/diagnostics/support bundles — **specified 2026-12-28 (optional)** | `playos-tools`, `playos-refdistro`, `playos-cloud`, `playos-spec` |
 
 Dependency order: S90 → S91 → S92/S93 (may overlap) → S94 → S95 (done) → S122 (done) →
-S123 (done) → S128 (done) → S129 (done) → S125 (next) → S124 → S126 → S127; optional
-S130/S131. S124–S127 are
+S123 (done) → S128 (done) → S129 (done) → S125 (done) → S124 (done) → S126 (done) → S127
+(next); optional S130/S131. S127 are
 independent of the completed product/hardware lanes where noted in each sprint, with
 parallel waves in `roadmap.md`.
 
