@@ -35,7 +35,7 @@ beyond the 34 existing model suites.
   `tests/test_shell_probe.c`; no remaining extraction work here.
 - Users: `screen_users.c:261` `users_name_trim()`, `:281` `users_name_ok()` (length 1–32,
   non-control) untested.
-- System: `screen_system.c:158-182` and `:261-275` item count/label/value tables.
+- System: `screen_system.c:158-261` (System) and `:263-295` (Power) item count/label/value tables.
 
 **Work packages:**
 - **P3-S1-T1 Installer model.** Extract the name/boot-disk/removable filters and label

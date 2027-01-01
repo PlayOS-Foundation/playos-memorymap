@@ -351,10 +351,12 @@ tokenizes the surviving metrics. **Status:** placeholder — not scheduled.
 **Decisions locked:**
 1. **Reset hooks:** wire `shell_library_view_state_reset()` at the top of
    `screen_library_view_enter()` (capture `pending_filter`, reset, re-apply `filter`, clear
-   `pending_filter`); wire `shell_time_state_reset()` at the top of `screen_time_enter()`
-   (replace inline resets; keep `sel = TIME_ROW_SYNC` + zone); call `shell_home_state_reset()`
-   from the profile sign-in/switch path (`users_sign_in()`, after `settings_load`), keeping the
-   inline `initialized` guard for normal back-navigation. **Delete**
+   `pending_filter`; the P1-S1 `library_storage_refresh()` call stays after the reset so the
+   cached storage line is refilled); wire `shell_time_state_reset()` at the top of
+   `screen_time_enter()` (replace inline resets; keep `sel = TIME_ROW_SYNC` + zone); call
+   `shell_home_state_reset()` from the profile sign-in/switch path (`users_sign_in()`, after
+   `settings_load(s)` inside the canonical-id block added by P1-S2), keeping the inline
+   `initialized` guard for normal back-navigation. **Delete**
    `shell_media_state_reset()` and `shell_profile_state_reset()` (UI-only defaults guarded by
    `initialized`), removing their test/contract references.
 2. **hud_model:** keep `hud_perf_name()`; delete `hud_model_build()`, the
@@ -411,13 +413,13 @@ gauge renderer. **Status:** placeholder — not scheduled.
 
 **Evidence:**
 - Hold-confirm duplication: installer `INSTALLER_HOLD_SECONDS 3.0` (`screen_installer.c:31`,
-  logic `:130-194`); recovery 1.5 s hold (`screen_recovery.c:359-388`); power reboot/power-off
-  confirms on a single A press (`screen_system.c:420-438`); gallery delete confirms on tap A
+  logic `:130-194`); recovery 1.5 s hold (`screen_recovery.c:359-385`); power reboot/power-off
+  confirms on a single A press (`screen_system.c:420-436`); gallery delete confirms on tap A
   (`screen_gallery.c:775-787`).
 - Two local toast systems duplicate the shared one: `screen_gallery.c:60-64` (`show_message`
   writing `gallery.message`/`message_until`, drawn `:980-994`) and `screen_users.c:134-138`
   (`show_message` writing `users.message`/`message_until`), alongside `shell_toast_push`/
-  `shell_set_toast` (`main.c:828-842`).
+  `shell_set_toast` (`main.c:829-843`).
 
 **Decisions locked:**
 1. **Confirm policy:** every destructive/irreversible action uses hold-to-confirm via
@@ -554,7 +556,7 @@ scheduled.
   `ctest 34/34` and `:210` says "34 suites" (actual 34 `add_test()`; the list contains
   `shell_probe` and `fd_table`); verify at edit time.
 - `playos-memorymap/MODULES/shell/index.md:24` says "122 C/header files, ~38.4k lines …, 28
-  host test suites" (actual 141 files, ~41.8k lines, 34 suites) and `:96` says "23-screen
+  host test suites" (actual 141 files, ~41.8k lines, 34 suites) and `:97` says "23-screen
   wiring guard" (the guard reports 24); `devquality.md:20,21,32` says "28 host suites" /
   "21 suites" — actual 34.
 - `AGENTS.md:360`: "Do not read from the filesystem for game metadata at runtime…" contradicts
