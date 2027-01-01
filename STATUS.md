@@ -1,7 +1,7 @@
 # STATUS
 
 > **scope** the only current-state document in this map ·
-> **last-verified** 2026-12-31 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
+> **last-verified** 2027-01-01 · **source of truth** `playos-spec/src/sprints/roadmap.md`, `playos-refdistro/versions.lock`, repo HEADs ·
 > **cost** ~31k tokens
 >
 > States: `done` · `progress` · `spec` (specified, no code) · `parked` (code done, verification open).
@@ -19,7 +19,7 @@
 | 17 | done | device | touch + OSK (input transport corrected by ADR-0013) |
 | 18 | superseded | — | LVGL shell port T1–T10 retired by S28; T11/T12 cancelled (ADR-0014) |
 | 19 | done | none | marketplace assessment only, by design |
-| 20 | spec | — | media & native-browser strategy; assessment refreshed 2026-12-31 + **partial host-only spike executed 2026-12-31**: WPEWebKit 2.50.5 musl deps + CMake configure + 2206/8305 objects compiled cleanly (full link parked, multi-hour build), deps-only target delta **237 MB** vs 81 MB squashfs, `BR2_PACKAGE_LIBSOUP3_SSL=y` required for HTTPS (verified HTTP 200 via GTlsBackendGnutls + image CA bundle), sandbox finding (`CONFIG_USER_NS` off; seccomp denies unshare/setns but allows clone/clone3 → no userns for v1 recommended), 1080p software decode ≈2–3× realtime single-thread on host; embed + input probes parked (no GPU/Wayland/keyboard on host); assessment only, not scheduled |
+| 20 | parked | host spike | media & native-browser strategy; **parked 2027-01-01** (native-browser implementation not scheduled; pick up BF-1…BF-8 + remaining spike steps when funded); assessment refreshed 2026-12-31 + **partial host-only spike executed 2026-12-31**: WPEWebKit 2.50.5 musl deps + CMake configure + 2206/8305 objects compiled cleanly (full link parked, multi-hour build), deps-only target delta **237 MB** vs 81 MB squashfs, `BR2_PACKAGE_LIBSOUP3_SSL=y` required for HTTPS (verified HTTP 200 via GTlsBackendGnutls + image CA bundle), sandbox finding (`CONFIG_USER_NS` off; seccomp denies unshare/setns but allows clone/clone3 → no userns for v1 recommended), 1080p software decode ≈2–3× realtime single-thread on host; embed + input probes parked (no GPU/Wayland/keyboard on host); assessment only, not scheduled |
 | 21 | done | device + QEMU | local user profiles complete 2026-12-15: default `default` = **Player 1** (blue), boot picker, unlimited Add User (OSK+colour), Guest wipe, Manage/Switch User, per-user saves/cache/screenshots/settings split, profile-scoped env/Landlock, `.migrated-v1`; host ctest 10/10+6/6+2/2+6/6, devd-util 1/1; QEMU 38/38 (migration/settings/picker/IPC/guest/game env+paths; QEMU kernel lacks Landlock); Ally 49/49 (migration, Landlock EACCES denied other profile/config, unmodified sample game under two users, reboot persistence, UI screenshots); devd profile-aware shot/config/status/doctor. Image `dev-s21-20261215c` (slot B, `/init`+shell hashes match) |
 | 22 | parked | device | LVGL spike, go/no-go confirmed 2026-09-26; partial-upload rendering unexercised |
 | **28** | **parked** | device screenshots | Media Bar core + Games — delivered; S29 completed the surface; controller routing/frame/touch parked |
