@@ -347,9 +347,8 @@ tokenizes surviving metrics. **Status:** implemented 2027-01-01 (`playos-shell` 
 
 **Test strategy:** `rg` audit for removed symbols (`hud_model_build`, `hud_thermal_name`,
 `ui_hint_*`, `xmb_draw_hint_row`/`home_footer`/`footer_item`, `xmb_footer_`, `xmb_layout`,
-`struct ui_hint`/`xmb_hint_item`) across `src/`, `tests/`, `docs/`, `AGENTS.md`, memory-map;
-`ctest` 34/34; wiring check; zero new warnings; session/device smoke of Library (grid populated),
-Time, profile switch; hints were invisible so no visual diff.
+hint structs) across `src/`, `tests/`, `docs/`, `AGENTS.md`, memory-map; `ctest` 34/34; wiring
+check; zero new warnings; session/device smoke of Library, Time, profile switch.
 
 **Gotchas:** `screen_library_load(s,false)` early-returns once `library_scanned` — call
 `library_live_rebuild()` after reset or the grid is empty; never reset Home on enter;
@@ -393,23 +392,20 @@ gauge renderer. **Status:** implemented 2027-01-01 (`playos-shell` `2280a2f`, pi
   `shell_toast_push`/`shell_set_toast`/`shell_toast_draw` (`main.c:828-871`).
 
 **Decisions locked:**
-1. **Covered actions (hold A; B cancels):** installer disk erase 3.0 s; recovery factory
-   reset/rollback, System restart/power-off, System Restart-to-apply, Users power
-   restart/turn-off, Users delete profile (both options) and gallery screenshot/album delete
-   1.5 s (`SHELL_HOLD_CONFIRM_DEFAULT_S`). Exempt: suspend/rest mode, recovery menu
-   Reboot/Shutdown, Store uninstall, account unlink, update download/apply/dismiss/retry.
-2. **Model API:** pure `src/hold_confirm.[ch]`: `struct shell_hold_confirm { started_at,
-   duration; }` (0 = idle); `shell_hold_confirm_reset`; `shell_hold_confirm_update(hc, held,
-   now, seconds)` (starts on first held frame, cancels on release, fires once at threshold and
-   clears); `shell_hold_confirm_progress(hc, now)` (clamped 0..1). Fields: `installer_hold`,
-   `recovery_hold`, `power_hold` (shared System modal), `users.power_hold`/`delete_hold`,
-   `gallery.confirm_hold`; reset on modal open/cancel; press held through modal open counts;
-   `INSTALL_CARD_HOLD_OFF` preserved for install end cards.
-3. **Confirm UI:** all covered modals draw a hold bar + hold cue; System action label `HOLD A`;
-   gallery modal `Hold A to delete`/`Hold A to delete album`.
+1. **Covered actions (hold A; B cancels):** installer erase 3.0 s; recovery reset/rollback,
+   System power/restart-to-apply, Users power/profile-delete and gallery deletes 1.5 s
+   (`SHELL_HOLD_CONFIRM_DEFAULT_S`). Exempt: suspend/rest mode, recovery menu Reboot/Shutdown,
+   Store uninstall, account unlink, update download/apply/dismiss/retry.
+2. **Model API:** pure `src/hold_confirm.[ch]` (`shell_hold_confirm_reset/update/progress`,
+   starts on held, cancels on release, fires once at threshold; 0..1 clamped progress).
+   Fields: `installer_hold`, `recovery_hold`, `power_hold` (shared System modal),
+   `users.power_hold`/`delete_hold`, `gallery.confirm_hold`; reset on modal open/cancel; press
+   held through modal open counts; `INSTALL_CARD_HOLD_OFF` preserved for install end cards.
+3. **Confirm UI:** all covered modals draw a hold bar + cue; System label `HOLD A`; gallery
+   `Hold A to delete`/`Hold A to delete album`.
 4. **One toast:** gallery/users `show_message` calls `shell_toast_push` (3.0 / 3.5 s); local
-   message fields, draw blocks, users busy clause and `test_shell_state.c:104,108` asserts
-   removed; shared top toast also covers gallery viewer mode.
+   message fields/draw/busy and `test_shell_state.c:104,108` asserts removed; shared top toast
+   also covers gallery viewer mode.
 
 **Required repositories:** `playos-shell` (code + tests); `playos-refdistro` (pin);
 `playos-memorymap` (module page).
@@ -434,27 +430,24 @@ gauge renderer. **Status:** implemented 2027-01-01 (`playos-shell` `2280a2f`, pi
 - [x] Host test covers progress 0/half/full, fire once, cancel on release, re-arm, reset.
 - [x] `ctest` 35/35 (34 + `hold_confirm`), wiring green, zero new warnings.
 
-**Test strategy:** new `tests/test_hold_confirm.c` for the pure model; `test_shell_state`
-updated for hold fields/removed message asserts; session/device screenshots of System power,
-Users power/delete, gallery delete and installer confirm modals (idle + mid-hold) and a
-gallery/users toast. `test_theme`/`test_settings` compile `screen_gallery.c` with
-`--gc-sections` — verified they link.
+**Test strategy:** `tests/test_hold_confirm.c` for the pure model; `test_shell_state` for
+hold fields/removed message asserts; session/device screenshots of covered confirm modals
+(idle + mid-hold) and a gallery/users toast. `test_theme`/`test_settings` (gc-sections) were
+verified to link.
 
 **Gotchas:** System modal update/draw is shared by System and Settings; power-confirm and
-update-restart are mutually exclusive (reset `power_hold` on open); input is level-based
+update-restart share `power_hold` (reset on open); input is level-based
 (`shell_input_button_held`); gallery confirm was missing from main's busy set (added); Users
-UM_POWER/UM_DELETE are busy via `screen_users_busy` (`mode != UM_PICKER`); `draw_viewer` early
-return hid local toasts; `installer_confirm_start` dedupe stays in P2-S1-T4.
+UM_POWER/UM_DELETE are busy via `screen_users_busy`; `draw_viewer` early return hid local
+toasts; installer-confirm dedupe stays in P2-S1-T4.
 
 **Implementation (2027-01-01):** `playos-shell` `2280a2f`: new `src/hold_confirm.[ch]` +
-`tests/test_hold_confirm.c`, `SHELL_SOURCES`, CMake test target and `-UNDEBUG` entry; installer
-3.0 s and recovery 1.5 s now use the model (fields replaced); System power/restart-to-apply,
-Users power/profile-delete and gallery screenshot/album delete gate on holds with progress bars
-and cues; `main.c` busy set includes `gallery.confirm_kind`; gallery/users toasts migrated to
-`shell_toast_push` with local fields/draw/busy removed; `test_shell_state` updated; `AGENTS.md`
-and stitch contract document the policy. Verification: build clean (no new warnings), `ctest`
-35/35, `check-screen-wiring.sh` OK (24 screens). Close-out: pin `9e7a0b3`. **Parked:**
-session/device screenshots of the confirm modals and toasts.
+`tests/test_hold_confirm.c` (CMake + `-UNDEBUG`); installer 3.0 s and recovery 1.5 s use the
+model; System power/restart-to-apply, Users power/profile-delete and gallery deletes gate on
+holds with progress bars/cues; `main.c` busy includes `gallery.confirm_kind`; gallery/users
+toasts use `shell_toast_push` (local fields/draw/busy removed); `test_shell_state`, `AGENTS.md`
+and stitch contract updated. Verification: clean build, `ctest` 35/35, wiring OK (24 screens).
+Close-out: pin `9e7a0b3`. **Parked:** confirm-modal/toast session-device screenshots.
 
 ---
 
@@ -466,80 +459,90 @@ session/device screenshots of the confirm modals and toasts.
 every push/PR; adding a host test is one `add_shell_test()` call that always compiles with
 `-UNDEBUG`; the `-Werror` and sanitizer policy is recorded and enforced or explicitly parked.
 
-**Covers:** D1–D2 · **Sequencing:** no dependency; gates P3-S1-T6 (new suites use the helper)
-and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
+**Covers:** D1–D2 · **Sequencing:** no dependency; baselines include P1-S1..S5; gates P3-S1-T6
+and P3-S2-T4. **Status:** placeholder — **implementation-ready (reviewed 2027-01-01)**; not
+scheduled.
 
 **Evidence:**
-- No `.github/` in `playos-shell`; `CONTRIBUTING.md:17` claims "all CI layers 1–5 must pass
-  before merge" and `:33` claims `-Werror` in CI.
-- `CMakeLists.txt:336-338` — flags are `-Wall -Wextra -Wno-unused-parameter`; no `-Werror`, no
-  sanitizer option.
-- Test registration repeats source lists per test (`CMakeLists.txt:358-718`, 34 executable
-  `test_*` targets + the `screen_wiring` script test = 35 `add_test()` entries; e.g.
-  `test_theme` enumerates `src/settings.c src/gallery_scan.c src/screen_gallery.c …` and links
-  the store lib with `-ffunction-sections`/`--gc-sections`).
-- `CMakeLists.txt:713-717` — the `-UNDEBUG` loop hardcodes 29 of the 34 executable test names
-  (it includes `test_shell_probe`/`test_fd_table`/`test_render_math`/`test_hold_confirm` from
-  P1-S1..S5), so five executables (`test_downloads`, `test_shell_paths`, `test_store_icons`,
-  `test_store_model`, `test_transition`) silently skip the assert-enabled rebuild;
-  `screen_wiring` is a bash command, not a target.
+- No `.github/`; `tools/` holds only `check-screen-wiring.sh`. `CONTRIBUTING.md:17` says "all CI
+  layers 1–5 must pass before merge", `:33` says `-Werror` in CI.
+- `CMakeLists.txt:336-338` — `-Wall -Wextra -Wno-unused-parameter`; no `-Werror`, no sanitizer
+  option. One existing warning: `src/settings.c:850` (`-Wformat-truncation`, 3 targets) — a
+  `PLAYOS_WERROR=ON` build fails until fixed.
+- Tests (`CMakeLists.txt:358-718`): 34 executable `test_*` targets + `screen_wiring` bash
+  `add_test` = 35 entries, each repeating sources. Heterogeneous needs: includes
+  (`external/raylib/src`, `PLAYOS_INCLUDE_DIR`, `${PLAYOS_RUNTIME_DIR}/include`), defines
+  (`_POSIX_C_SOURCE=199309L|200809L`, `_DEFAULT_SOURCE`), libs (`m`, `Threads::Threads`,
+  `PLAYOS_LIB`, `PLAYOS_STORE_LIB`), gc-sections options, and a store-lib/source fallback in
+  `test_theme`/`test_settings`.
+- `CMakeLists.txt:713-717` — the `-UNDEBUG` loop hardcodes 29 of the 34 executables; five
+  (`test_downloads`, `test_shell_paths`, `test_store_icons`, `test_store_model`,
+  `test_transition`) skip the assert-enabled rebuild (`screen_wiring` is a script, not a
+  target).
 - `screen_wiring` test (`CMakeLists.txt:580`) runs `tools/check-screen-wiring.sh`.
-- CI prerequisites (`CMakeLists.txt:13-56`): pkg-config `wayland-client`/`wayland-egl`/`egl`/
-  `glesv2` + `wayland-scanner`, `libplayos` (`playos-platform-api`; stub build needs ALSA
-  headers) and `../playos-runtime` (`libplayos-trusted`/`libplayos-store`, or
-  `PLAYOS_RUNTIME_DIR`); `playos-runtime` also needs `../playos-refdistro/src/playos-init/ipc`
-  (`PLAYOS_IPC_DIR`).
+- CI prerequisites: pkg-config `wayland-client`/`wayland-egl`/`egl`/`glesv2` + `wayland-protocols`
+  + `wayland-scanner` (`CMakeLists.txt:13-19,60`); vendored raylib/plutovg/plutosvg (`:120-130`);
+  `libplayos` from `playos-platform-api` (stub; ALSA + libcurl dev); `../playos-runtime`
+  (`libplayos-trusted`/`libplayos-store`) needing `../playos-refdistro/src/playos-init/ipc`
+  (`PLAYOS_IPC_DIR`, `playos-runtime/CMakeLists.txt:9-10`).
 
 **Decisions locked:**
-1. **CI workflow:** add `.github/workflows/shell-verify.yml` on push/pull_request: one blocking
-   job configuring `-DBUILD_TESTS=ON`, building, running `ctest --output-on-failure` and
-   `bash tools/check-screen-wiring.sh`. Add `PLAYOS_WERROR=ON` and `PLAYOS_SANITIZE=ON`
-   (ASan+UBSan) jobs — blocking if green, else parked with a note. Update `CONTRIBUTING.md`
-   to state exactly what runs.
-2. **CMake helper:** one `add_shell_test(name sources...)` owning executable, include dirs,
-   `_POSIX_C_SOURCE`/`_DEFAULT_SOURCE` where needed, `-Wall -Wextra -UNDEBUG` (plus
-   `-Werror` when `PLAYOS_WERROR=ON`) and `add_test`, with optional per-test includes/defines/
-   libs/options (e.g. raylib include + store lib + gc-sections for `test_theme`/`test_settings`,
-   `PLAYOS_INCLUDE_DIR` for state/hud tests, `-lm` for math); migrate all 34 executable tests
-   and delete the hardcoded `foreach` (keep `screen_wiring` as its own `add_test` command).
-3. **Assert-guard verification:** `tools/check-test-flags.sh` asserts every executable `test_*`
-   target (34) carries `-UNDEBUG` (via `compile_commands.json` or CMake target properties);
-   the bash `screen_wiring` test is skipped; the script runs in CI.
-4. **Dependencies in CI:** the workflow checks out `playos-platform-api`, `playos-runtime` and
-   `playos-refdistro`'s `src/playos-init/ipc` (or copies it and sets `PLAYOS_IPC_DIR`), builds
-   `playos-platform-api` (`-DPLAYOS_BACKEND=stub`, ALSA headers) and `playos-runtime`
-   (`cmake -B build`), then points the shell at them (`CMAKE_PREFIX_PATH`/`PLAYOS_RUNTIME_DIR`);
-   install the wayland/egl/gles dev packages and document the step in `CONTRIBUTING.md`.
+1. **CI workflow:** `.github/workflows/shell-verify.yml` (ubuntu-latest, `push`/`pull_request`):
+   checkout `playos-platform-api`, `playos-runtime`, `playos-refdistro` into `_deps/`; install
+   `build-essential cmake pkg-config libwayland-dev wayland-protocols libegl1-mesa-dev
+   libgles2-mesa-dev libasound2-dev libcurl4-openssl-dev`; build platform-api
+   (`-DPLAYOS_BACKEND=stub`, install prefix), runtime (`-DPLAYOS_IPC_DIR=...`), then shell with
+   `-DBUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_PREFIX_PATH=<prefix>
+   -DPLAYOS_RUNTIME_DIR=<runtime>`; build, run `ctest --output-on-failure` and
+   `bash tools/check-screen-wiring.sh`.
+2. **Flag options + warning fix:** `option(PLAYOS_WERROR)` and `option(PLAYOS_SANITIZE)`
+   (default OFF) applying to `playos-shell` + test targets (not vendored libs): `-Werror`;
+   `-fsanitize=address,undefined -fno-omit-frame-pointer` at compile+link. Fix
+   `src/settings.c:850` so the WERROR job is blocking and green; WERROR and SANITIZE CI jobs
+   (blocking if green, else park with recorded output).
+3. **CMake helper:** `add_shell_test(<name> SOURCES ... [INCLUDES ...] [DEFINES ...] [LIBS ...]
+   [OPTIONS ...] [LINK_OPTIONS ...])` creating `test_<name>` with `src` include, `-Wall -Wextra
+   -UNDEBUG` (+ `-Werror`/sanitizer when enabled) and `add_test(NAME <name>...)`. Migrate all 34
+   executables (keep per-test needs and the conditional store fallback), delete the hardcoded
+   `foreach`; keep `screen_wiring` as its own script test.
+4. **Assert guard:** `tools/check-test-flags.sh` reads `compile_commands.json` (fail clearly if
+   missing) and asserts every executable `test_*` target carries `-UNDEBUG`; skip
+   `screen_wiring`; run as a CI step.
+5. **Docs:** update `CONTRIBUTING.md` with the exact CI jobs, local configure/build/ctest/wiring
+   commands, dependency setup and flag options; drop the stale CI layers/`-Werror` claims.
 
-**Required repositories:** `playos-shell` (CMake, tests, `.github`, `CONTRIBUTING.md`);
-`playos-memorymap` (status); no `playos-refdistro` code change (CI-only).
+**Required repositories:** `playos-shell` (CMake, tests, `.github`, `tools/check-test-flags.sh`,
+`CONTRIBUTING.md`, `settings.c` warning fix); `playos-memorymap` (status); no
+`playos-refdistro` code change.
 
 **Agent task breakdown:**
 
 | Task ID | Task | Primary repo | Status |
 |---|---|---|---|
-| P1-S6-T1 | `.github/workflows/shell-verify.yml` (build + ctest + wiring guard) | `playos-shell` | not started |
-| P1-S6-T2 | `add_shell_test()` helper; migrate all 34 executable tests; delete hardcoded loop | `playos-shell` | not started |
-| P1-S6-T3 | `tools/check-test-flags.sh` and CI step verifying `-UNDEBUG` | `playos-shell` | not started |
-| P1-S6-T4 | `PLAYOS_WERROR`/`PLAYOS_SANITIZE` options + `CONTRIBUTING.md` truth pass | `playos-shell` | not started |
-| P1-S6-T5 | Close-out: evidence, docs/status | `playos-memorymap` | not started |
+| P1-S6-T1 | `.github/workflows/shell-verify.yml` (deps build + configure/build + ctest + wiring + flags check) | `playos-shell` | not started |
+| P1-S6-T2 | `add_shell_test()` helper; migrate all 34 executables; delete hardcoded loop | `playos-shell` | not started |
+| P1-S6-T3 | `tools/check-test-flags.sh` (`-UNDEBUG` via compile_commands) and CI step | `playos-shell` | not started |
+| P1-S6-T4 | `PLAYOS_WERROR`/`PLAYOS_SANITIZE` options, fix `settings.c:850`, WERROR/SANITIZE jobs | `playos-shell` | not started |
+| P1-S6-T5 | `CONTRIBUTING.md` truth pass + close-out: evidence, docs/status | `playos-shell` | not started |
 
 **Acceptance criteria:**
 - [ ] CI runs configure → build → ctest → wiring check on push/PR and is green on current HEAD.
-- [ ] `-Werror` job exists or `CONTRIBUTING.md` no longer claims it.
+- [ ] `PLAYOS_WERROR=ON` build is warning-free and its job is blocking; `PLAYOS_SANITIZE` job
+      runs ctest (blocking or parked with recorded output); `CONTRIBUTING.md` matches.
 - [ ] Adding a host test = one `add_shell_test()` call; `-UNDEBUG` applies automatically to all
-      registered executable tests (verified by the check script).
+      registered executable tests (verified by `check-test-flags.sh`).
 - [ ] `ctest` 35/35 passes locally and in CI.
 
-**Test strategy:** local `ctest` 35/35 and `tools/check-test-flags.sh`; the CI run on the PR is
-the acceptance evidence; verify a deliberately failing assert is caught (add a temporary probe
-test under the helper, confirm failure, remove it).
+**Test strategy:** local clean `ctest` 35/35, `PLAYOS_WERROR=ON` configure/build (zero
+warnings), `PLAYOS_SANITIZE=ON` ctest and `tools/check-test-flags.sh`; verify a temporary
+failing-assert probe under the helper is caught, then remove it; the CI PR run is acceptance
+evidence.
 
-**Gotchas:** `-UNDEBUG` exists because Release adds `-DNDEBUG` making asserts vacuous (S49);
-tests differ in includes/defines/libs (`external/raylib/src`, `PLAYOS_INCLUDE_DIR`,
-`PLAYOS_LIB`/store lib, gc-sections, `-lm`) so the helper needs optional args; `screen_wiring`
-is a bash `add_test` with no executable target; `playos-runtime` needs the refdistro IPC
-sources; `-Wno-unused-parameter` is currently needed by shell code (P2-S6 revisits it).
+**Gotchas:** `-UNDEBUG` exists because Release adds `-DNDEBUG` (S49); `test_theme`/`test_settings`
+compile `screen_gallery.c` with `--gc-sections` and the conditional store fallback; tests need
+different includes/defines/libs so the helper needs optional args; `screen_wiring` has no
+target; runtime needs refdistro IPC sources; don't apply `-Werror`/sanitizer flags to vendored
+libs (park sanitizer noise if any); `-Wno-unused-parameter` is still needed (P2-S6 revisits).
 
 ---
 
