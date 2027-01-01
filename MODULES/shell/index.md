@@ -26,8 +26,8 @@ fonts/icons/library covers under `assets/` (plus retained `assets/media_bar/icon
 
 ## Boundaries
 
-- **Owns:** every screen and its input navigation, the OpenXMB visual kit (`xmb_ui`/
-  `xmb_layout`) and classic chrome (`ui_chrome`/`shell_background`), `shell_tokens.h` /
+- **Owns:** every screen and its input navigation, the OpenXMB visual kit (`xmb_ui`)
+  and classic chrome (`ui_chrome`/`shell_background`), `shell_tokens.h` /
   `shell_theme` tokens and palettes, the in-process audio handoff (ADR-0007), screenshots
   (wlr-screencopy), install front-end, shell recovery mode, and dev-image PERF telemetry.
 - **Must never:** talk to the control socket directly (use `libplayos`), exit on its own,
@@ -76,8 +76,8 @@ graph LR
 | `src/shell_tokens.h` | single token header: `XMB_*` palette/design units, `UI_*` classic fractions, semantic colours |
 | `src/shell_theme.c/.h` | ordered palette/accent descriptor registry + `SHELL_THEME_SLOT_*` |
 | `src/shell_background.c/.h` | classic gradient/ribbon background + static no-wave backdrop |
-| `src/xmb_ui.c/.h`, `xmb_layout.c/.h` | OpenXMB backdrop/waves/glow/topbar/footer/hint kit + pure footer geometry |
-| `src/ui_chrome.c/.h`, `layout_math.c/.h` | classic glass/focus/chip/header helpers, primitive outline hints, pure layout math |
+| `src/xmb_ui.c/.h` | OpenXMB backdrop/waves/glow/topbar kit |
+| `src/ui_chrome.c/.h`, `layout_math.c/.h` | classic glass/focus/chip/header helpers, pure layout math |
 | `src/screen_users.c` | OpenXMB login picker carousel, add/manage/recolour/delete profiles, OSK entry, power menu |
 | `src/screen_splash.c` | PS5-style boot splash overlay: OpenXMB backdrop, ribbons/particles, SVG logo cache, hint, 1.8 s hold + 0.55 s fade, A skip |
 | `src/screen_store.c` + `screen_store_detail.c` + `screen_store_sources.c` + `screen_store_downloads.c` | OpenXMB Store family: real S24 catalog/detail/sources/downloads over `playos_store_*` (S119); S121 real cached catalog icons with Library/Lucide fallback (`store_icon_cache.c`/`store_icon_model.c`) |
@@ -89,7 +89,7 @@ graph LR
 | `src/screen_system.c` + `screen_system_view.c` | System/Power actions, labels/values, shared modals and OpenXMB 13-row grid |
 | `src/screen_library.c` | installed-game loader: scans `/data/games`, validates manifests, icons, playtime/favorites/search helpers |
 | `src/screen_settings.c`, `screen_gallery.c`, `screen_game_detail.c`, `screen_about.c`, `screen_time.c`, `screen_recovery.c`, `screen_installer.c` | classic screens (enter/update/draw; Recovery/Installer static backdrop) |
-| `src/shell_hud.c`, `shell_icons.c`, `icon_registry.c`, `hud_model.c` | top HUD + icons + pure HUD model |
+| `src/shell_hud.c`, `shell_icons.c`, `icon_registry.c`, `hud_model.c` | top HUD + icons + perf-profile name helper (`hud_perf_name`) |
 | `src/json_util.c/.h`, `perf_stats.c/.h`, `update_flow.c`, `settings.c`, `gallery_scan.c`, `library_view.c`, `timezone.c`, `gamepad_db.c`, `screencopy.c` | shared/tested helpers and hardware boundaries |
 | `src/shell_probe.c/.h`, `src/shell_probes.c`, `src/io_util.c/.h` | P1-S1 one-shot async probe worker + update-bundle / install-payload / installer-disk jobs and pure tail-parse / free-space / bundle-version helpers |
 | `src/fd_table.c/.h` | P1-S2 path-keyed reserved-evdev fd table (dedup / close-all) |
@@ -135,7 +135,7 @@ python3 ../playos-tools/tools/playos-dev/playos_dev.py --host <ally> deploy \
 ```
 
 Host suites: `library_view theme timezone settings gallery update_flow transition downloads
-shader_compat sdf_math svg layout_math xmb_layout library_model home_model json_util shell_state
+shader_compat sdf_math svg layout_math library_model home_model json_util shell_state
 hud_model icons screen_wiring perf_stats`. Verification on device: [`../../RECIPES/05-verify-on-ally.md`](../../RECIPES/05-verify-on-ally.md);
 debug screens via `PLAYOS_DEBUG_SCREEN=<name>` (dev file `/data/config/shell-debug-screen`).
 
@@ -238,7 +238,7 @@ Allowed exceptions (bounded, documented) after the P1-S1 sweep:
 | Wayland/EGL/presentation pacing, MSAA | `external/raylib/src/platforms/rcore_playos.c` |
 | add/change a screen | `src/screen_<name>.c` + decl in `include/shell.h` + switches in `src/main.c` |
 | tokens/palettes/theme descriptors | `src/shell_tokens.h`, `src/shell_theme.c/.h` |
-| OpenXMB visual kit / classic chrome | `src/xmb_ui.c/.h`, `xmb_layout.c/.h`, `ui_chrome.c/.h`, `shell_background.c/.h` |
+| OpenXMB visual kit / classic chrome | `src/xmb_ui.c/.h`, `ui_chrome.c/.h`, `shell_background.c/.h` |
 | login/profile management | `src/screen_users.c` (+ `settings.c` profile store, trusted `set_active_profile`) |
 | Home / Game Library | `src/screen_home.c`, `home_model.c`, `screen_library_view.c`, `library_model.c`, `library_live.c` |
 | Store / Downloads | `src/screen_store*.c`, `store_model.c`, `store_backend.c`, `store_runtime.c`, `downloads.c`, `downloads_ui.c` |

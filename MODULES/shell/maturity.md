@@ -5,8 +5,8 @@
 > **cost** ~4k tokens
 >
 > **status (2027-01-01):** findings A1–A2 + SHELL-05 are implemented in P1-S1 (`ff7aaa6`),
-> A3–A5 in P1-S2 (`a2c092e`), and A6–A7 in P1-S3 (`13d8755`); line references in the original
-> finding text describe the pre-fix tree.
+> A3–A5 in P1-S2 (`a2c092e`), A6–A7 in P1-S3 (`13d8755`), and A8/B1 in P1-S4 (`561752e`,
+> pin `b57b136`); line references in the original finding text describe the pre-fix tree.
 
 A read-only review of the whole shell tree on 2027-01-01: 24 enum screens, 28 `screen_*.c`,
 ~41k lines in `src/` + `include/`, 32 host suites (all green), zero compiler warnings on
@@ -112,7 +112,7 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    build + `ctest` + `check-screen-wiring.sh`), optionally `-Werror` and an ASan/UBSan job, or
    correct the doc.
 2. **CMake test ergonomics.** Each test repeats its own source list (drift-prone), and the
-   `-UNDEBUG` loop hardcodes 29 of the 35 test names, so the other six silently skip the
+   `-UNDEBUG` loop hardcodes 28 of the 34 test names, so the other six silently skip the
    assert-enabled rebuild.
    Replace with one `add_shell_test()` helper and loop over registered targets.
 3. **Close the screen/loop test gap (SHELL-01).** Extract pure logic that's currently trapped in
@@ -122,8 +122,8 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    --screenshot` to start the shell, navigate via injected input, and capture a few key screens —
    that would convert much of today's Ally-only verification into CI-runnable evidence.
 4. **Documentation truth pass.** `README.md` still lists 5 screens and "Library default / Start
-   opens settings"; after P1-S1..S3 `AGENTS.md` says 35/35 suites (correct) while the memory-map
-   still says 21/28 (actual 35); and
+   opens settings"; after P1-S4 `AGENTS.md` says 34/34 suites (correct) while the memory-map
+   still says 21/28 (actual 34); and
    `AGENTS.md`'s "do not read the filesystem for game metadata" contradicts both the shell spec's
    Game Discovery section and the actual `/data/games` scan in `screen_library.c`/`library_live.c`.
    Reconcile the contract and refresh the counts.
@@ -159,14 +159,14 @@ no architectural change.
 | P1-S1 | Render-thread I/O sweep | Move per-frame file work out of draw paths (Recovery log read once on enter, Library free-space cached with an honest "Storage unavailable" fallback) and defer blocking probes (Settings `mount()` payload check, Installer `/sys/block` scan, `/data/updates` scan) to init or a worker. | A1–A2, SHELL-05 |
 | P1-S2 | Input, signal and profile-id hardening | Make the signal handler async-signal-safe (flag only, log after loop exit); reopen reserved/touch fds after `ENODEV`/resume and close prior reserved fds on re-init; validate the profile id once and use the canonical value for `s->profile_id` and `PLAYOS_PROFILE_ID`. | A3–A5 |
 | P1-S3 | Theme and shader correctness | One effective-accent helper used by tokens, `shell_accent_rgb()` and Settings swatches; accent-aware focus ring; `render_math` gradient span/uniform guards; SDF/gradient shader release on the failure path. | A6–A7 |
-| P1-S4 | Dead-code and hint-plumbing cleanup | Wire the dead `shell_*_state_reset` hooks at their real points or delete them (with `test_shell_state`/docs), retire the dead `hud_model_build` path, and remove the ~20 dead hint call sites plus the no-op hint functions (bottom hint bars were retired in S79/S80). | A8, B1 |
+| P1-S4 | Dead-code and hint-plumbing cleanup | Wire the dead `shell_*_state_reset` hooks at their real points or delete them (with `test_shell_state`/docs), retire the dead `hud_model_build` path, and remove the 34 dead hint call sites plus the no-op hint/footer plumbing and `xmb_layout` (bottom hint bars were retired in S79/S80). | A8, B1 |
 | P1-S5 | Confirm and toast consistency | Extract one `shell_hold_confirm` model with documented per-action hold durations (default 1.5 s, installer 3.0 s) for power/gallery/installer/recovery actions, and converge gallery/users `show_message` onto `shell_toast_push`/`shell_set_toast`. | B2–B3 |
 | P1-S6 | CI and CMake test ergonomics | Add a `.github` workflow (configure + build + `ctest` + `check-screen-wiring.sh`, optional `-Werror`/sanitizer job) or correct `CONTRIBUTING.md`; replace per-test source lists with an `add_shell_test()` helper and loop `-UNDEBUG` over registered targets. | D1–D2 |
 | P1-S7 | Documentation truth pass | Refresh README/AGENTS/memory-map counts (screens, suites), fix the stale screen list and navigation text, and reconcile the "no runtime filesystem reads" rule with the spec's Game Discovery and `library_live.c` scan. | D4 |
 
 Detailed, implementation-ready write-ups for each Phase 1 sprint (outcomes, locked decisions,
 task breakdown, test strategy, gotchas): [`maturity-phase1.md`](maturity-phase1.md).
-**P1-S1, P1-S2 and P1-S3 are implemented (2027-01-01, `ff7aaa6`, `a2c092e`, `13d8755`)**
+**P1-S1, P1-S2, P1-S3 and P1-S4 are implemented (2027-01-01, `ff7aaa6`, `a2c092e`, `13d8755`, `561752e`)**
 — evidence and parked checks in their write-ups.
 
 ### Phase 2 — Consistency and structure (Wave 2)

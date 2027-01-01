@@ -26,12 +26,11 @@ shell contract and `tools/check-screen-wiring.sh` enforce screen registration.
   Settings Appearance consumes descriptors directly.
 - `shell_background.c/.h` — themed gradient/ribbons/glows for classic screens;
   `shell_background_static_draw` is the no-wave path for Recovery/Installer.
-- `xmb_ui.c/.h`, `xmb_layout.c/.h` — OpenXMB backdrop/waves/glow/topbar/footer/hint-row kit
-  and pure footer geometry (host-tested).
-- `ui_chrome.c/.h`, `layout_math.c/.h` — classic glass/focus/chip/header helpers, one
-  primitive-only outline hint renderer, and pure safe-area/hit-test geometry.
-- `shell_hud.c` + `hud_model.c` — top status strip and shared OpenXMB brand/telemetry
-  capsules; `shell_icons.c` + `icon_registry.c` load the icon set with procedural fallbacks.
+- `xmb_ui.c/.h` — OpenXMB backdrop/waves/glow/topbar kit.
+- `ui_chrome.c/.h`, `layout_math.c/.h` — classic glass/focus/chip/header helpers and pure
+  safe-area/hit-test geometry.
+- `shell_hud.c` + `hud_model.c` — top status strip, shared OpenXMB brand/telemetry capsules and
+  `hud_perf_name()`; `shell_icons.c` + `icon_registry.c` load icons with procedural fallbacks.
 - `shell_screen_state.h/.c` — plain-C screen/input controller state embedded in
   `struct playos_shell` (`home`, `library_view`, `users`, `gallery`, `about`, `time`,
   `input`, `network`, `system_view`, `splash`) with reset hooks; Gallery GPU handles stay in its local

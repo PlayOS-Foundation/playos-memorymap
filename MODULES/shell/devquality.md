@@ -16,8 +16,8 @@ screens, token convergence, PERF scene attribution, scoped busy hooks, Settings 
 | B Readability | **B** | Hardware/design quirks documented at the line they bite (Ally taps, audio card, EDID refresh, pacing fallback, virtual-pad fd spin); stale comment and System modal typography closed in Sprint 74. |
 | C Errors/robustness | **B** | Shared tolerant `json_util` replaces six readers, bounded screencopy, hold-to-confirm, timeout-bounded frame callback, fallback fonts; SHELL-05 blocking mount/sysfs scan on screen enter remains open. |
 | D Resource mgmt | **B−** | Bounded buffers and explicit texture/font fallbacks; startup fallback fd leak fixed (S70), Gallery GPU handles unloaded/reset; cover/icon caches are process-lifetime by design. |
-| E Consistency | **B** | One token header, one theme descriptor registry, one hint renderer, explicit `shell_switch_screen`; legacy Media Bar removed; System modal uses UI roles/theme and the shell build is warning-free (S74). |
-| F Testability | **B−** | 28 host suites cover pure models/helpers (`store_model`, `downloads` incl. QUEUED/fields, `library_model`, `shell_state`, `update_flow`, `transition`, `hud_model`, `home_model`, `perf_stats`, `layout_math`, `xmb_layout`, `json_util`, `gallery`, `settings`, `theme`, `timezone`, `icons`, `shader_compat`, `sdf_math`, `svg`, `screen_wiring`, `library_view`, dev/bt/settings/cloud models); screen drawing/evdev/loop still mostly device-verified. |
+| E Consistency | **B** | One token header, one theme descriptor registry, shared `ui_chrome` helpers, explicit `shell_switch_screen`; legacy Media Bar removed; System modal uses UI roles/theme and the shell build is warning-free (S74). |
+| F Testability | **B−** | 28 host suites cover pure models/helpers (`store_model`, `downloads` incl. QUEUED/fields, `library_model`, `shell_state`, `update_flow`, `transition`, `hud_model`, `home_model`, `perf_stats`, `layout_math`, `json_util`, `gallery`, `settings`, `theme`, `timezone`, `icons`, `shader_compat`, `sdf_math`, `svg`, `screen_wiring`, `library_view`, dev/bt/settings/cloud models); screen drawing/evdev/loop still mostly device-verified. |
 | G Docs | **B+** | `AGENTS.md` and memory-map refreshed for OpenXMB, token kit, state ownership, scene PERF and the 21 suites; `Sprint-74.md` closed residual polish (modal roles, stale comment, 23 warnings). |
 
 Overall **B−** (up from C+): structure/consistency/testability improved through S68–S73;
@@ -26,10 +26,10 @@ remaining debt is UI/loop test coverage (SHELL-01) and blocking scans on enter (
 ## Strengths
 
 - **Shared OpenXMB/classic seams that earn their tests**: `update_flow` reducer, `hud_model`
-  slots/drop order, `library_model`/`home_model`, `perf_stats` golden vectors + scene reset,
-  `layout_math`/`xmb_layout` pure geometry, `json_util`, `shell_screen_state` resets,
+  perf-profile names, `library_model`/`home_model`, `perf_stats` golden vectors + scene reset,
+  `layout_math` pure geometry, `json_util`, `shell_screen_state` resets,
   `icon_registry`, `gallery_scan`, `settings`, `timezone`, `theme`, `transition`, `downloads`,
-  `xmb_layout`, `shader_compat`, `sdf_math`, `svg` — 21 suites, 100% host pass.
+  `shader_compat`, `sdf_math`, `svg` — 21 suites, 100% host pass.
 - **Hardware quirks documented at the line they bite**: Ally momentary reserved-key taps,
   late ALC294/CS35L41 card with retry, EDID preferred timing for 120 Hz, `/EFI` not the boot
   disk, one-byte-too-many `boot.json` fix, virtual-pad `TR`/`TL` mapping.
@@ -68,7 +68,7 @@ remaining debt is UI/loop test coverage (SHELL-01) and blocking scans on enter (
   separate screens rather than hidden composite modes.
 - **Owned controller state** in `shell_screen_state` with reset hooks; module-local GPU
   resource caches with unload/reset.
-- **Pure-model extraction**: `update_flow`, `hud_model`, `layout_math`, `xmb_layout`,
+- **Pure-model extraction**: `update_flow`, `hud_model`, `layout_math`,
   `gallery_scan`, `library_view`, `library_model`, `home_model`, `perf_stats`, `json_util`
   follow the same no-Raylib/IPC + host-test shape.
 - **Two geometry idioms, one token header**: OpenXMB design units (`u = H/720`) for XMB
