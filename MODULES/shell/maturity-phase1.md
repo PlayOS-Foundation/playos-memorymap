@@ -293,18 +293,11 @@ only `hud_perf_name()`; the no-op hint surface (34 calls, 11 screens, types, foo
 tokenizes surviving metrics. **Status:** implemented 2027-01-01 (`playos-shell` `561752e`, pin
 `playos-refdistro` `b57b136`).
 
-**Evidence (pre-fix):**
-- Dead reset hooks (`shell_screen_state.c:13,20,99,106,113`): home/library_view/time hooks
-  test-only, media/profile uncalled; screens reset inline.
-- Test-only `hud_model_build()`/`hud_thermal_name()`/types (`hud_model.c:70`, `.h:68`) beside
-  live `hud_perf_name()` (`shell_bar.c:136`); unused include `screen_home.c:21`; stale
-  `main.c:468` comment.
-- `ui_hint_*` no-ops: 22 calls (installer 7, gallery 5, recovery 4, time 3, storage 1,
-  game_detail 1, about 1); `xmb_draw_hint_row`: 12 calls (network_view 8, settings 2,
-  system_view 1, developer 1); `xmb_draw_home_footer` zero callers; footer helpers +
-  `xmb_layout.[ch]` + `test_xmb_layout.c` only used by that code.
-- Docs drift: `docs/stitch-screen-contract.md:67,89,144`, `AGENTS.md`
-  (`:57-58,155-159,165-168,186,219`), memory-map `index.md`/`architecture.md`.
+**Evidence (pre-fix):** test-only/uncalled reset hooks (`shell_screen_state.c`), test-only
+`hud_model_build()`/`hud_thermal_name()` beside live `hud_perf_name()` (`shell_bar.c:136`), 22
+`ui_hint_*` calls + 12 `xmb_draw_hint_row` calls in 11 screens, orphaned footer helpers +
+`xmb_layout.[ch]`/`test_xmb_layout.c`, and doc drift in stitch contract/AGENTS/index/
+architecture.
 
 **Decisions locked:**
 1. **Resets:** Library enter captures `pending_filter`, resets, re-applies filter, loads
@@ -380,16 +373,13 @@ deletes require a hold; gallery/users toasts use `shell_toast_push`/`shell_set_t
 gauge renderer. **Status:** implemented 2027-01-01 (`playos-shell` `2280a2f`, pin
 `playos-refdistro` `9e7a0b3`).
 
-**Evidence (pre-fix):**
-- Existing holds: installer `INSTALLER_HOLD_SECONDS 3.0` (`screen_installer.c:31`, logic
-  `:130-194`, gauge `:391-396`); recovery 1.5 s hold (`screen_recovery.c:356-374`, gauge
-  `:464-468`).
-- Single-A confirms: System power restart/off (`screen_system.c:420-436`) and Restart-to-apply
-  (`:367-378`) in the shared modal (`:571-676`); Users power (`screen_users.c:552-593`) and
-  profile delete (`:641-651`); gallery screenshot/album delete (`screen_gallery.c:429-455`).
-- Local toasts duplicated the shared one: `screen_gallery.c:59-64` + draw `:955-969`;
-  `screen_users.c:133-138` + draw `:1312-1325` + busy `:1238`; shared
-  `shell_toast_push`/`shell_set_toast`/`shell_toast_draw` (`main.c:828-871`).
+**Evidence (pre-fix):** installer held A 3.0 s (`screen_installer.c:31,130-194,391-396`) and
+recovery 1.5 s (`screen_recovery.c:356-374,464-468`), while System power/restart-to-apply
+(`screen_system.c:420-436,367-378,571-676`), Users power/profile-delete
+(`screen_users.c:552-593,641-651`) and gallery delete (`screen_gallery.c:429-455`) confirmed on
+tap A. Local toast copies (`screen_gallery.c:59-64,955-969`,
+`screen_users.c:133-138,1312-1325`) duplicated `shell_toast_push`/`shell_toast_draw`
+(`main.c:828-871`).
 
 **Decisions locked:**
 1. **Covered actions (hold A; B cancels):** installer erase 3.0 s; recovery reset/rollback,
@@ -466,10 +456,10 @@ and P3-S2-T4. **Status:** implemented 2027-01-01 (`playos-shell` `afe3a8f`, pin
 **Evidence (pre-fix):**
 - No `.github/`; `tools/` held only `check-screen-wiring.sh`. `CONTRIBUTING.md:17,33` claimed
   "CI layers 1–5" and unqualified `-Werror` in CI.
-- `CMakeLists.txt:336-338` had `-Wall -Wextra -Wno-unused-parameter` only; no `-Werror`/sanitizer
-  option. Warnings surfaced under `-Werror`: `settings.c:850,392`, `shell_probes.c:71,188`,
-  `store_backend.c:284`, `screen_store_sources.c:369,394` (plus `test_theme`/`test_settings`
-  needing `m` when not optimized).
+- `CMakeLists.txt:336-338` had `-Wall -Wextra -Wno-unused-parameter` only; no `-Werror`/
+  sanitizer option. Warnings under `-Werror`: `settings.c:850,392`, `shell_probes.c:71,188`,
+  `store_backend.c:284`, `screen_store_sources.c:369,394` (`test_theme`/`test_settings` also
+  needed `m`).
 - Tests (`CMakeLists.txt:358-718`): 34 executable `test_*` targets + `screen_wiring` bash
   `add_test` = 35 entries, each repeating sources with heterogeneous includes/defines/libs/
   gc-sections and a store-lib/source fallback; the `-UNDEBUG` `foreach` covered only 29 of 34
@@ -548,58 +538,64 @@ claims about screens, test counts and runtime metadata/launch rules match the tr
 stale screen list, outdated command, broken spec URL or contradictory rule remains.
 
 **Covers:** D4 · **Sequencing:** last in Phase 1 — after P1-S4 (contract reset column), P1-S5
-(hold/toast policy) and P1-S6 (CI/helper/suite counts). **Status:** placeholder — not scheduled.
+(hold/toast policy) and P1-S6 (CI/helper/suite counts). **Status:** placeholder —
+**implementation-ready (reviewed 2027-01-01)**; not scheduled.
 
 **Evidence:**
-- `README.md` lists 5 screens (`:20-26`), "Start opens settings" (`:35`), only
-  `libplayos`/`raylib` deps (`:44`) and links `playos-spec/playos-shell-spec.md` (`:48`) instead
-  of `.../src/playos-shell-spec.md`; there are 24 enum screens.
-- Shell `AGENTS.md` counts are current post-P1-S6: `:6` `ctest 35/35`, `:218` "35 suites"
-  (35 `add_test()`); re-derive at edit. Stale rule `AGENTS.md:375` sends launches through
-  `launcher.c` (no such file; actual `playos_trusted_launch_game()` in
-  `screen_game_detail.c:112`, `store_runtime.c:394`).
+- `README.md` lists non-existent screens ("Launching" `:24`, "System Update" `:26`), "Start opens
+  settings" (`:35`), only `libplayos`/`raylib` deps (`:44`) and links
+  `playos-spec/playos-shell-spec.md` (`:48`) instead of `.../src/playos-shell-spec.md` (24 enum
+  screens; guard reports 24).
+- Shell `AGENTS.md` counts are current post-P1-S6 (`:6` `ctest 35/35`, `:218` "35 suites";
+  re-derive). Stale rules: `:375` says launches go through `launcher.c` (no such file) and `:131`
+  says `playos_session_manager.launch_game`; actual launches call
+  `playos_trusted_launch_game()` over the trusted control socket (`screen_game_detail.c:112`,
+  `store_runtime.c:394`; `trusted_control.c:239`).
 - `index.md:24` says "122 C/header files, ~38.4k lines …, 28 host test suites" (actual 143 files,
-  ~41.4k lines, 35 suites), `:99` says "23-screen wiring guard" (24) and `:128` says
+  41369 lines / ~41.4k, 35 suites), `:99` says "23-screen wiring guard" (24) and `:128` says
   `# 21/21 host suites` with a configure line missing `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`/guards;
   `devquality.md:20,21,32` says "28"/"21" suites (actual 35; `last-verified` 2026-12-24).
 - `AGENTS.md:374`: "Do not read from the filesystem for game metadata at runtime…" contradicts
-  `playos-spec/src/playos-shell-spec.md:167-180` (Game Discovery scans the games root for
-  `manifest.json`, pseudo-code calls it `playos_storage_get_games_root()`) and the code
-  (`screen_library.c:307,313` using `playos_storage_get_games_path()`, `library_live.c`).
+  `playos-shell-spec.md:167-180` (Game Discovery scans the games root for `manifest.json`,
+  pseudo-code says `playos_storage_get_games_root()`) and the code (`screen_library.c:307,313`
+  uses `playos_storage_get_games_path()`, `library_live.c`); the spec Launch Flow (`:200-207`)
+  still names a non-existent "Launching" screen.
 - `docs/stitch-screen-contract.md:100` says `ctest` "(19 suites)"; hint/footer and hold/toast
-  rows were synced in P1-S4/P1-S5 — re-check reset column.
-- Workspace `AGENTS.md` (root, not git): `:174` "Raylib Media Bar UI" (retired S71); `:228` and
-  `:241-242` say 31 host suites and 23 wired screens (actual 35 / 24).
+  rows were synced in P1-S4/P1-S5 — re-check reset column. Workspace `AGENTS.md` (root, not
+  git): `:174` "Raylib Media Bar UI" (retired S71); `:228` and `:241-242` say 31 host suites and
+  23 wired screens (actual 35 / 24).
 
 **Decisions locked:**
-1. **README:** rewrite Screens/Navigation to the current map, point to shell `AGENTS.md` +
-   `MODULES/shell/index.md`, fix the spec URL to `.../blob/main/src/playos-shell-spec.md`,
-   document `-DBUILD_TESTS=ON` and link `CONTRIBUTING.md` for deps/flags.
-2. **Rules:** Game Discovery is authoritative — shell scans the games root
+1. **README:** rewrite Screens/Navigation from the 24-screen map (`AGENTS.md`/stitch contract;
+   drop Launching/System Update; B=back, A=select, destructive/power holds A; no "Start opens
+   settings"), link shell `AGENTS.md` + `MODULES/shell/index.md`, fix the spec URL to
+   `.../src/playos-shell-spec.md`, and document host tests (`-DBUILD_TESTS=ON`, ctest,
+   wiring/flags checks) linking `CONTRIBUTING.md`.
+2. **Rules:** Game Discovery is authoritative — the shell scans the games root
    (`playos_storage_get_games_path()`) for `manifest.json` on startup/refresh; rewrite the
-   metadata bullet to allow that path, replace the `launcher.c` bullet with
-   `playos_trusted_launch_game()`, optionally fix the spec pseudo-code `_root`→`_path`
-   (`playos_storage.h:114`).
-3. **Counts:** derive at edit time (`ctest -N` = 35; files/lines via
-   `git ls-files 'src/*.c' 'src/*.h' 'include/*.h'`; wiring = 24; flags = 34 targets). Update
-   `index.md` (`:24`, `:99` 23→24, `:128` command 35/35 + compile-commands/flags),
-   `devquality.md` (counts/lists, `last-verified`), workspace `AGENTS.md` (`:174`, `:228`,
-   `:241-242`); verify shell `AGENTS.md`.
-4. **Stitch contract:** update `:100` suite count and re-check reset/behavior rows; docs-only,
-   `playos-spec` edit only for the optional `_root`→`_path` fix.
+   metadata bullet to allow that path, replace the `launcher.c` bullet and launch-flow bullet
+   with `playos_trusted_launch_game()` trusted control-IPC launch. Optional `playos-spec` fixes:
+   `_root`→`_path` (`:169,173`) and the stale "Launching" screen wording (`:200-207`).
+3. **Counts:** derive at edit time (`ctest -N` 35; `git ls-files 'src/*.c' 'src/*.h'
+   'include/*.h'` 143 files/41369 lines; wiring 24; flags 34 targets). Update `index.md`
+   (`:24`, `:99` 23→24, `:128` command 35/35 + compile-commands/guards), `devquality.md`
+   (counts/lists, `last-verified`), workspace `AGENTS.md` (`:174`, `:228`, `:241-242`); verify
+   shell `AGENTS.md`.
+4. **Stitch contract:** update `:100` 19→35 suites and re-check reset/behavior rows.
+5. **Scope:** documentation only; `playos-spec` edits only for the optional fixes in 2.
 
 **Required repositories:** `playos-shell` (`README.md`, `AGENTS.md`,
 `docs/stitch-screen-contract.md`); `playos-memorymap` (`index.md`, `devquality.md`); workspace
-root `AGENTS.md`; `playos-spec` optional (`_root`→`_path`).
+root `AGENTS.md`; `playos-spec` optional.
 
 **Agent task breakdown:**
 
 | Task ID | Task | Primary repo | Status |
 |---|---|---|---|
 | P1-S7-T1 | Rewrite README screen/navigation + spec URL + build/test section | `playos-shell` | not started |
-| P1-S7-T2 | Rewrite AGENTS metadata + `launcher.c` bullets; verify counts | `playos-shell` | not started |
+| P1-S7-T2 | Rewrite AGENTS metadata + launch rules (`launcher.c`/launch flow); verify counts | `playos-shell` | not started |
 | P1-S7-T3 | Refresh memory-map counts/commands/`last-verified` + workspace AGENTS counts | `playos-memorymap` | not started |
-| P1-S7-T4 | Cross-check stitch contract (`:100`), wiring/flags counts + `check-map.sh` | both | not started |
+| P1-S7-T4 | Cross-check stitch contract (`:100`), wiring/flags counts, links + `check-map.sh`; optional spec fixes | both | not started |
 | P1-S7-T5 | Close-out: evidence, docs/status | `playos-memorymap` | not started |
 
 **Acceptance criteria:**
@@ -608,13 +604,12 @@ root `AGENTS.md`; `playos-spec` optional (`_root`→`_path`).
 - [ ] Metadata-read and launch rules are stated once and consistently across AGENTS, memory-map
       and shell spec.
 - [ ] `check-screen-wiring.sh` (24 screens) and `check-test-flags.sh` (34 targets) match the
-      documented counts; `check-map.sh` reports no new failures.
+      documented counts; `check-map.sh` reports no new failures; links resolve.
 
-**Test strategy:** documentation checks only — `ctest -N` vs suite count, `rg` for stale
-counts/`launcher.c`/`Media Bar`, `wc` for file/line counts, wiring/flag checks, `check-map.sh`
-and `mdbook build`.
+**Test strategy:** `ctest -N` vs suite count, `rg` for stale counts/`launcher.c`/`Media Bar`/
+`Launching`/`System Update`, `wc` for file/line counts, wiring/flag checks, `check-map.sh`,
+`mdbook build`.
 
-**Gotchas:** counts drift with P1-S6's helper — derive at edit time; workspace `AGENTS.md` is
-not a git repo; `index.md` line numbers include the P1-S6 tools row; the stitch contract is
-consumed by `RECIPES/18-stitch-to-shell.md`; leave historical `maturity.md`/`issues.md`
-findings untouched.
+**Gotchas:** derive counts at edit time; workspace `AGENTS.md` is not a git repo and is edited
+concurrently (re-read); `index.md` lines include the P1-S6 tools row; the stitch contract is
+consumed by `RECIPES/18-stitch-to-shell.md`; leave historical `maturity.md`/`issues.md` alone.
