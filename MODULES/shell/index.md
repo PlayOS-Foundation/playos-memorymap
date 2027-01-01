@@ -2,7 +2,7 @@
 
 > **module** `playos-shell` · **install** `/usr/bin/playos-shell` + `/usr/share/playos-shell/assets` ·
 > **language** C99 + CMake, links vendored Raylib 6.0 (`libraylib.so.600`) + `libplayos` ·
-> **runs as** root (trusted Wayland client) · **last-verified** 2026-12-28 ·
+> **runs as** root (trusted Wayland client) · **last-verified** 2027-01-01 ·
 > **contract** ADR-0006, ADR-0007, ADR-0013, ADR-0014,
 > `playos-spec/src/playos-shell-spec.md` · **cost** ~2.2k tokens
 
@@ -91,6 +91,7 @@ graph LR
 | `src/screen_settings.c`, `screen_gallery.c`, `screen_game_detail.c`, `screen_about.c`, `screen_time.c`, `screen_recovery.c`, `screen_installer.c` | classic screens (enter/update/draw; Recovery/Installer static backdrop) |
 | `src/shell_hud.c`, `shell_icons.c`, `icon_registry.c`, `hud_model.c` | top HUD + icons + pure HUD model |
 | `src/json_util.c/.h`, `perf_stats.c/.h`, `update_flow.c`, `settings.c`, `gallery_scan.c`, `library_view.c`, `timezone.c`, `gamepad_db.c`, `screencopy.c` | shared/tested helpers and hardware boundaries |
+| `src/shell_probe.c/.h`, `src/shell_probes.c`, `src/io_util.c/.h` | P1-S1 one-shot async probe worker + update-bundle / install-payload / installer-disk jobs and pure tail-parse / free-space / bundle-version helpers |
 | `assets/` | fonts (Inter, Space Grotesk, Ubuntu, Space Mono; OFL/UFL), XMB icons + boot logo SVG (`assets/xmb/boot/playos-logo.svg`) + 12 library covers, README/LICENSE files |
 | `docs/stitch-screen-contract.md`, `tools/check-screen-wiring.sh` | Stitch ↔ shell naming/token/component contract, screen skeleton/gap register, and the 23-screen wiring guard (ctest `screen_wiring`) |
 | `protocols/playos-v1.xml` | mirror of the canonical XML in `playos-runtime` |
@@ -160,6 +161,27 @@ in `include/shell.h`.
    swap path.
 9. Settings tabs cycle with L1/R1; Network OSK stores the target AP in `pass_ap`; System
    modal owns input while visible.
+10. **Render-thread I/O (P1-S1):** `*_draw()` performs no file/device I/O. Update-bundle,
+    install-payload and installer-disk probes run as async `shell_probe` jobs
+    (`src/shell_probes.c`, results applied in `shell_probes_tick()` with a generation
+    guard); Recovery log content is loaded once on entering the view; Library and Settings
+    storage lines are cached with a 5 s refresh (`"Storage unavailable"` /
+    `"Storage overview"` on failure).
+
+## Render-thread I/O policy (P1-S1)
+
+Allowed exceptions (bounded, documented) after the P1-S1 sweep:
+
+- startup/enter metadata probes on fixed paths (`screen_developer_available`, boot-slot
+  refresh, About build-info);
+- lazy first-use texture/SVG decode, cached afterwards (icons, covers, splash logo);
+- `screen_library_load()` size walk (`game_dir_size_walk`, ≤64 games, ≤4096 entries each) on
+  explicit load/refresh — pure-model extraction is scheduled in P3-S1;
+- 1 Hz update-path polling (storage status + `statvfs`, Bluetooth/network status) and the
+  60 s clock-approximation check;
+- input discovery throttled to 2 s / inotify;
+- user-action writes (settings flush, playtime, gallery album operations) and the recovery
+  log-list scan on "View Logs".
 
 ## Traps and known gaps
 

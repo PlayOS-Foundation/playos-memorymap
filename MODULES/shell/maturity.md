@@ -161,6 +161,8 @@ no architectural change.
 
 Detailed, implementation-ready write-ups for each Phase 1 sprint (outcomes, locked decisions,
 task breakdown, test strategy, gotchas): [`maturity-phase1.md`](maturity-phase1.md).
+**P1-S1 is implemented (2027-01-01, `playos-shell` `ff7aaa6`)** — evidence and parked checks in
+its write-up.
 
 ### Phase 2 — Consistency and structure (Wave 2)
 

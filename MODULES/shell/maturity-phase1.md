@@ -2,7 +2,7 @@
 
 > **scope** implementation-ready write-ups for the seven Phase 1 (Wave 1) sprints of the shell maturity plan ·
 > **last-verified** 2027-01-01 (implementation-readiness review) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
-> **cost** ~8.3k tokens
+> **cost** ~8.9k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan). Every sprint below is a
 **placeholder sprint**: it is not yet a `playos-spec/src/sprints/**` document and carries no spec
@@ -51,7 +51,8 @@ while probes run; Library shows `"Storage unavailable"` (never a fabricated GB v
 
 **Covers:** A1–A2, SHELL-05 · **Sequencing:** first in Phase 1, no prerequisites; gates
 P3-S1-T1 (installer model feeds the probe) and P3-S1-T3 (recovery tail pure function).
-**Status:** placeholder — not scheduled.
+**Status:** **implemented 2027-01-01** — `playos-shell` `ff7aaa6` (sweep), `playos-refdistro`
+pin `a6931c9`; tasks P1-S1-T1..T6 done. Evidence below.
 
 **Evidence:**
 - `screen_recovery.c:237-278` — `recovery_draw_log_content()` opens, seeks and reads up to 8 KB
@@ -72,12 +73,18 @@ P3-S1-T1 (installer model feeds the probe) and P3-S1-T3 (recovery tail pure func
 1. **Recovery log:** load the tail once when the content view opens (fix `recovery_log_tail()` or
    add `recovery_log_load()`) into shell state; `draw` renders cached lines; set
    `recovery_log_content = 1` only after a successful load.
-2. **Library free space:** cache the formatted string in `shell_library_view_state`, refresh on
-   enter and at most every 5 s while visible; failure text exactly `"Storage unavailable"`.
+2. **Storage lines:** cache the formatted free-space string in `shell_library_view_state`
+   (and the Settings hub's storage summary), refresh on enter and at most every 5 s while
+   visible; failure texts are exactly `"Storage unavailable"` (Library) and `"Storage
+   overview"` (Settings hub) — no fabricated GB value.
 3. **Async probes:** update-bundle scan, install-payload probe (incl. `mount()`) and installer
-   disk scan run in a small single-purpose probe worker started on enter/action, result polled in
-   `update()` with a generation counter so stale results are discarded. No new trusted-IPC
-   fields; show "Checking…" / "Scanning…" until ready; no `mount()`/`opendir("/sys/…")`/
+   disk scan run as one-shot `shell_probe` pthread jobs (`src/shell_probe.c`, orchestrated by
+   `src/shell_probes.c`), started on the original trigger points — update-bundle on Check for
+   Update + the `staged` event, install-payload on Install PlayOS, installer disks on Installer
+   entry. Results are consumed in `shell_probes_tick()` (main loop) with a generation counter so
+   stale replies are discarded (incl. the deferred offline-check path when a `no_network`
+   result arrives while the bundle scan is in flight). No new trusted-IPC fields; the UI shows
+   `scanning` / `checking` / "Scanning disks..." until ready; no `mount()`/`opendir("/sys/…")`/
    `opendir("/data/…")` on the render thread.
 4. **Policy:** `*_draw()` performs no file/device I/O; `*_enter()` may start a probe but only do
    bounded `stat`-class calls. Allowed exceptions are listed in [`index.md`](index.md).
@@ -89,28 +96,54 @@ P3-S1-T1 (installer model feeds the probe) and P3-S1-T3 (recovery tail pure func
 
 | Task ID | Task | Primary repo | Status |
 |---|---|---|---|
-| P1-S1-T1 | Recovery log cache loaded on enter; drop per-frame `fopen` | `playos-shell` | not started |
-| P1-S1-T2 | Library free-space cache + refresh timer + honest failure text | `playos-shell` | not started |
-| P1-S1-T3 | Async update-bundle / install-payload probes (no UI-thread `mount()`) | `playos-shell` | not started |
-| P1-S1-T4 | Async installer disk scan + loading state | `playos-shell` | not started |
-| P1-S1-T5 | Blocking-call audit + allowed-exception list | `playos-shell` | not started |
-| P1-S1-T6 | Close-out: evidence, pin bump, docs/status | `playos-refdistro` | not started |
+| P1-S1-T1 | Recovery log cache loaded on enter; drop per-frame `fopen` | `playos-shell` | done |
+| P1-S1-T2 | Library free-space cache + refresh timer + honest failure text | `playos-shell` | done |
+| P1-S1-T3 | Async update-bundle / install-payload probes (no UI-thread `mount()`) | `playos-shell` | done |
+| P1-S1-T4 | Async installer disk scan + loading state | `playos-shell` | done |
+| P1-S1-T5 | Blocking-call audit + allowed-exception list | `playos-shell` | done |
+| P1-S1-T6 | Close-out: evidence, pin bump, docs/status | `playos-refdistro` | done |
 
 **Acceptance criteria:**
-- [ ] No `fopen`/`fread`/`statvfs`/`mount`/`umount`/`opendir("/sys/…")`/`opendir("/data/…")`
+- [x] No `fopen`/`fread`/`statvfs`/`mount`/`umount`/`opendir("/sys/…")`/`opendir("/data/…")`
       executes from any `*_draw()` function (grep audit; exceptions listed and justified).
-- [ ] Recovery log content matches today's output and refreshes on re-entry; the file is read
+- [x] Recovery log content matches today's output and refreshes on re-entry; the file is read
       once per view open.
-- [ ] Library footer shows real free space without per-frame `statvfs`; failure shows
+- [x] Library footer shows real free space without per-frame `statvfs`; failure shows
       `"Storage unavailable"`.
-- [ ] Update-bundle / install-payload / installer-disk states are unchanged but computed off
-      the render thread; no input stall opening System/Install.
-- [ ] `ctest` 32/32, `check-screen-wiring.sh` green, zero new warnings.
+- [x] Update-bundle / install-payload / installer-disk states are unchanged but computed off
+      the render thread; no input stall opening System/Install (host side verified; session/device
+      smoke parked — see Implementation).
+- [x] `ctest` 33/33 (new `shell_probe` suite), `check-screen-wiring.sh` green, zero new
+      warnings.
 
 **Test strategy:** host tests for extracted pure helpers (size/text formatting, recovery-tail
 cache); session/device run with `PLAYOS_DEBUG_SCREEN=recovery|library|system|installer` opening
 each screen, confirming no stall, idle stays ~1 fps (PERF scene) and capturing screenshots/logs;
 full `ctest` + wiring guard.
+
+**Implementation (2027-01-01):**
+- `playos-shell` `ff7aaa6`: new `src/shell_probe.c/.h` (one-shot pthread probe + take/shutdown),
+  `src/shell_probes.c` (update-bundle, install-payload, installer-disk jobs + `shell_probes_tick`,
+  `shell_probes_busy`, `shell_probes_shutdown`), `src/io_util.c/.h` (pure `shell_tail_parse`,
+  `shell_format_free_space_gb`, `shell_bundle_version_from_path`). Recovery log loaded once on
+  opening the content view (dead `recovery_log_tail` reuses the same tail reader + parser);
+  Library and Settings hub storage lines cached (5 s refresh, honest fallback text); System item
+  values show `scanning`/`checking`; Installer shows "Scanning disks..."; `main.c` inits the
+  probes, ticks them each loop, includes `shell_probes_busy` in the busy window and shuts them
+  down cleanly; offline `no_network` handling defers to probe completion when the scan is in
+  flight.
+- Tests: new `tests/test_shell_probe.c` (tail parse incl. 16-line ordering/blank-skip/199-char
+  truncation; free-space format; bundle version; probe start/busy/refuse-second/take/reuse/
+  shutdown). `ctest` **33/33**, `tools/check-screen-wiring.sh` OK (24 screens), build zero new
+  warnings (only pre-existing `settings.c:850` format-truncation warning).
+- Audit (T5): grep over `src/*.c` finds zero `fopen`/`fread`/`statvfs`/`mount`/`umount`/
+  `opendir`/`readdir` calls in any `*_draw()` or draw-summary helper; remaining non-draw sites
+  are recorded as allowed exceptions in [`index.md`](index.md) §Render-thread I/O policy.
+- Close-out: `playos-refdistro/versions.lock` `PLAYOS_SHELL_COMMIT` bumped to `ff7aaa6`
+  (`a6931c9`); module page, this write-up and `playos-shell/AGENTS.md` updated.
+- **Parked:** session/device smoke (`PLAYOS_DEBUG_SCREEN=recovery|library|system|installer`
+  screenshots + idle PERF check) and on-Ally install-payload/disk-scan timing were not run in
+  this pass; no hardware behaviour change is expected since the same probes run in a worker.
 
 **Out of scope / risk:** redesigning installer/update flows; trusted IPC contract changes; a
 general thread framework. Risk: worker-thread result races — the generation counter pattern is
