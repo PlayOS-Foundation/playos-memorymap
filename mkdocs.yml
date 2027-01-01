@@ -105,6 +105,10 @@ nav:
           - Dev quality: MODULES/shell/devquality.md
           - Issues: MODULES/shell/issues.md
           - Restructuring: MODULES/shell/restructure.md
+          - Review and maturity: MODULES/shell/maturity.md
+          - Phase 1 sprint write-ups: MODULES/shell/maturity-phase1.md
+          - Phase 2 sprint write-ups: MODULES/shell/maturity-phase2.md
+          - Phase 3 sprint write-ups: MODULES/shell/maturity-phase3.md
       - platform-api — libplayos:
           - Overview: MODULES/platform-api/index.md
           - Architecture: MODULES/platform-api/architecture.md

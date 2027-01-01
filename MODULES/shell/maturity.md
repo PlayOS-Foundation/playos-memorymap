@@ -1,0 +1,192 @@
+# playos-shell — review and maturity proposal
+
+> **scope** prioritized polish and maturity work for the shell module, derived from a full-tree review ·
+> **last-verified** 2027-01-01 · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **cost** ~4k tokens
+
+A read-only review of the whole shell tree on 2027-01-01: 24 enum screens, 28 `screen_*.c`,
+~41k lines in `src/` + `include/`, 32 host suites (all green), zero compiler warnings on
+rebuilt shell sources. Findings cite `playos-shell/<path>:<line>`. Complements
+[`index.md`](index.md), [`architecture.md`](architecture.md), [`devquality.md`](devquality.md),
+[`issues.md`](issues.md) and [`restructure.md`](restructure.md).
+
+## Verdict
+
+The shell is in good shape for an MVP: the token system is centralized with no stray hex
+colours, layout uses fractions/design units, `B`=back/`A`=select holds, `exit()` only appears in
+a forked scan child, idle settles at 1 fps via `poll()`, and the pure-model tests are meaningful.
+The debt clusters in four areas: blocking work on the render thread, dead/no-op UX paths,
+dispatch and state-ownership boilerplate, and quality infrastructure.
+
+## A. Correctness and robustness (highest value, mostly small fixes)
+
+1. **Per-frame blocking I/O in draw paths.** `screen_recovery.c:237-278` re-opens and reads the
+   last 8 KB of a log file *every drawn frame*; `screen_library_view.c:156-168` runs `statvfs()`
+   every frame for the footer. Move both to load-on-enter/cached refresh. This is the same class
+   as the still-open SHELL-05 (`screen_installer.c` `/sys/block` scan, `screen_settings.c:345-388`
+   `mount()` probe, `/data/updates` scan on screen entry) — the `mount()` call can stall the UI
+   outright and deserves to go to init or a worker thread.
+2. **Fabricated fallback value.** On `statvfs` failure `library_storage_text` reports
+   `"428 GB Free"` (`screen_library_view.c:166`) — it should show "Storage unavailable", never a
+   magic number.
+3. **Non-async-signal-safe signal handler.** `handle_signal` (`main.c:402-409`) calls
+   `PLAYOS_LOG_I` before setting the exit flag; reduce to setting an atomic flag and log after the
+   loop exits.
+4. **Input device recovery after suspend.** `input.c:1213-1219` reopens only the gamepad fd on
+   `ENODEV`; reserved and touch fds are never reopened. Also `shell_input_open_reserved_nodes`
+   (`input.c:389`) resets the count without closing prior fds, and the comment at `:375-383`
+   claims "exactly once" while the code opens every non-gamepad match.
+5. **Profile id validation gap.** `screen_users.c:213,218` copies the raw `id` into
+   `s->profile_id` and `PLAYOS_PROFILE_ID` even after `settings_set_profile` rejected it and fell
+   back to `default`. Use one validated canonical id for both.
+6. **Theme bugs.** The high-contrast accent lift (`*0.6+0.4`) is duplicated in two places
+   (`shell_theme.c:182-186` and `:326-330`); the focus ring ignores the chosen accent (`:212-214`
+   feeds `focus_*` from the XMB palette), so the accent picker preview doesn't match the actual
+   focus ring.
+7. **Shader edge cases.** Gradient shader divides by `range.y - range.x` which can approach zero
+   at small sizes and sets `s_gradient_ready` true even when uniforms resolved to `-1`
+   (`render_util.c:646,663-666`); the SDF path sets `id=0` without `UnloadShader` (`:166-202`).
+8. **Dead production code.** `hud_model_build` (`hud_model.c:70`) is called only by its test; five
+   `shell_*_state_reset` hooks in `shell_screen_state.c` (`home/library_view/time/media/profile`)
+   have no production caller — screens reset inline instead — while
+   `docs/stitch-screen-contract.md` still cites them and `test_shell_state` tests dead code.
+   Either wire them into screen entry or delete and update docs/tests.
+
+## B. UX consistency and polish
+
+1. **Key hints render nothing.** `ui_hint_bar_draw` / `ui_hint_row_draw` (`ui_chrome.c:109-125`)
+   are no-ops, yet ~20 call sites across about/installer/recovery/gallery/game detail/storage/time
+   still construct hint arrays. Either bring back a compact shared hint row (the screens still lay
+   out for it) or strip the dead hint plumbing. Same for `xmb_draw_hint_row` /
+   `xmb_draw_home_footer`.
+2. **Inconsistent destructive confirmation.** Power restart/off and gallery delete confirm on a
+   single A press; installer requires 3 s hold-A; recovery 1.5 s hold-A. Extract one
+   `ui_hold_confirm` model/component with a consistent threshold and reuse it.
+3. **Parallel toast systems.** `screen_gallery.c:60` and `screen_users.c:134` implement local
+   `show_message` variants alongside the shared `shell_toast_push`/`shell_set_toast`; converge on
+   the shared one.
+4. **Copy-pasted UI blocks.** Installer confirm flow is duplicated (`screen_installer.c:214-251`
+   vs `:313-340`); progress bar and hold-A gauge drawing are repeated in system/installer/recovery;
+   modal backdrop boilerplate repeats. Consolidate into shared helpers alongside the hold-confirm
+   work.
+5. **Stale placeholders.** The Settings hub's fallback toast
+   `"Storage & saves tools are coming soon"` (`screen_settings.c:655`) sits behind the now-real
+   Storage screen (`idx == 7`); remaining "coming soon" strings live in Media, Network Cloud tab,
+   Profile editing, Library sort. Either finish the cheap ones or standardize the "not available
+   yet" presentation.
+6. **Reduce-motion coverage is partial.** Only home/settings/media/users honor `reduce_motion`;
+   animated store/network/gallery/account/trophies/splash screens ignore it.
+7. **Text clipping consistency.** Dozens of `%.40s`/`%.60s` truncations duplicate the `_clipped`
+   renderer; pick one mechanism so names aren't silently cut at arbitrary widths.
+
+## C. Architecture and maintainability
+
+1. **Collapse the screen dispatch lists.** Adding a screen requires touching ~8 places in
+   `main.c` (scene name `:77-106`, enter `:1105-1130`, update `:1993-2018`, draw `:2083-2108`,
+   `hud_owns` `:2112-2144`, busy predicates `:2028-2055`, topbar section `:1010-1021`, debug routes
+   `:1243-1404`). A `struct shell_screen` descriptor table with function pointers and metadata
+   removes the drift risk; `tools/check-screen-wiring.sh` can keep guarding the table invariants.
+2. **State ownership reality.** `main.c` has ~12 file-scope mutable globals (four tones,
+   `g_audio_ready`, thumbnail, `g_game_foreground`, retry timers), plus `settings.c:43-50` keeps an
+   entire 8-variable global store outside `struct playos_shell`. Either fold these into the struct
+   (or a passed context) or relax and document the invariant honestly.
+3. **Split `main()`** (~860 lines, `main.c:1411-2271`) into init, loop, and event handlers; split
+   the largest update/draw functions (`screen_settings_update` ~342 lines,
+   `screen_network_view_draw` ~269, `screen_gallery_update` ~203).
+4. **Tokenize the recurring design-unit constants.** ~875 inline `* u` magic numbers remain in
+   screens (e.g. `xmb_ui.c:307-456` topbar pill/icon/gap sizes, `screen_leaderboard.c`). Define
+   tokens for pill heights, gaps, radii, icon sizes and migrate incrementally. Also drop the
+   duplicate `UI_FOCUS_SCALE`/`UI_FOCUS_SCALE_MOTION` (`shell_tokens.h:123`).
+5. **Logging/flag hygiene.** `downloads.c:586` uses `fprintf(stderr)` instead of the logging API.
+   CMake compiles with `-Wno-unused-parameter` only (`CMakeLists.txt:332`); tighten if feasible
+   after cleanup.
+
+## D. Quality infrastructure, assets and docs
+
+1. **No CI in this repo.** `CONTRIBUTING.md` claims `-Werror` and "CI layers 1–5", but there is no
+   `.github/` and flags are `-Wall -Wextra -Wno-unused-parameter`. Add a workflow (configure +
+   build + `ctest` + `check-screen-wiring.sh`), optionally `-Werror` and an ASan/UBSan job, or
+   correct the doc.
+2. **CMake test ergonomics.** Each test repeats its own source list (drift-prone), and the
+   `-UNDEBUG` loop hardcodes 27 test names so new suites silently skip the assert-enabled rebuild.
+   Replace with one `add_shell_test()` helper and loop over registered targets.
+3. **Close the screen/loop test gap (SHELL-01).** Extract pure logic that's currently trapped in
+   screens: installer disk predicates, gallery album path ops, recovery log-tail ring buffer, users
+   name validation, system action label/value tables. More powerfully, **add a headless smoke
+   harness** using the existing S135 session mode / headless Weston plus `playos session
+   --screenshot` to start the shell, navigate via injected input, and capture a few key screens —
+   that would convert much of today's Ally-only verification into CI-runnable evidence.
+4. **Documentation truth pass.** `README.md` still lists 5 screens and "Library default / Start
+   opens settings"; `AGENTS.md` says 30–31 suites (actual 32); memory-map says 21/28; and
+   `AGENTS.md`'s "do not read the filesystem for game metadata" contradicts both the shell spec's
+   Game Discovery section and the actual `/data/games` scan in `screen_library.c`/`library_live.c`.
+   Reconcile the contract and refresh the counts.
+5. **Asset compliance.** `assets/xmb/library/*.png` are third-party game covers with no
+   license/attribution (2.2 MB of the 6 MB asset tree); `PressStart2P-Regular.ttf` and
+   `VT323-Regular.ttf` lack license files. Either license/replace the covers or swap to original
+   art. Fonts ship full TTFs while only ~96 ASCII codepoints load (`render_util.c:737-757`) —
+   subsetting is a straightforward ~2 MB win and a prerequisite for any localization.
+6. **Long-run/power polish.** Backend timing uses `CLOCK_MONOTONIC` (`rcore_playos.c:585-591`), so
+   `elapsed_time`-driven timers (toasts, retry timers) freeze across suspend — decide if
+   `CLOCK_BOOTTIME` is wanted where wall-clock behavior matters.
+7. **Localization readiness.** All user-facing strings are hardcoded English in draw code; even if
+   no translation is planned, factoring strings out now is cheap compared to retrofitting later
+   (and links to font coverage above).
+
+## Phased sprint plan
+
+The proposal's three-wave sequencing is formalised as three sequential phases below. Sprint
+titles and summaries here are **placeholders**: each becomes a
+`playos-spec/src/sprints/**` document (and gets a spec numbering) when it is scheduled. Local
+IDs `P<n>-S<n>` map one phase to its sprints;
+"Covers" points at the findings in this page. Phases are ordered: Phase 2 builds on the shared
+helpers and cleanups from Phase 1, and Phase 3 on the CI/test groundwork.
+
+### Phase 1 — Correctness and guard-rails (Wave 1)
+
+Goal: stop render-thread stalls, close the small correctness and validation gaps, restore
+CI/test guard-rails, and remove dead or no-op UI paths. Low risk, mostly self-contained fixes;
+no architectural change.
+
+| Sprint | Placeholder title | Placeholder summary | Covers |
+|---|---|---|---|
+| P1-S1 | Render-thread I/O sweep | Move per-frame file work out of draw paths (Recovery log read once on enter, Library free-space cached with an honest "Storage unavailable" fallback) and defer blocking probes (Settings `mount()` payload check, Installer `/sys/block` scan, `/data/updates` scan) to init or a worker. | A1–A2, SHELL-05 |
+| P1-S2 | Input, signal and profile-id hardening | Make the signal handler async-signal-safe (flag only, log after loop exit); reopen reserved/touch fds after `ENODEV`/resume and close prior reserved fds on re-init; validate the profile id once and use the canonical value for `s->profile_id` and `PLAYOS_PROFILE_ID`. | A3–A5 |
+| P1-S3 | Theme and shader correctness | One high-contrast accent lift helper, accent-aware focus ring, gradient-shader range/uniform guards, and SDF shader release on the failure path. | A6–A7 |
+| P1-S4 | Dead-code and hint-plumbing cleanup | Wire the five `shell_*_state_reset` hooks into screen entry or delete them (with `test_shell_state`/docs), retire the dead `hud_model_build` path, and decide the hint-bar fate: restore a shared hint row or remove the ~20 dead hint call sites. | A8, B1 |
+| P1-S5 | Confirm and toast consistency | Extract one `ui_hold_confirm` model with a consistent threshold for power/gallery/installer/recovery actions, and converge gallery/users `show_message` onto `shell_toast_push`/`shell_set_toast`. | B2–B3 |
+| P1-S6 | CI and CMake test ergonomics | Add a `.github` workflow (configure + build + `ctest` + `check-screen-wiring.sh`, optional `-Werror`/sanitizer job) or correct `CONTRIBUTING.md`; replace per-test source lists with an `add_shell_test()` helper and loop `-UNDEBUG` over registered targets. | D1–D2 |
+| P1-S7 | Documentation truth pass | Refresh README/AGENTS/memory-map counts (screens, suites), fix the stale screen list and navigation text, and reconcile the "no runtime filesystem reads" rule with the spec's Game Discovery and `library_live.c` scan. | D4 |
+
+Detailed write-ups for each Phase 1 sprint: [`maturity-phase1.md`](maturity-phase1.md).
+
+### Phase 2 — Consistency and structure (Wave 2)
+
+Goal: reduce duplication in screens and dispatch, bring UX feedback rules into one system, and
+make the shell's structure match its documented invariants.
+
+| Sprint | Placeholder title | Placeholder summary | Covers |
+|---|---|---|---|
+| P2-S1 | Shared UI building blocks | Extract shared progress-bar, hold-A gauge, and modal-backdrop helpers; replace the duplicated installer confirm flow with one shared path built on P1-S5's confirm model. | B4 |
+| P2-S2 | Placeholder and copy sweep | Remove the stale Settings "Storage & saves tools are coming soon" fallback (Storage screen exists), finish or standardise the remaining "coming soon" surfaces, and unify text clipping on the `_clipped` renderer. | B5, B7 |
+| P2-S3 | Motion and visual-accessibility pass | Extend `reduce_motion` honouring to every animated screen (store, network, gallery, account, trophies, splash) and review focus/contrast with the palette and accent choices. | B6 |
+| P2-S4 | Screen registry and dispatch table | Introduce a `struct shell_screen` descriptor table replacing the ~8 parallel switch/strcmp lists in `main.c` (scene, enter, update, draw, `hud_owns`, busy, topbar, debug route), keeping `check-screen-wiring.sh` guarding it. | C1 |
+| P2-S5 | State ownership and `main.c` decomposition | Move the `main.c` file-scope globals and the `settings.c` global store into `struct playos_shell`/a context (or document the exception), and split `main()` plus the largest update/draw functions. | C2–C3 |
+| P2-S6 | Design-unit tokenization and flag hygiene | Tokenize recurring design-unit constants (topbar pill/icon/gap/radius sizes), drop the duplicate focus-scale token, replace `fprintf` logging in `downloads.c`, and tighten compiler flags where feasible. | C4–C5 |
+
+Detailed write-ups for each Phase 2 sprint: [`maturity-phase2.md`](maturity-phase2.md).
+
+### Phase 3 — Maturity and coverage (Wave 3)
+
+Goal: convert device-only verification into repeatable automation, finish asset compliance, and
+close the remaining long-run/localization gaps.
+
+| Sprint | Placeholder title | Placeholder summary | Covers |
+|---|---|---|---|
+| P3-S1 | Pure-model extraction and host tests | Extract screen-trapped logic into testable models with host suites: installer disk predicates, gallery album path ops, recovery log-tail ring buffer, users name validation, system action label/value tables. | D3 (models) |
+| P3-S2 | Headless shell smoke harness | Use S135 session mode / headless Weston and `playos session --screenshot` to boot the shell, inject navigation, and capture key screens in CI, replacing part of today's Ally-only verification. | D3 (harness) |
+| P3-S3 | Asset compliance and size | License or replace the third-party library cover art, add the missing font license files, and subset fonts to the used glyph set. | D5 |
+| P3-S4 | Suspend-safe time and long-run verification | Decide `CLOCK_BOOTTIME` vs `CLOCK_MONOTONIC` for elapsed timers across suspend, add a soak/perf-budget check, and record evidence. | D6 |
+| P3-S5 | Localization readiness | Extract user-facing strings into a resource seam with English defaults, aligned with font glyph coverage from P3-S3. | D7 |
+
+Detailed write-ups for each Phase 3 sprint: [`maturity-phase3.md`](maturity-phase3.md).

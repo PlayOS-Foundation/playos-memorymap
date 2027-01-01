@@ -208,4 +208,4 @@ in `include/shell.h`.
 | Network/System | `src/screen_network.c`, `screen_network_view.c`, `screen_system.c`, `screen_system_view.c` |
 | classic screens | `src/screen_{settings,gallery,game_detail,about,time,recovery,installer}.c` |
 | PERF record format/scene | `src/perf_stats.c/.h`, `src/main.c`, `playos-spec/src/performance-metrics.md` |
-| memory map | this page + [`architecture.md`](architecture.md), [`devquality.md`](devquality.md), [`issues.md`](issues.md), [`restructure.md`](restructure.md) |
+| memory map | this page + [`architecture.md`](architecture.md), [`devquality.md`](devquality.md), [`issues.md`](issues.md), [`restructure.md`](restructure.md), [`maturity.md`](maturity.md) |
