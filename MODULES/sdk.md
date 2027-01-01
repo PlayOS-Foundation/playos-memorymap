@@ -331,7 +331,7 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   **parked:** Rust/Zig compile checks (cargo/zig absent) and device cross-builds, Ally/
   emulator runs for the new starters, full Buildroot image rebuild.
 
-**SDK developer-platform follow-up (updated 2026-12-31; S127, S134 and S136 done; only optional S130/S131 remain)**
+**SDK developer-platform follow-up (updated 2027-01-01; S130 and S137 done; remaining S138 → S131 → S139)**
 - Remaining sprints: optional S130 assets/localization and S131 crash diagnostics. S129
   Raylib/SDL starter expansion and S132 delta/patch-based app updates (signed `.gpd`, CDC
   copy/insert, publisher auto-delta, separate signed `deltas.json` index + marketplace
@@ -353,11 +353,24 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   `points`/`target`), 10 s cloud timeouts, docs/runbooks, local-stack + live VPS
   verification.
 
+**Agent-native surface (S137, done 2027-01-01):** `playos context --json` →
+`playos-sdk-context-v1` (deterministic ≤96 KiB: API/header symbols, profiles, templates,
+manifest schema, 26 commands, 126-code catalogue, limits, docs); `playos explain <code>`
+→ `playos-explain-v1` for all 110 `CliError` codes + 8 check IDs + 8 asset findings
+(`codes.py`, drift-tested, `unknown_code` exit 2); `playos new` writes a deterministic
+per-project `AGENTS.md` (preserved unless `--force`); `playos mcp` is a stdlib stdio
+JSON-RPC 2.0 server (`2024-11-05`, `playos-sdk`, 17 strict-schema `sdk_*` tools with
+bounded child-process timeouts and no destructive tools); `playos session --screenshot
+FILE` captures via shell `SIGUSR1` screencopy with PNG metadata and stop-after-capture.
+Docs: `playos-tools/docs/agent-api.md`; contract:
+`playos-spec/src/sdk-agent-surface.md`. Remaining consumers: S138 (`sdk_asset_generate`),
+S131 (`sdk_crash`/`sdk_report`), S139 (`sdk_test` acceptance + screenshot).
+
 ## Target design
 
 ```text
 sdk/bin/playos (stdlib Python) + sdk/py/playos_cli
-  templates/ new/ validate/ check/ build/ run/ dev/ test --report/ ci init/ profile/ bench/ crash/ doctor/ lock update/ sdk info|fetch-emulator|install|use|update|list
+  templates/ new/ validate/ check/ asset check/ context/ explain/ mcp/ build/ run/ session/ dev/ test --report/ ci init/ profile/ bench/ crash/ doctor/ lock update/ sdk info|fetch-emulator|install|use|update|list
         │
         ├─ templates/ (canonical: gl-wsi, raylib-game, raylib-2d-starter, cpp-game, sdl3-game, vulkan-wsi, rust-game, zig-game)
         ├─ standalone SDK bundle: playos-sdk-<ver>-linux-x86_64.tar.xz
@@ -401,12 +414,16 @@ sdk/bin/playos (stdlib Python) + sdk/py/playos_cli
 | [Sprint 127](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-127.md) | Cloud saves + PlayOSUniverse SDK expansion — **done 2026-12-31** (`playos-cloud` `ef0b6cf`, `playos-platform-api` `0281208`, `playos-samples` `673a0c8`, `playos-tools` `7e6e825`; local Compose ticket→saves round-trip, Go/Postgres tests, sample builds; live VPS + Ally device run parked) | `playos-platform-api`, `playos-cloud`, `playos-tools`, `playos-samples`, `playos-refdistro` |
 | [Sprint 128](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-128.md) | SDK versioning/lockfile/cross-platform hosts — **done 2026-12-28** (`playos-tools` `fef63fe`, `playos-skills` `b2100ee`, `playos-refdistro` `2c772c5`) | `playos-tools`, `playos-refdistro`, `playos-spec`, `playos-skills` |
 | [Sprint 129](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-129.md) | Raylib/SDL starter expansion (SDL3 desktop host framework/Meson profile, C++/Raylib, Rust/Zig FFI, 8-template matrix) — **done 2026-12-28** (`playos-tools` `04f3974`, `playos-samples` `b023712`, `playos-refdistro` `53b2218`/`c1b31ed`, `playos-skills` `e049fc9`) | `playos-tools`, `playos-samples`, `playos-refdistro`, `playos-skills`, `playos-spec` |
-| [Sprint 130](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-130.md) | Asset/audio/localization pipeline — **specified 2026-12-28 (optional)** | `playos-tools`, `playos-samples`, `playos-spec` |
-| [Sprint 131](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-131.md) | Crash reporting/diagnostics/support bundles — **specified 2026-12-28 (optional)** | `playos-tools`, `playos-refdistro`, `playos-cloud`, `playos-spec` |
+| [Sprint 130](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-130.md) | Asset/audio/localization pipeline — **done 2027-01-01** (`playos-tools` `1da1fa8`, `playos-samples` `f703fd3`, `playos-skills` `1c07d46`, `playos-refdistro` `8ccf073`; `playos-asset-check-v1`, `docs/assets.md`) | `playos-tools`, `playos-samples`, `playos-spec` |
+| [Sprint 137](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-137.md) | Agent-native SDK surface (`context`, `explain`, project `AGENTS.md`, `playos mcp`, `session --screenshot`) — **done 2027-01-01** (`playos-tools` `244c8db`, `playos-skills` `5e36b1b`, spec `00d690b`; SDK tests 194/194, `check-sdk-docs.sh` 694/0; real Weston screenshot + MCP client interop parked) | `playos-tools`, `playos-spec`, `playos-skills` |
+| [Sprint 138](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-138.md) | Game recipes + procedural content kit — **specified 2027-01-01** (next; depends S130/S137) | `playos-tools`, `playos-samples`, `playos-spec` |
+| [Sprint 131](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-131.md) | Crash reporting/diagnostics/support bundles — **specified 2026-12-28, updated 2027-01-01 (optional)** | `playos-tools`, `playos-refdistro`, `playos-cloud`, `playos-spec` |
+| [Sprint 139](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-139.md) | Generated-game acceptance kit — **specified 2027-01-01** (depends S130/S137/S138/S131) | `playos-tools`, `playos-spec` |
 
 Dependency order: S90 → S91 → S92/S93 (may overlap) → S94 → S95 (done) → S122 (done) →
 S123 (done) → S128 (done) → S129 (done) → S125 (done) → S124 (done) → S126 (done) → S127
-(done); optional S130/S131. S127 is
+(done) → S134/S136/S135 (done) → S130 (done 2027-01-01) → S137 (done 2027-01-01) →
+S138 → S131 (optional) → S139. S127 is
 independent of the completed product/hardware lanes where noted in each sprint, with
 parallel waves in `roadmap.md`.
 
