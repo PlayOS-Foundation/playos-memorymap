@@ -85,7 +85,7 @@ part of today's Ally-only verification burden.
   (`--backend=headless-backend.so`) is already used by S137/S139 verification.
 - `PLAYOS_DEBUG_SCREEN=<name>` selects a start screen for screenshots without controller input
   (dev only, aliases in `main.c:1203-1398`).
-- Today: no host run of the shell screens in CI (`.github` absent — P1-S6 adds the workflow).
+- Today: `.github/workflows/shell-verify.yml` (P1-S6) runs host build + ctest, but no host run of the shell screens in CI.
 
 **Work packages:**
 - **P3-S2-T1 Smoke driver.** Add a repo script (e.g. `tools/smoke-session.sh` or Python) that
@@ -100,7 +100,7 @@ part of today's Ally-only verification burden.
 - **P3-S2-T3 Navigation smoke (best effort).** Where session-mode input injection is available
   (virtual pad/uinput), exercise D-pad/A/B and assert the screen changes; document what stays
   parked (overlay OSK, touch).
-- **P3-S2-T4 CI wiring.** Run the harness in the P1-S6 workflow on the host with Weston
+- **P3-S2-T4 CI wiring.** Run the harness in the `shell-verify` workflow (P1-S6) on the host with Weston
   installed; park explicitly (not fail) when Weston is unavailable; upload screenshots/logs as
   artifacts.
 - **P3-S2-T5 Docs.** Document the exact commands and the parked gaps in

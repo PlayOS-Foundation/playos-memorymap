@@ -154,7 +154,7 @@ adding a screen touches one place.
   `:2000-2023`; draw dispatch `:2091-2114`; `hud_owns` chain `:2119-2151`; busy predicates
   `:2034-2062`; `topbar_section_for_screen` `:998-1010`; debug-route `strcmp` chain
   `:1203-1398`.
-- `tools/check-screen-wiring.sh` (registered as CMake test at `CMakeLists.txt:580`) is the only
+- `tools/check-screen-wiring.sh` (registered as CMake test at `CMakeLists.txt:553`) is the only
   guard and greps enum/function presence; wiring 24 enum screens currently.
 - Adding a screen (e.g. SCREEN_STORAGE in S140) requires edits in all these lists.
 
@@ -243,7 +243,7 @@ token, route logging through the API and tighten compiler flags where feasible.
 - Duplicate token: `UI_FOCUS_SCALE` and `UI_FOCUS_SCALE_MOTION` both `1.05f`
   (`shell_tokens.h:122-123`).
 - Non-API logging: `downloads.c:583-588` `dl_store_log` calls `fprintf(stderr, …)`.
-- Compile flags: `-Wall -Wextra -Wno-unused-parameter` (`CMakeLists.txt:337`); hardcoded pixel
+- Compile flags: `-Wall -Wextra -Wno-unused-parameter` (`CMakeLists.txt:339`; `PLAYOS_WERROR`/`PLAYOS_SANITIZE` exist since P1-S6); hardcoded pixel
   bits remain in `render_util.c:252,308,319` (2 px AA margin) and `layout_math.c:18` (24 px
   HUD floor).
 

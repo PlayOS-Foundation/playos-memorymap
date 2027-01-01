@@ -96,7 +96,7 @@ graph LR
 | `src/render_math.c/.h` | P1-S3 pure gradient-span / uniform-validation shader helpers |
 | `src/hold_confirm.c/.h` | P1-S5 pure hold-to-confirm timing model (`shell_hold_confirm_*`) |
 | `assets/` | fonts (Inter, Space Grotesk, Ubuntu, Space Mono; OFL/UFL), XMB icons + boot logo SVG (`assets/xmb/boot/playos-logo.svg`) + 12 library covers, README/LICENSE files |
-| `docs/stitch-screen-contract.md`, `tools/check-screen-wiring.sh` | Stitch ↔ shell naming/token/component contract, screen skeleton/gap register, and the 23-screen wiring guard (ctest `screen_wiring`) |
+| `docs/stitch-screen-contract.md`, `tools/check-screen-wiring.sh`, `tools/check-test-flags.sh`, `.github/workflows/shell-verify.yml` | Stitch ↔ shell naming/token/component contract, screen skeleton/gap register, 23-screen wiring guard (ctest `screen_wiring`), `-UNDEBUG` audit and CI (verify/werror/sanitize) |
 | `protocols/playos-v1.xml` | mirror of the canonical XML in `playos-runtime` |
 
 ## Interfaces

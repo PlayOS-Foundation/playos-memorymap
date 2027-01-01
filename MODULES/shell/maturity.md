@@ -6,8 +6,8 @@
 >
 > **status (2027-01-01):** findings A1–A2 + SHELL-05 are implemented in P1-S1 (`ff7aaa6`),
 > A3–A5 in P1-S2 (`a2c092e`), A6–A7 in P1-S3 (`13d8755`), A8/B1 in P1-S4 (`561752e`,
-> pin `b57b136`), and B2–B3 in P1-S5 (`2280a2f`, pin `9e7a0b3`); line references in the
-> original finding text describe the pre-fix tree.
+> pin `b57b136`), B2–B3 in P1-S5 (`2280a2f`, pin `9e7a0b3`) and D1–D2 in P1-S6 (`afe3a8f`,
+> pin `896fd39`); line references in the original finding text describe the pre-fix tree.
 
 A read-only review of the whole shell tree on 2027-01-01: 24 enum screens, 28 `screen_*.c`,
 ~41k lines in `src/` + `include/`, 32 host suites (all green), zero compiler warnings on
@@ -103,7 +103,7 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    tokens for pill heights, gaps, radii, icon sizes and migrate incrementally. Also drop the
    duplicate `UI_FOCUS_SCALE`/`UI_FOCUS_SCALE_MOTION` (`shell_tokens.h:123`).
 5. **Logging/flag hygiene.** `downloads.c:586` uses `fprintf(stderr)` instead of the logging API.
-   CMake compiles with `-Wno-unused-parameter` only (`CMakeLists.txt:336`); tighten if feasible
+   CMake compiles with `-Wno-unused-parameter` (`CMakeLists.txt:339`; P1-S6 added `PLAYOS_WERROR`/`PLAYOS_SANITIZE`); tighten if feasible
    after cleanup.
 
 ## D. Quality infrastructure, assets and docs
@@ -167,7 +167,7 @@ no architectural change.
 
 Detailed, implementation-ready write-ups for each Phase 1 sprint (outcomes, locked decisions,
 task breakdown, test strategy, gotchas): [`maturity-phase1.md`](maturity-phase1.md).
-**P1-S1, P1-S2, P1-S3, P1-S4 and P1-S5 are implemented (2027-01-01, `ff7aaa6`, `a2c092e`, `13d8755`, `561752e`, `2280a2f`)**
+**P1-S1, P1-S2, P1-S3, P1-S4, P1-S5 and P1-S6 are implemented (2027-01-01, `ff7aaa6`, `a2c092e`, `13d8755`, `561752e`, `2280a2f`, `afe3a8f`)**
 — evidence and parked checks in their write-ups.
 
 ### Phase 2 — Consistency and structure (Wave 2)
