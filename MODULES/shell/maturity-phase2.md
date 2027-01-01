@@ -2,7 +2,7 @@
 
 > **scope** detailed write-ups for the six Phase 2 (Wave 2) sprints of the shell maturity plan ·
 > **last-verified** 2027-01-01 (realigned after P1) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
-> **cost** ~4.1k tokens
+> **cost** ~5.1k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
 [`maturity-phase1.md`](maturity-phase1.md). Every sprint below is a **placeholder write-up**:
@@ -22,45 +22,99 @@ deliverables: `shell_hold_confirm` + unified toasts (P1-S5), hint/footer removal
 **Goal:** extract the repeated modal / progress / gauge / confirm UI into shared helpers so
 screens stop copy-pasting the same math.
 
+**Primary outcome:** one `ui_bar_draw()`/`ui_hold_gauge_draw()` pair in `ui_chrome` drives every
+progress and hold bar, one `ui_modal_begin()` helper draws every confirm/modal backdrop+panel,
+and `installer_confirm_start()` is the single installer-start path.
+
+**Covers:** B4 · **Sequencing:** after P1-S5 (`shell_hold_confirm` model exists); P2-S5 splits
+the affected functions later. **Status:** placeholder — **implementation-ready (reviewed
+2027-01-01)**; not scheduled.
+
 **Evidence:**
-- Installer confirm path duplicated: `installer_confirm_start()` (`screen_installer.c:38-75`)
-  repeats the prepare_install / start_installer / error-card sequence inlined again in the
-  hold-A block (`screen_installer.c:132-181`, now fired by `shell_hold_confirm_update`).
-- Progress bars: `draw_progress_bar()` in `screen_system.c:524-538` (used `:642`), while
-  installer (`:380-397`), recovery (`:452-468`), Users (`users_draw_hold_bar` `:716-729`) and
-  gallery (`:786-806`) draw their own bar geometry.
-- Hold gauges now exist in all five modals via `shell_hold_confirm_progress()` (P1-S5);
-  this sprint extracts the shared *visual* gauge: installer `screen_installer.c:388-397`,
-  recovery `screen_recovery.c:460-468`, System `draw_hold_bar` `screen_system.c:540-552` used
-  `:649-652`, Users `:716-729` used `:1071,1264`, gallery `:786-806`.
-- Modal boilerplate: `ui_glass_modal_backdrop` + `ui_glass_panel` open-coded with repeated
-  size/position/radius math at `screen_system.c:623,632`, `screen_recovery.c:440-441`,
-  `screen_gallery.c:764-765,839-840,905-906,989`, `screen_users.c:1031-1045` (`users_draw_modal_box`,
-  used `:1060,1077,1120,1171,1231`) and `screen_installer.c:357`.
+- Installer confirm path duplicated: `installer_confirm_start()` (`screen_installer.c:38-75`,
+  no production caller today) and the hold-A completion block (`:132-181`) repeat the
+  `prepare_install` / `start_installer_target` / error-card sequence. The standalone path also
+  sets `install_stage_since` on error (`:55,61`), which the inline copy omits.
+- Progress bars: `draw_progress_bar()` in `screen_system.c:524-538` (used `:642`; keeps a 0.04
+  stub while percent is 0), installer install-progress bar (`screen_installer.c:236-250`), while
+  hold gauges are drawn inline/separately via `shell_hold_confirm_progress()` (P1-S5):
+  installer `:388-397`, recovery `screen_recovery.c:452-468`, System `draw_hold_bar`
+  `screen_system.c:540-552` used `:649-652`, Users `users_draw_hold_bar` `:716-729` used
+  `:1071,1264`, gallery `screen_gallery.c:786-806`.
+- Modal boilerplate: `ui_glass_modal_backdrop` + `ui_glass_panel` (radius
+  `h*UI_CARD_RADIUS_FRAC*1.8`) open-coded per modal: System `screen_system.c:623,632`
+  (0.52×(0.30 update/0.24)), Recovery `screen_recovery.c:440-441` (0.60×0.42), Gallery
+  `screen_gallery.c:764-765` (0.50×0.30), `:839-840` (0.52×0.64), `:905-906` (0.52×0.58), Users
+  `users_draw_modal_box` `screen_users.c:1031-1045` (five callers `:1060,1077,1120,1171,1231`),
+  Installer `screen_installer.c:357` (0.84×0.58 panel without backdrop). Gallery's OSK
+  backdrop-only block (`:989`) and regular non-modal panels (about/game_detail/settings/storage/
+  time/main) are out of scope.
+
+**Decisions locked:**
+1. **Pure geometry (layout_math).** Add `float layout_bar_fraction(float frac)` (clamp to
+   0..1; non-positive/NaN → 0) and `void layout_modal_box(float w, float h, float wfrac,
+   float hfrac, ui_rect *out)` (centered box) to `src/layout_math.[ch]`. Extend
+   `tests/test_layout_math.c` (0/half/1/negative/overflow + modal sizes) — no new suite.
+2. **Bar + gauge API (ui_chrome).** Add:
+   - `struct ui_bar_colors { float br, bg, bb, ba; float fr, fg, fb, fa; };`
+   - `void ui_bar_draw(float x, float y, float w, float h, float frac, float radius,
+     const struct ui_bar_colors *c);` — track = `br/bg/bb/ba`, fill = `fr/fg/fb/fa * frac`
+     (via `layout_bar_fraction`), radius 0 uses rectangles else rounded bars; no fill when
+     frac ≤ 0.
+   - `void ui_hold_gauge_draw(const struct shell_hold_confirm *hc, double now, float x,
+     float y, float w, float h, float radius, const struct ui_bar_colors *c);` — computes
+     `shell_hold_confirm_progress()` and calls `ui_bar_draw()`.
+   Adopt `ui_bar_draw` in System update progress (preserve the 0.04 stub in the caller),
+   installer install progress, and all five hold gauges; delete `draw_progress_bar`,
+   `draw_hold_bar`, `users_draw_hold_bar` and the inline bar blocks. Keep each caller's current
+   geometry/colours via `ui_bar_colors` (accent slot, danger, primary, bg alphas 0.10/0.30/0.35)
+   so visuals do not drift.
+3. **Modal helper (ui_chrome).** Add `void ui_modal_begin(struct playos_shell *s, float wfrac,
+   float hfrac, ui_rect *out)`: computes the centered box with `layout_modal_box`, draws
+   `ui_glass_modal_backdrop(w,h)` then focused `ui_glass_panel(..., h*UI_CARD_RADIUS_FRAC*1.8,
+   true, 1.0f)`, and returns the box. Adopt in System (0.52×0.30/0.24), Recovery (0.60×0.42),
+   Gallery confirm/albums/move (0.50×0.30, 0.52×0.64, 0.52×0.58), Users (replace all five
+   `users_draw_modal_box` calls and delete the wrapper), and Installer (0.84×0.58; gains the
+   missing backdrop and moves y from 0.20h to centered 0.21h — accepted one-time normalization,
+   record in before/after screenshots). Keep the Gallery OSK backdrop-only call and non-modal
+   panels as-is.
+4. **Installer dedupe.** In the hold-fire branch (`screen_installer.c:132-181`), call
+   `installer_confirm_start(s)` and return; delete the inlined sequence. The function already
+   clears `installer_confirm`/resets `installer_hold`, logs, runs the trusted prepare/start flow
+   (and settings fallback), and now also sets `install_stage_since` on error so
+   `INSTALL_CARD_HOLD_OFF` protects the error card.
+5. **Tests/verification.** Extend `tests/test_layout_math.c` (existing `add_shell_test()` target,
+   35 suites remain); `ui_chrome` drawing stays untested by host tests (no GL).
+   Before/after screenshots of: System update modal, Installer confirm + progress, Recovery
+   confirm, Users power/delete, Gallery confirm/albums/move (session/device).
 
 **Work packages:**
-- **P2-S1-T1 Shared progress bar.** One `ui_progress_bar_draw(x, y, w, h, percent, colours)`
-  in `ui_chrome`; adopt in System, Installer, Recovery (and any other bar).
-- **P2-S1-T2 Shared hold gauge.** A gauge renderer driven by the `shell_hold_confirm` progress
-  from P1-S5; adopt in installer/recovery and other confirm modals.
-- **P2-S1-T3 Shared modal helper.** One helper computing the safe-area box and drawing
-  backdrop + panel (e.g. `ui_modal_begin(s, wfrac, hfrac, &bx, &by, &bw, &bh)`); replace the
-  open-coded blocks in System, Recovery, Gallery, Users.
-- **P2-S1-T4 Installer confirm dedupe.** Keep a single `installer_confirm_start()` path and
-  have the P1-S5 hold completion call it; delete the inlined duplicate sequence
-  (`screen_installer.c:132-181`).
-- **P2-S1-T5 Tests.** Extract any pure geometry (modal box, bar fill clamp) to a host test
-  registered with `add_shell_test()` (extend `layout_math`/`ui_metrics` tests).
+- **P2-S1-T1 Progress bar.** `layout_bar_fraction` + `ui_bar_draw`; adopt System/installer
+  progress bars.
+- **P2-S1-T2 Hold gauge.** `ui_hold_gauge_draw`; adopt installer/recovery/System/Users/gallery.
+- **P2-S1-T3 Modal helper.** `layout_modal_box` + `ui_modal_begin`; adopt System/Recovery/
+  Gallery/Users/Installer; keep OSK backdrop-only.
+- **P2-S1-T4 Installer confirm dedupe.** Hold completion calls `installer_confirm_start()` and
+  returns; delete the duplicated sequence.
+- **P2-S1-T5 Tests.** Extend `test_layout_math.c` for bar clamp + modal box.
 
 **Acceptance criteria:**
-- [ ] One progress-bar drawing path; grep shows no duplicate bar math in system/installer/recovery.
-- [ ] One confirm-gauge renderer driven by the shared confirm model.
-- [ ] Modal backdrop/panel creation goes through one helper; no screen repeats the geometry block.
-- [ ] `installer_confirm_start()` is the only copy of prepare/start/error sequence.
-- [ ] `ctest` 35/35 (plus new pure tests), wiring green, zero warnings.
+- [ ] One bar-drawing path (`ui_bar_draw`) and one hold-gauge helper (`ui_hold_gauge_draw`);
+      grep shows no local bar geometry in system/installer/recovery/users/gallery.
+- [ ] One modal backdrop+panel path (`ui_modal_begin`); no screen repeats the centered
+      backdrop+panel geometry (non-modal panels and OSK backdrop-only excluded).
+- [ ] `installer_confirm_start()` is the only copy of the prepare/start/error sequence.
+- [ ] `test_layout_math` covers bar clamp/modal box; `ctest` 35/35, wiring green, zero warnings.
 
-**Verification:** host tests for pure helpers; before/after screenshots of one modal, one
-progress state and one confirm per affected screen (dev/session run) to prove visual parity.
+**Verification:** host tests for pure geometry; before/after screenshots per affected modal and
+progress/confirm state (dev/session) — include the Installer backdrop/1% shift.
+
+**Gotchas:** `ui_chrome.h` must include/forward `struct shell_hold_confirm`; do not fold
+non-modal `ui_glass_panel` panels or Gallery OSK backdrop into `ui_modal_begin`; keep the
+System progress 0.04 stub in the caller; `test_theme`/`test_settings` compile `screen_gallery.c`
+with `--gc-sections` (new ui_chrome calls stay unreachable and get dropped — verify link);
+`installer_confirm_start()` may switch screens in the no-trusted-IPC build, so call it and
+return immediately; keep `installer_confirm_start` declared in `shell.h:730`.
 
 **Risk:** drawing refactors can shift pixels — capture before/after screenshots per screen.
 
