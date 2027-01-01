@@ -331,8 +331,8 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   **parked:** Rust/Zig compile checks (cargo/zig absent) and device cross-builds, Ally/
   emulator runs for the new starters, full Buildroot image rebuild.
 
-**SDK developer-platform follow-up (updated 2027-01-01; S130, S137, S138 and S139 done; only optional S131 remains)**
-- Remaining sprints: optional S130 assets/localization and S131 crash diagnostics. S129
+**SDK developer-platform follow-up (updated 2027-01-01; S130, S137, S138 and S139 done; only optional S131 remains, implementation-ready reviewed 2027-01-01)**
+- Remaining sprint: optional S131 crash diagnostics (implementation-ready reviewed 2027-01-01, spec `98195c6`); S130 assets/localization is done 2027-01-01. S129
   Raylib/SDL starter expansion and S132 delta/patch-based app updates (signed `.gpd`, CDC
   copy/insert, publisher auto-delta, separate signed `deltas.json` index + marketplace
   storage, worker delta-first with full fallback) are **done 2026-12-28** (S132 host/Go/C
@@ -346,8 +346,8 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   `5937172` save crash recovery, `playos-cloud` `bb11921`/`f057034`/`e502a34` isolation
   test + runbook + limits docs, `playos-init` `f20d296` Landlock `/run/resolv.conf` DNS
   fix, refdistro tag `dev-v0.3.57`, Ally offline+reboot persistence and online save
-  round-trip. Only optional **S130 (assets/localization) → S131 (crash diagnostics)**
-  remain; S135 Desktop-Hosted PlayOS Session is specified 2026-12-31. **S136 is done
+  round-trip. S130 is done 2027-01-01; only optional **S131 (crash diagnostics; implementation-ready
+  reviewed 2027-01-01)** remains; S135 Desktop-Hosted PlayOS Session is done 2026-12-31. **S136 is done
   2026-12-31**: `sync-cloud-defs.sh` catalog reconcile, achievement defaults
   (`points`→0, `target`→1) + SDK validator/schema required fields (`min`/`max`,
   `points`/`target`), 10 s cloud timeouts, docs/runbooks, local-stack + live VPS
@@ -439,13 +439,13 @@ sdk/bin/playos (stdlib Python) + sdk/py/playos_cli
 | [Sprint 130](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-130.md) | Asset/audio/localization pipeline — **done 2027-01-01** (`playos-tools` `1da1fa8`, `playos-samples` `f703fd3`, `playos-skills` `1c07d46`, `playos-refdistro` `8ccf073`; `playos-asset-check-v1`, `docs/assets.md`) | `playos-tools`, `playos-samples`, `playos-spec` |
 | [Sprint 137](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-137.md) | Agent-native SDK surface (`context`, `explain`, project `AGENTS.md`, `playos mcp`, `session --screenshot`) — **done 2027-01-01** (`playos-tools` `244c8db`, `playos-skills` `5e36b1b`, spec `00d690b`; SDK tests 194/194, `check-sdk-docs.sh` 694/0; real Weston screenshot + MCP client interop parked) | `playos-tools`, `playos-spec`, `playos-skills` |
 | [Sprint 138](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-138.md) | Game recipes + procedural content kit — **done 2027-01-01** (`playos-tools` `7c6746b` + `1e06409`/`ccd423e`/`fb3b303`, `playos-skills` `b8a5140`, `playos-refdistro` `412fbd8`/`6e02570`, spec `de7a454`; ROG Ally controller/lose/win/best-score + SDK bundle verification; `game-recipe-v1`/`recipe.valid`, `raylib-recipe` + 3 packs, `playos asset generate`, 9 templates/131 codes/18 MCP tools; 207 tests, 797 checks, 3-pack headless-Weston screenshots; SDL3 runtime/gamepad/Ally parked) | `playos-tools`, `playos-spec`, `playos-skills`, `playos-refdistro` |
-| [Sprint 131](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-131.md) | Crash reporting/diagnostics/support bundles — **specified 2026-12-28, updated 2027-01-01 (optional)** | `playos-tools`, `playos-refdistro`, `playos-cloud`, `playos-spec` |
+| [Sprint 131](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-131.md) | Crash reporting/diagnostics/support bundles — **specified 2026-12-28; implementation-ready reviewed 2027-01-01 (optional)** (`playos report` 27th CLI + additive `playos crash` + `run --profile device` crash summary, deterministic redacted `.tar.gz` + `playos-crash-report-v1`, MCP 20 tools, S139 report-hint activation; cloud upload parked) | `playos-tools`, `playos-spec`, `playos-skills` |
 | [Sprint 139](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-139.md) | Generated-game acceptance kit — **done 2027-01-01** (`playos-tools` `7c38800`, `playos-skills` `5e9cdd3`, spec `6eb5e32`; `playos test --acceptance`, `playos-acceptance-v1`, private headless Weston, fixtures, MCP `sdk_test` options; 221 tests, 841 checks; pixel-baseline/host-profile/device acceptance parked) | `playos-tools`, `playos-spec`, `playos-skills` |
 
 Dependency order: S90 → S91 → S92/S93 (may overlap) → S94 → S95 (done) → S122 (done) →
 S123 (done) → S128 (done) → S129 (done) → S125 (done) → S124 (done) → S126 (done) → S127
 (done) → S134/S136/S135 (done) → S130 (done 2027-01-01) → S137 (done 2027-01-01) →
-S138 (done 2027-01-01) → S139 (done 2027-01-01); optional S131 remains. S127 is
+S138 (done 2027-01-01) → S139 (done 2027-01-01); optional S131 remains (implementation-ready reviewed 2027-01-01). S127 is
 independent of the completed product/hardware lanes where noted in each sprint, with
 parallel waves in `roadmap.md`.
 
