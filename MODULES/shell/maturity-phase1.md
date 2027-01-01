@@ -374,57 +374,42 @@ warnings. Pin `b57b136`. **Parked:** session/device smoke of Library, Time, prof
 **Goal:** one destructive/power confirm gesture policy and one toast system across the shell.
 
 **Primary outcome:** one `shell_hold_confirm` model drives every covered confirm with the
-duration table below; System/Users power cycle, update restart, profile delete and gallery
+documented duration table; System/Users power cycle, update restart, profile delete and gallery
 deletes require a hold; gallery/users toasts use `shell_toast_push`/`shell_set_toast`.
 
 **Covers:** B2–B3 · **Sequencing:** independent; P2-S1-T2 reuses the model and adds the shared
-gauge renderer. **Status:** placeholder — **implementation-ready (reviewed 2027-01-01)**; not
-scheduled.
+gauge renderer. **Status:** implemented 2027-01-01 (`playos-shell` `2280a2f`, pin
+`playos-refdistro` `9e7a0b3`).
 
-**Evidence:**
+**Evidence (pre-fix):**
 - Existing holds: installer `INSTALLER_HOLD_SECONDS 3.0` (`screen_installer.c:31`, logic
   `:130-194`, gauge `:391-396`); recovery 1.5 s hold (`screen_recovery.c:356-374`, gauge
   `:464-468`).
 - Single-A confirms: System power restart/off (`screen_system.c:420-436`) and Restart-to-apply
-  (`:367-378`) in the shared modal (`:365-437`; draw `:571-676`; also called from
-  `screen_settings.c:436-439,2293-2294,2313-2314`, `screen_system_view.c:221-224,474`); Users
-  power restart/turn off (`screen_users.c:552-593`, draw `:1029-1040`) and profile delete
-  (`:641-651`, draw `:1183-1228`); gallery screenshot/album delete (`screen_gallery.c:429-455`,
-  modal `:743-776`, opened `:493,614`).
-- Local toasts duplicate the shared one: `screen_gallery.c:59-64` (fields
-  `shell_screen_state.h:187-188`, drawn `screen_gallery.c:955-969`) and `screen_users.c:133-138`
-  (fields `shell_screen_state.h:164-165`, drawn `screen_users.c:1312-1325`, busy `:1238`);
-  shared `shell_toast_push`/`shell_set_toast`/`shell_toast_draw` at `main.c:828-871`, drawn
-  after the screen at `main.c:2166-2167`.
+  (`:367-378`) in the shared modal (`:571-676`); Users power (`screen_users.c:552-593`) and
+  profile delete (`:641-651`); gallery screenshot/album delete (`screen_gallery.c:429-455`).
+- Local toasts duplicated the shared one: `screen_gallery.c:59-64` + draw `:955-969`;
+  `screen_users.c:133-138` + draw `:1312-1325` + busy `:1238`; shared
+  `shell_toast_push`/`shell_set_toast`/`shell_toast_draw` (`main.c:828-871`).
 
 **Decisions locked:**
-1. **Covered actions (hold A; B cancels):** installer disk erase 3.0 s; recovery factory reset /
-   rollback 1.5 s; System restart/power-off 1.5 s; System Restart-to-apply 1.5 s; Users power
-   restart/turn-off 1.5 s; Users delete profile (both options) 1.5 s; gallery screenshot/album
-   delete 1.5 s. Default `SHELL_HOLD_CONFIRM_DEFAULT_S` 1.5 s in `hold_confirm.h`; installer
-   keeps 3.0 s. Exempt (unchanged): suspend/rest mode, recovery menu Reboot/Shutdown, Store
-   uninstall, account unlink, update download/apply/dismiss/retry (restart is hold-gated).
-2. **Model API:** new pure `src/hold_confirm.[ch]`: `struct shell_hold_confirm { double
-   started_at, duration; }` (0 = idle); `shell_hold_confirm_reset(hc)`;
-   `bool shell_hold_confirm_update(hc, bool held, double now, double seconds)` (starts on first
-   held frame, cancels on release, returns true once at threshold and clears);
-   `float shell_hold_confirm_progress(hc, now)` (clamped 0..1). Callers pass `s->elapsed_time`.
-   Fields: `installer_hold` replaces `installer_hold_start` (`shell.h:411`), `recovery_hold`
-   replaces `recovery_hold_start` (`:285`), `power_hold` for the shared System modal
-   (`:354,371`), `shell_users_state.power_hold`+`.delete_hold`, `shell_gallery_state.confirm_hold`
-   (state header includes `hold_confirm.h`). Reset on modal open/cancel; a hold already down
-   when a modal opens counts (as installer today); `INSTALL_CARD_HOLD_OFF` (`shell.h:405`,
-   `screen_installer.c:105`) still protects the install end cards.
-3. **Confirm UI:** installer/recovery gauges read `shell_hold_confirm_progress()`; add the same
-   bar + hold cue to System, Users power/delete and gallery modals (P2-S1-T2 unifies the
-   renderer). System label `A Confirm`/`A Restart` → hold cue; gallery gains `Hold A to delete`
-   / `Hold A to delete album`.
-4. **One toast:** gallery/users `show_message` bodies call `shell_toast_push(s, msg, secs)`
-   (keep 3.0 / 3.5 s); delete `gallery.message*`/`users.message*` fields, local draw blocks
-   (`screen_gallery.c:955-969`, `screen_users.c:1312-1325`), users busy clause (`:1238`; main
-   `toast_until` at `main.c:2037` keeps full rate) and `test_shell_state.c:104,108` asserts.
-   Shared toast draws at the top slot (`main.c:858-859`) after the screen, so gallery viewer
-   mode also shows toasts.
+1. **Covered actions (hold A; B cancels):** installer disk erase 3.0 s; recovery factory
+   reset/rollback, System restart/power-off, System Restart-to-apply, Users power
+   restart/turn-off, Users delete profile (both options) and gallery screenshot/album delete
+   1.5 s (`SHELL_HOLD_CONFIRM_DEFAULT_S`). Exempt: suspend/rest mode, recovery menu
+   Reboot/Shutdown, Store uninstall, account unlink, update download/apply/dismiss/retry.
+2. **Model API:** pure `src/hold_confirm.[ch]`: `struct shell_hold_confirm { started_at,
+   duration; }` (0 = idle); `shell_hold_confirm_reset`; `shell_hold_confirm_update(hc, held,
+   now, seconds)` (starts on first held frame, cancels on release, fires once at threshold and
+   clears); `shell_hold_confirm_progress(hc, now)` (clamped 0..1). Fields: `installer_hold`,
+   `recovery_hold`, `power_hold` (shared System modal), `users.power_hold`/`delete_hold`,
+   `gallery.confirm_hold`; reset on modal open/cancel; press held through modal open counts;
+   `INSTALL_CARD_HOLD_OFF` preserved for install end cards.
+3. **Confirm UI:** all covered modals draw a hold bar + hold cue; System action label `HOLD A`;
+   gallery modal `Hold A to delete`/`Hold A to delete album`.
+4. **One toast:** gallery/users `show_message` calls `shell_toast_push` (3.0 / 3.5 s); local
+   message fields, draw blocks, users busy clause and `test_shell_state.c:104,108` asserts
+   removed; shared top toast also covers gallery viewer mode.
 
 **Required repositories:** `playos-shell` (code + tests); `playos-refdistro` (pin);
 `playos-memorymap` (module page).
@@ -433,35 +418,43 @@ scheduled.
 
 | Task ID | Task | Primary repo | Status |
 |---|---|---|---|
-| P1-S5-T1 | `shell_hold_confirm` pure model + `test_hold_confirm` (CMake target, `SHELL_SOURCES`, `-UNDEBUG` list) | `playos-shell` | not started |
-| P1-S5-T2 | Installer + recovery adopt model/fields (keep 3.0 / 1.5 s gauges) | `playos-shell` | not started |
-| P1-S5-T3 | System power/update-restart, Users power/delete, gallery delete hold + gauges; add gallery confirm to main busy | `playos-shell` | not started |
-| P1-S5-T4 | Migrate gallery/users toasts; delete local fields/draw/busy/test asserts | `playos-shell` | not started |
-| P1-S5-T5 | Close-out: evidence, pin bump, docs/status | `playos-refdistro` | not started |
+| P1-S5-T1 | `shell_hold_confirm` pure model + `test_hold_confirm` (CMake target, `SHELL_SOURCES`, `-UNDEBUG` list) | `playos-shell` | done |
+| P1-S5-T2 | Installer + recovery adopt model/fields (keep 3.0 / 1.5 s gauges) | `playos-shell` | done |
+| P1-S5-T3 | System power/update-restart, Users power/delete, gallery delete hold + gauges; add gallery confirm to main busy | `playos-shell` | done |
+| P1-S5-T4 | Migrate gallery/users toasts; delete local fields/draw/busy/test asserts | `playos-shell` | done |
+| P1-S5-T5 | Close-out: evidence, pin bump, docs/status | `playos-refdistro` | done |
 
 **Acceptance criteria:**
-- [ ] Every covered action uses `shell_hold_confirm` with its duration; no tap-confirm remains
+- [x] Every covered action uses `shell_hold_confirm` with its duration; no tap-confirm remains
       for those actions; installer end-card hold-off preserved.
-- [ ] Confirm modals show a hold bar + cue while held; gallery confirm forces full rate (main
+- [x] Confirm modals show a hold bar + cue while held; gallery confirm forces full rate (main
       busy includes it).
-- [ ] Gallery and Users use the shared toast; local message fields/draw removed; no duplicate
+- [x] Gallery and Users use the shared toast; local message fields/draw removed; no duplicate
       rendering paths remain.
-- [ ] Host test covers progress 0/half/full, fire once, cancel on release, re-arm, reset.
-- [ ] `ctest` 35/35 (34 + `hold_confirm`), wiring green, zero new warnings.
+- [x] Host test covers progress 0/half/full, fire once, cancel on release, re-arm, reset.
+- [x] `ctest` 35/35 (34 + `hold_confirm`), wiring green, zero new warnings.
 
-**Test strategy:** new `tests/test_hold_confirm.c` for the cases above; `test_shell_state`
-updated for removed fields/hold reset; session/device screenshots of System power confirm,
+**Test strategy:** new `tests/test_hold_confirm.c` for the pure model; `test_shell_state`
+updated for hold fields/removed message asserts; session/device screenshots of System power,
 Users power/delete, gallery delete and installer confirm modals (idle + mid-hold) and a
 gallery/users toast. `test_theme`/`test_settings` compile `screen_gallery.c` with
-`--gc-sections` — verify they link; else add `src/hold_confirm.c` to those targets.
+`--gc-sections` — verified they link.
 
-**Gotchas:** the System modal update/draw is shared by System and Settings, so converting
-`screen_system_update_modal`/`screen_system_draw_modal` covers both; power-confirm and
-update-restart are mutually exclusive — reset on open; input is level-based
-(`shell_input_button_held`); gallery confirm is not in main's busy set (`main.c:2034-2062`) —
-add it (Users UM_POWER/UM_DELETE already busy via `screen_users_busy`, `mode != UM_PICKER`);
-`draw_viewer` returns early (`screen_gallery.c:932-935`) so local toasts missed viewer mode;
-don't dedupe `installer_confirm_start` here (P2-S1-T4).
+**Gotchas:** System modal update/draw is shared by System and Settings; power-confirm and
+update-restart are mutually exclusive (reset `power_hold` on open); input is level-based
+(`shell_input_button_held`); gallery confirm was missing from main's busy set (added); Users
+UM_POWER/UM_DELETE are busy via `screen_users_busy` (`mode != UM_PICKER`); `draw_viewer` early
+return hid local toasts; `installer_confirm_start` dedupe stays in P2-S1-T4.
+
+**Implementation (2027-01-01):** `playos-shell` `2280a2f`: new `src/hold_confirm.[ch]` +
+`tests/test_hold_confirm.c`, `SHELL_SOURCES`, CMake test target and `-UNDEBUG` entry; installer
+3.0 s and recovery 1.5 s now use the model (fields replaced); System power/restart-to-apply,
+Users power/profile-delete and gallery screenshot/album delete gate on holds with progress bars
+and cues; `main.c` busy set includes `gallery.confirm_kind`; gallery/users toasts migrated to
+`shell_toast_push` with local fields/draw/busy removed; `test_shell_state` updated; `AGENTS.md`
+and stitch contract document the policy. Verification: build clean (no new warnings), `ctest`
+35/35, `check-screen-wiring.sh` OK (24 screens). Close-out: pin `9e7a0b3`. **Parked:**
+session/device screenshots of the confirm modals and toasts.
 
 ---
 
@@ -479,16 +472,17 @@ and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
 **Evidence:**
 - No `.github/` in `playos-shell`; `CONTRIBUTING.md` claims `-Werror` in CI and "all CI layers
   1–5 must pass before merge".
-- `CMakeLists.txt:335-337` — flags are `-Wall -Wextra -Wno-unused-parameter`; no `-Werror`, no
+- `CMakeLists.txt:336-338` — flags are `-Wall -Wextra -Wno-unused-parameter`; no `-Werror`, no
   sanitizer option.
-- Test registration repeats source lists per test (`CMakeLists.txt:357-707`, 34 `add_test()`
+- Test registration repeats source lists per test (`CMakeLists.txt:358-718`, 35 `add_test()`
   entries; e.g. `test_theme` enumerates `src/settings.c src/gallery_scan.c src/screen_gallery.c
   …`).
-- `CMakeLists.txt:702-706` — the `-UNDEBUG` loop hardcodes 28 of the 34 test names (it
-  includes `test_shell_probe`/`test_fd_table`/`test_render_math` from P1-S1..S3), so the other
-  six (`test_downloads`, `test_screen_wiring`, `test_shell_paths`, `test_store_icons`,
-  `test_store_model`, `test_transition`) silently skip the assert-enabled rebuild.
-- `screen_wiring` test (`CMakeLists.txt:579`) runs `tools/check-screen-wiring.sh`.
+- `CMakeLists.txt:713-717` — the `-UNDEBUG` loop hardcodes 29 of the 35 test names (it
+  includes `test_shell_probe`/`test_fd_table`/`test_render_math`/`test_hold_confirm` from
+  P1-S1..S5), so the other six (`test_downloads`, `test_screen_wiring`, `test_shell_paths`,
+  `test_store_icons`, `test_store_model`, `test_transition`) silently skip the assert-enabled
+  rebuild.
+- `screen_wiring` test (`CMakeLists.txt:580`) runs `tools/check-screen-wiring.sh`.
 - CI prerequisites (`CMakeLists.txt:13-56`): pkg-config `wayland-client`/`wayland-egl`/`egl`/
   `glesv2` + `wayland-scanner`, `libplayos` (`playos-platform-api`, stub build needs ALSA
   headers) and `../playos-runtime` (`libplayos-trusted`/`libplayos-store`, or
@@ -502,8 +496,8 @@ and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
    to state exactly what runs.
 2. **CMake helper:** one `add_shell_test(name sources...)` owning executable, include dirs,
    `_POSIX_C_SOURCE`/`_DEFAULT_SOURCE` where needed, `-Wall -Wextra -UNDEBUG` (plus
-   `-Werror` when `PLAYOS_WERROR=ON`) and `add_test`; migrate all registered tests (34 after
-   P1-S4; + `hold_confirm` if P1-S5 landed) and delete the hardcoded `foreach`.
+   `-Werror` when `PLAYOS_WERROR=ON`) and `add_test`; migrate all 35 tests and delete the
+   hardcoded `foreach`.
 3. **Assert-guard verification:** `tools/check-test-flags.sh` asserts every `test_*` target
    carries `-UNDEBUG` (via `compile_commands.json` or CMake target properties) and runs in CI.
 4. **Dependencies in CI:** the workflow provides the `libplayos`/trusted-IPC headers
@@ -518,7 +512,7 @@ and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
 | Task ID | Task | Primary repo | Status |
 |---|---|---|---|
 | P1-S6-T1 | `.github/workflows/shell-verify.yml` (build + ctest + wiring guard) | `playos-shell` | not started |
-| P1-S6-T2 | `add_shell_test()` helper; migrate all tests (34+); delete hardcoded loop | `playos-shell` | not started |
+| P1-S6-T2 | `add_shell_test()` helper; migrate all 35 tests; delete hardcoded loop | `playos-shell` | not started |
 | P1-S6-T3 | `tools/check-test-flags.sh` and CI step verifying `-UNDEBUG` | `playos-shell` | not started |
 | P1-S6-T4 | `PLAYOS_WERROR`/`PLAYOS_SANITIZE` options + `CONTRIBUTING.md` truth pass | `playos-shell` | not started |
 | P1-S6-T5 | Close-out: evidence, docs/status | `playos-memorymap` | not started |
@@ -528,10 +522,9 @@ and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
 - [ ] `-Werror` job exists or `CONTRIBUTING.md` no longer claims it.
 - [ ] Adding a host test = one `add_shell_test()` call; `-UNDEBUG` applies automatically to all
       registered tests (verified by the check script).
-- [ ] `ctest` passes locally and in CI for the current suite count (34/34 after P1-S4; 35/35
-      once P1-S5's `hold_confirm` suite exists).
+- [ ] `ctest` 35/35 passes locally and in CI.
 
-**Test strategy:** local `ctest` (current count) and `tools/check-test-flags.sh`; the CI run on the PR is
+**Test strategy:** local `ctest` 35/35 and `tools/check-test-flags.sh`; the CI run on the PR is
 the acceptance evidence; verify a deliberately failing assert is caught (add a temporary probe
 test under the helper, confirm failure, remove it).
 
@@ -559,13 +552,13 @@ scheduled.
 - `README.md` still lists 5 screens (`README.md:20-26`), "Start opens settings" (`:35`) and
   links `playos-spec/playos-shell-spec.md` (`:48`) instead of `.../src/playos-shell-spec.md`;
   there are 24 enum screens.
-- After P1-S4 the shell `AGENTS.md` counts are current: `AGENTS.md:6` says `ctest 34/34` and
-  `:213` says "34 suites" (34 `add_test()`; re-derive after P1-S5/S6).
-- `index.md:24` says "122 C/header files, ~38.4k lines …, 28 host test suites" (post-P1-S4
-  actual 141 files, ~41.2k lines, 34 suites; re-derive after P1-S5/S6) and `:98` says
+- After P1-S5 the shell `AGENTS.md` counts are current: `AGENTS.md:6` says `ctest 35/35` and
+  `:216` says "35 suites" (35 `add_test()`; re-derive after P1-S6).
+- `index.md:24` says "122 C/header files, ~38.4k lines …, 28 host test suites" (post-P1-S5
+  actual 143 files, ~41.4k lines, 35 suites; re-derive after P1-S6) and `:98` says
   "23-screen wiring guard" (guard reports 24); `devquality.md:20,21,32` says "28"/"21" suites
-  — actual 34.
-- `AGENTS.md:363`: "Do not read from the filesystem for game metadata at runtime…" contradicts
+  — actual 35.
+- `AGENTS.md:366`: "Do not read from the filesystem for game metadata at runtime…" contradicts
   `playos-spec/src/playos-shell-spec.md:167-180` (Game Discovery scans the games root for
   `manifest.json`, pseudo-code calls it `playos_storage_get_games_root()`) and the code
   (`screen_library.c:307,313` using the real API `playos_storage_get_games_path()`,
@@ -581,10 +574,10 @@ scheduled.
    games root (`playos_storage_get_games_path()`) for `manifest.json` on startup/refresh.
    Rewrite the AGENTS "What NOT to Do" bullet to state that allowed path; optionally fix the
    spec pseudo-code's `_root` name to `_path` (`playos_storage.h:114`).
-3. **Counts:** derive at edit time (`ctest --test-dir build -N` = 34 post-P1-S4, + P1-S5/S6;
-   `tools/check-screen-wiring.sh` = 24). AGENTS counts were corrected to 34 by P1-S4 (verify
-   after S5/S6); update `MODULES/shell/index.md`, `devquality.md` (suite/file/line counts and
-   the 23→24 wiring note), and refresh their `last-verified`.
+3. **Counts:** derive at edit time (`ctest --test-dir build -N` = 35 post-P1-S5; + P1-S6
+   changes; `tools/check-screen-wiring.sh` = 24). AGENTS counts were corrected to 35 by P1-S5
+   (verify after S6); update `MODULES/shell/index.md`, `devquality.md` (suite/file/line counts
+   and the 23→24 wiring note), and refresh their `last-verified`.
 4. **Scope:** docs-only; no code change.
 
 **Required repositories:** `playos-shell` (`README.md`, `AGENTS.md`); `playos-memorymap`

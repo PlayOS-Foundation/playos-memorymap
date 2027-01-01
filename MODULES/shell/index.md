@@ -94,6 +94,7 @@ graph LR
 | `src/shell_probe.c/.h`, `src/shell_probes.c`, `src/io_util.c/.h` | P1-S1 one-shot async probe worker + update-bundle / install-payload / installer-disk jobs and pure tail-parse / free-space / bundle-version helpers |
 | `src/fd_table.c/.h` | P1-S2 path-keyed reserved-evdev fd table (dedup / close-all) |
 | `src/render_math.c/.h` | P1-S3 pure gradient-span / uniform-validation shader helpers |
+| `src/hold_confirm.c/.h` | P1-S5 pure hold-to-confirm timing model (`shell_hold_confirm_*`) |
 | `assets/` | fonts (Inter, Space Grotesk, Ubuntu, Space Mono; OFL/UFL), XMB icons + boot logo SVG (`assets/xmb/boot/playos-logo.svg`) + 12 library covers, README/LICENSE files |
 | `docs/stitch-screen-contract.md`, `tools/check-screen-wiring.sh` | Stitch ↔ shell naming/token/component contract, screen skeleton/gap register, and the 23-screen wiring guard (ctest `screen_wiring`) |
 | `protocols/playos-v1.xml` | mirror of the canonical XML in `playos-runtime` |
@@ -135,7 +136,7 @@ python3 ../playos-tools/tools/playos-dev/playos_dev.py --host <ally> deploy \
 ```
 
 Host suites: `library_view theme timezone settings gallery update_flow transition downloads
-shader_compat sdf_math svg layout_math library_model home_model json_util shell_state
+shader_compat sdf_math svg layout_math hold_confirm library_model home_model json_util shell_state
 hud_model icons screen_wiring perf_stats`. Verification on device: [`../../RECIPES/05-verify-on-ally.md`](../../RECIPES/05-verify-on-ally.md);
 debug screens via `PLAYOS_DEBUG_SCREEN=<name>` (dev file `/data/config/shell-debug-screen`).
 

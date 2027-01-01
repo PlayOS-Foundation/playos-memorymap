@@ -51,7 +51,7 @@ screens stop copy-pasting the same math.
 - [ ] One confirm-gauge renderer driven by the shared confirm model.
 - [ ] Modal backdrop/panel creation goes through one helper; no screen repeats the geometry block.
 - [ ] `installer_confirm_start()` is the only copy of prepare/start/error sequence.
-- [ ] `ctest` 34/34 (plus new pure tests), wiring green, zero warnings.
+- [ ] `ctest` 35/35 (plus new pure tests), wiring green, zero warnings.
 
 **Verification:** host tests for pure helpers; before/after screenshots of one modal, one
 progress state and one confirm per affected screen (dev/session run) to prove visual parity.
@@ -98,7 +98,7 @@ and one display-clipping mechanism.
       register.
 - [ ] Audited display strings are clipped by `_clipped` helpers; no `%.Ns` used for display
       truncation; buffers hold full field widths.
-- [ ] `ctest` 34/34, wiring green, zero warnings.
+- [ ] `ctest` 35/35, wiring green, zero warnings.
 
 ---
 
@@ -139,7 +139,7 @@ and one display-clipping mechanism.
       updates.
 - [ ] Motion helper unit-tested.
 - [ ] Contrast review across palette×accent recorded, with any fixes; no regressions.
-- [ ] `ctest` 34/34, wiring green, zero warnings.
+- [ ] `ctest` 35/35, wiring green, zero warnings.
 
 ---
 
@@ -154,7 +154,7 @@ adding a screen touches one place.
   `:2000-2023`; draw dispatch `:2091-2114`; `hud_owns` chain `:2119-2151`; busy predicates
   `:2034-2062`; `topbar_section_for_screen` `:998-1010`; debug-route `strcmp` chain
   `:1203-1398`.
-- `tools/check-screen-wiring.sh` (registered as CMake test at `CMakeLists.txt:579`) is the only
+- `tools/check-screen-wiring.sh` (registered as CMake test at `CMakeLists.txt:580`) is the only
   guard and greps enum/function presence; wiring 24 enum screens currently.
 - Adding a screen (e.g. SCREEN_STORAGE in S140) requires edits in all these lists.
 
@@ -175,7 +175,7 @@ adding a screen touches one place.
       wiring guard catches omissions.
 - [ ] No per-screen switch/if-chain remains for scene/enter/update/draw/debug/hud_owns/busy.
 - [ ] Behaviour identical: all debug routes resolve; `screen_wiring` and all host suites pass.
-- [ ] `ctest` 34/34, zero warnings.
+- [ ] `ctest` 35/35, zero warnings.
 
 **Risk:** behaviour drift from mechanical dispatch changes — do it in one change set with the
 wiring guard updated in lock-step and a debug-screen smoke pass.
@@ -243,7 +243,7 @@ token, route logging through the API and tighten compiler flags where feasible.
 - Duplicate token: `UI_FOCUS_SCALE` and `UI_FOCUS_SCALE_MOTION` both `1.05f`
   (`shell_tokens.h:122-123`).
 - Non-API logging: `downloads.c:583-588` `dl_store_log` calls `fprintf(stderr, …)`.
-- Compile flags: `-Wall -Wextra -Wno-unused-parameter` (`CMakeLists.txt:336`); hardcoded pixel
+- Compile flags: `-Wall -Wextra -Wno-unused-parameter` (`CMakeLists.txt:337`); hardcoded pixel
   bits remain in `render_util.c:252,308,319` (2 px AA margin) and `layout_math.c:18` (24 px
   HUD floor).
 
@@ -265,4 +265,4 @@ token, route logging through the API and tighten compiler flags where feasible.
 - [ ] Duplicate focus-scale token resolved.
 - [ ] No direct `fprintf`/`stderr` logging outside the logging API in shell sources (audited).
 - [ ] Compile-flag decision recorded; build remains zero warnings.
-- [ ] `ctest` 34/34, wiring green.
+- [ ] `ctest` 35/35, wiring green.

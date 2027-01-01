@@ -31,7 +31,8 @@ shell contract and `tools/check-screen-wiring.sh` enforce screen registration.
   safe-area/hit-test geometry.
 - `shell_hud.c` + `hud_model.c` — top status strip, shared OpenXMB brand/telemetry capsules and
   `hud_perf_name()`; `shell_icons.c` + `icon_registry.c` load icons with procedural fallbacks.
-- `shell_screen_state.h/.c` — plain-C screen/input controller state embedded in
+- `hold_confirm.c/.h` — pure hold-to-confirm timing model (`shell_hold_confirm_*`, P1-S5) for
+  destructive/power confirms; `shell_screen_state.h/.c` — plain-C screen/input controller state embedded in
   `struct playos_shell` (`home`, `library_view`, `users`, `gallery`, `about`, `time`,
   `input`, `network`, `system_view`, `splash`) with reset hooks; Gallery GPU handles stay in its local
   resource cache. `json_util.c/.h` is the shared tolerant JSON reader.

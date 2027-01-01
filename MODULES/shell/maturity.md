@@ -5,8 +5,9 @@
 > **cost** ~4k tokens
 >
 > **status (2027-01-01):** findings A1–A2 + SHELL-05 are implemented in P1-S1 (`ff7aaa6`),
-> A3–A5 in P1-S2 (`a2c092e`), A6–A7 in P1-S3 (`13d8755`), and A8/B1 in P1-S4 (`561752e`,
-> pin `b57b136`); line references in the original finding text describe the pre-fix tree.
+> A3–A5 in P1-S2 (`a2c092e`), A6–A7 in P1-S3 (`13d8755`), A8/B1 in P1-S4 (`561752e`,
+> pin `b57b136`), and B2–B3 in P1-S5 (`2280a2f`, pin `9e7a0b3`); line references in the
+> original finding text describe the pre-fix tree.
 
 A read-only review of the whole shell tree on 2027-01-01: 24 enum screens, 28 `screen_*.c`,
 ~41k lines in `src/` + `include/`, 32 host suites (all green), zero compiler warnings on
@@ -112,7 +113,7 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    build + `ctest` + `check-screen-wiring.sh`), optionally `-Werror` and an ASan/UBSan job, or
    correct the doc.
 2. **CMake test ergonomics.** Each test repeats its own source list (drift-prone), and the
-   `-UNDEBUG` loop hardcodes 28 of the 34 test names, so the other six silently skip the
+   `-UNDEBUG` loop hardcodes 29 of the 35 test names, so the other six silently skip the
    assert-enabled rebuild.
    Replace with one `add_shell_test()` helper and loop over registered targets.
 3. **Close the screen/loop test gap (SHELL-01).** Extract pure logic that's currently trapped in
@@ -122,8 +123,8 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    --screenshot` to start the shell, navigate via injected input, and capture a few key screens —
    that would convert much of today's Ally-only verification into CI-runnable evidence.
 4. **Documentation truth pass.** `README.md` still lists 5 screens and "Library default / Start
-   opens settings"; after P1-S4 `AGENTS.md` says 34/34 suites (correct) while the memory-map
-   still says 21/28 (actual 34); and
+   opens settings"; after P1-S5 `AGENTS.md` says 35/35 suites (correct) while the memory-map
+   still says 21/28 (actual 35); and
    `AGENTS.md`'s "do not read the filesystem for game metadata" contradicts both the shell spec's
    Game Discovery section and the actual `/data/games` scan in `screen_library.c`/`library_live.c`.
    Reconcile the contract and refresh the counts.
@@ -166,7 +167,7 @@ no architectural change.
 
 Detailed, implementation-ready write-ups for each Phase 1 sprint (outcomes, locked decisions,
 task breakdown, test strategy, gotchas): [`maturity-phase1.md`](maturity-phase1.md).
-**P1-S1, P1-S2, P1-S3 and P1-S4 are implemented (2027-01-01, `ff7aaa6`, `a2c092e`, `13d8755`, `561752e`)**
+**P1-S1, P1-S2, P1-S3, P1-S4 and P1-S5 are implemented (2027-01-01, `ff7aaa6`, `a2c092e`, `13d8755`, `561752e`, `2280a2f`)**
 — evidence and parked checks in their write-ups.
 
 ### Phase 2 — Consistency and structure (Wave 2)

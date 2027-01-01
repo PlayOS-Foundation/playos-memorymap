@@ -68,7 +68,7 @@ remaining debt is UI/loop test coverage (SHELL-01) and blocking scans on enter (
   separate screens rather than hidden composite modes.
 - **Owned controller state** in `shell_screen_state` with reset hooks; module-local GPU
   resource caches with unload/reset.
-- **Pure-model extraction**: `update_flow`, `hud_model`, `layout_math`,
+- **Pure-model extraction**: `update_flow`, `hud_model`, `hold_confirm`, `layout_math`,
   `gallery_scan`, `library_view`, `library_model`, `home_model`, `perf_stats`, `json_util`
   follow the same no-Raylib/IPC + host-test shape.
 - **Two geometry idioms, one token header**: OpenXMB design units (`u = H/720`) for XMB
