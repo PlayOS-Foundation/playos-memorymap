@@ -470,23 +470,25 @@ every push/PR; adding a host test is one `add_shell_test()` call that always com
 and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
 
 **Evidence:**
-- No `.github/` in `playos-shell`; `CONTRIBUTING.md` claims `-Werror` in CI and "all CI layers
-  1–5 must pass before merge".
+- No `.github/` in `playos-shell`; `CONTRIBUTING.md:17` claims "all CI layers 1–5 must pass
+  before merge" and `:33` claims `-Werror` in CI.
 - `CMakeLists.txt:336-338` — flags are `-Wall -Wextra -Wno-unused-parameter`; no `-Werror`, no
   sanitizer option.
-- Test registration repeats source lists per test (`CMakeLists.txt:358-718`, 35 `add_test()`
-  entries; e.g. `test_theme` enumerates `src/settings.c src/gallery_scan.c src/screen_gallery.c
-  …`).
-- `CMakeLists.txt:713-717` — the `-UNDEBUG` loop hardcodes 29 of the 35 test names (it
-  includes `test_shell_probe`/`test_fd_table`/`test_render_math`/`test_hold_confirm` from
-  P1-S1..S5), so the other six (`test_downloads`, `test_screen_wiring`, `test_shell_paths`,
-  `test_store_icons`, `test_store_model`, `test_transition`) silently skip the assert-enabled
-  rebuild.
+- Test registration repeats source lists per test (`CMakeLists.txt:358-718`, 34 executable
+  `test_*` targets + the `screen_wiring` script test = 35 `add_test()` entries; e.g.
+  `test_theme` enumerates `src/settings.c src/gallery_scan.c src/screen_gallery.c …` and links
+  the store lib with `-ffunction-sections`/`--gc-sections`).
+- `CMakeLists.txt:713-717` — the `-UNDEBUG` loop hardcodes 29 of the 34 executable test names
+  (it includes `test_shell_probe`/`test_fd_table`/`test_render_math`/`test_hold_confirm` from
+  P1-S1..S5), so five executables (`test_downloads`, `test_shell_paths`, `test_store_icons`,
+  `test_store_model`, `test_transition`) silently skip the assert-enabled rebuild;
+  `screen_wiring` is a bash command, not a target.
 - `screen_wiring` test (`CMakeLists.txt:580`) runs `tools/check-screen-wiring.sh`.
 - CI prerequisites (`CMakeLists.txt:13-56`): pkg-config `wayland-client`/`wayland-egl`/`egl`/
-  `glesv2` + `wayland-scanner`, `libplayos` (`playos-platform-api`, stub build needs ALSA
+  `glesv2` + `wayland-scanner`, `libplayos` (`playos-platform-api`; stub build needs ALSA
   headers) and `../playos-runtime` (`libplayos-trusted`/`libplayos-store`, or
-  `PLAYOS_RUNTIME_DIR`).
+  `PLAYOS_RUNTIME_DIR`); `playos-runtime` also needs `../playos-refdistro/src/playos-init/ipc`
+  (`PLAYOS_IPC_DIR`).
 
 **Decisions locked:**
 1. **CI workflow:** add `.github/workflows/shell-verify.yml` on push/pull_request: one blocking
@@ -496,13 +498,18 @@ and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
    to state exactly what runs.
 2. **CMake helper:** one `add_shell_test(name sources...)` owning executable, include dirs,
    `_POSIX_C_SOURCE`/`_DEFAULT_SOURCE` where needed, `-Wall -Wextra -UNDEBUG` (plus
-   `-Werror` when `PLAYOS_WERROR=ON`) and `add_test`; migrate all 35 tests and delete the
-   hardcoded `foreach`.
-3. **Assert-guard verification:** `tools/check-test-flags.sh` asserts every `test_*` target
-   carries `-UNDEBUG` (via `compile_commands.json` or CMake target properties) and runs in CI.
-4. **Dependencies in CI:** the workflow provides the `libplayos`/trusted-IPC headers
-   (`playos-platform-api`/`playos-runtime` sibling or install prefix per
-   [`index.md`](index.md) build notes); document the step in `CONTRIBUTING.md`.
+   `-Werror` when `PLAYOS_WERROR=ON`) and `add_test`, with optional per-test includes/defines/
+   libs/options (e.g. raylib include + store lib + gc-sections for `test_theme`/`test_settings`,
+   `PLAYOS_INCLUDE_DIR` for state/hud tests, `-lm` for math); migrate all 34 executable tests
+   and delete the hardcoded `foreach` (keep `screen_wiring` as its own `add_test` command).
+3. **Assert-guard verification:** `tools/check-test-flags.sh` asserts every executable `test_*`
+   target (34) carries `-UNDEBUG` (via `compile_commands.json` or CMake target properties);
+   the bash `screen_wiring` test is skipped; the script runs in CI.
+4. **Dependencies in CI:** the workflow checks out `playos-platform-api`, `playos-runtime` and
+   `playos-refdistro`'s `src/playos-init/ipc` (or copies it and sets `PLAYOS_IPC_DIR`), builds
+   `playos-platform-api` (`-DPLAYOS_BACKEND=stub`, ALSA headers) and `playos-runtime`
+   (`cmake -B build`), then points the shell at them (`CMAKE_PREFIX_PATH`/`PLAYOS_RUNTIME_DIR`);
+   install the wayland/egl/gles dev packages and document the step in `CONTRIBUTING.md`.
 
 **Required repositories:** `playos-shell` (CMake, tests, `.github`, `CONTRIBUTING.md`);
 `playos-memorymap` (status); no `playos-refdistro` code change (CI-only).
@@ -512,7 +519,7 @@ and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
 | Task ID | Task | Primary repo | Status |
 |---|---|---|---|
 | P1-S6-T1 | `.github/workflows/shell-verify.yml` (build + ctest + wiring guard) | `playos-shell` | not started |
-| P1-S6-T2 | `add_shell_test()` helper; migrate all 35 tests; delete hardcoded loop | `playos-shell` | not started |
+| P1-S6-T2 | `add_shell_test()` helper; migrate all 34 executable tests; delete hardcoded loop | `playos-shell` | not started |
 | P1-S6-T3 | `tools/check-test-flags.sh` and CI step verifying `-UNDEBUG` | `playos-shell` | not started |
 | P1-S6-T4 | `PLAYOS_WERROR`/`PLAYOS_SANITIZE` options + `CONTRIBUTING.md` truth pass | `playos-shell` | not started |
 | P1-S6-T5 | Close-out: evidence, docs/status | `playos-memorymap` | not started |
@@ -521,7 +528,7 @@ and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
 - [ ] CI runs configure → build → ctest → wiring check on push/PR and is green on current HEAD.
 - [ ] `-Werror` job exists or `CONTRIBUTING.md` no longer claims it.
 - [ ] Adding a host test = one `add_shell_test()` call; `-UNDEBUG` applies automatically to all
-      registered tests (verified by the check script).
+      registered executable tests (verified by the check script).
 - [ ] `ctest` 35/35 passes locally and in CI.
 
 **Test strategy:** local `ctest` 35/35 and `tools/check-test-flags.sh`; the CI run on the PR is
@@ -529,9 +536,10 @@ the acceptance evidence; verify a deliberately failing assert is caught (add a t
 test under the helper, confirm failure, remove it).
 
 **Gotchas:** `-UNDEBUG` exists because Release adds `-DNDEBUG` making asserts vacuous (S49);
-some tests need extra include dirs (`external/raylib/src`, `PLAYOS_INCLUDE_DIR`) — the helper
-must accept them; `screen_wiring` runs a bash script; `-Wno-unused-parameter` is currently
-needed by shell code (P2-S6 revisits it).
+tests differ in includes/defines/libs (`external/raylib/src`, `PLAYOS_INCLUDE_DIR`,
+`PLAYOS_LIB`/store lib, gc-sections, `-lm`) so the helper needs optional args; `screen_wiring`
+is a bash `add_test` with no executable target; `playos-runtime` needs the refdistro IPC
+sources; `-Wno-unused-parameter` is currently needed by shell code (P2-S6 revisits it).
 
 ---
 
@@ -544,9 +552,9 @@ tree, and resolve the runtime-metadata-read contract conflict.
 and runtime metadata reads match the tree and the spec; no stale screen list, broken spec URL or
 contradictory rule remains.
 
-**Covers:** D4 · **Sequencing:** last in Phase 1 — run after P1-S4 (contract reset column) and
-P1-S6 (final suite count/helper) so counts are written once. **Status:** placeholder — not
-scheduled.
+**Covers:** D4 · **Sequencing:** last in Phase 1 — run after P1-S4 (contract reset column),
+P1-S5 (hold/toast policy) and P1-S6 (final suite count/helper) so counts are written once.
+**Status:** placeholder — not scheduled.
 
 **Evidence:**
 - `README.md` still lists 5 screens (`README.md:20-26`), "Start opens settings" (`:35`) and
@@ -555,9 +563,10 @@ scheduled.
 - After P1-S5 the shell `AGENTS.md` counts are current: `AGENTS.md:6` says `ctest 35/35` and
   `:216` says "35 suites" (35 `add_test()`; re-derive after P1-S6).
 - `index.md:24` says "122 C/header files, ~38.4k lines …, 28 host test suites" (post-P1-S5
-  actual 143 files, ~41.4k lines, 35 suites; re-derive after P1-S6) and `:98` says
-  "23-screen wiring guard" (guard reports 24); `devquality.md:20,21,32` says "28"/"21" suites
-  — actual 35.
+  actual 143 files, ~41.4k lines, 35 suites; re-derive after P1-S6), `:99` says "23-screen
+  wiring guard" (guard reports 24) and `:128` says "# 21/21 host suites";
+  `devquality.md:20,21,32` says "28"/"21" suites — actual 35 (its `last-verified` is
+  2026-12-24 and needs refresh).
 - `AGENTS.md:366`: "Do not read from the filesystem for game metadata at runtime…" contradicts
   `playos-spec/src/playos-shell-spec.md:167-180` (Game Discovery scans the games root for
   `manifest.json`, pseudo-code calls it `playos_storage_get_games_root()`) and the code
