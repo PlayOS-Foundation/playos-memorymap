@@ -169,9 +169,9 @@ faults and leaks.
 **Evidence:**
 - Dead reset hooks: `shell_home_state_reset`, `shell_library_view_state_reset`,
   `shell_time_state_reset`, `shell_media_state_reset`, `shell_profile_state_reset`
-  (`shell_screen_state.c:13,20,99,106,113`) have no production caller; only
-  `tests/test_shell_state.c` references them (aside from `shell_media`/`shell_profile`, which
-  nothing calls). Screens reset inline: `screen_home.c:349-388`,
+  (`shell_screen_state.c:13,20,99,106,113`) have no production caller: the first three are
+  referenced only by `tests/test_shell_state.c`, and `shell_media_state_reset` /
+  `shell_profile_state_reset` have no caller at all. Screens reset inline: `screen_home.c:349-388`,
   `screen_library_view.c:47-54`, `screen_time.c:123-132`, `screen_media.c:419-428`,
   `screen_profile.c:102-114`.
 - Dead `hud_model_build` (`hud_model.c:70`, `hud_model.h:68`): only `tests/test_hud_model.c`
@@ -255,10 +255,10 @@ back-navigation (Home preserves `tile`/`focus`/`nav`); per-screen intent must be
 - Test registration repeats source lists per test (`CMakeLists.txt:353-673`, 32 `add_test()`
   entries; e.g. `test_theme` enumerates `src/settings.c src/gallery_scan.c src/screen_gallery.c
   …`).
-- `CMakeLists.txt:677-681` — the `-UNDEBUG` loop hardcodes 26 test names (not 27 — the loop
-  list has 26 entries), so the other registered tests (`test_downloads`, `test_screen_wiring`,
-  `test_shell_paths`, `test_store_icons`, `test_store_model`, `test_transition`) silently skip
-  the assert-enabled rebuild.
+- `CMakeLists.txt:677-681` — the `-UNDEBUG` loop hardcodes 26 of the 32 test names, so the
+  other registered tests (`test_downloads`, `test_screen_wiring`, `test_shell_paths`,
+  `test_store_icons`, `test_store_model`, `test_transition`) silently skip the assert-enabled
+  rebuild.
 - `screen_wiring` test (`CMakeLists.txt:584`) runs `tools/check-screen-wiring.sh`.
 
 **Work packages:**

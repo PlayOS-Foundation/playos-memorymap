@@ -61,7 +61,7 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    `xmb_draw_home_footer`.
 2. **Inconsistent destructive confirmation.** Power restart/off and gallery delete confirm on a
    single A press; installer requires 3 s hold-A; recovery 1.5 s hold-A. Extract one
-   `ui_hold_confirm` model/component with a consistent threshold and reuse it.
+   `shell_hold_confirm` model/component with a consistent threshold and reuse it.
 3. **Parallel toast systems.** `screen_gallery.c:60` and `screen_users.c:134` implement local
    `show_message` variants alongside the shared `shell_toast_push`/`shell_set_toast`; converge on
    the shared one.
@@ -93,8 +93,8 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
 3. **Split `main()`** (~860 lines, `main.c:1411-2271`) into init, loop, and event handlers; split
    the largest update/draw functions (`screen_settings_update` ~342 lines,
    `screen_network_view_draw` ~269, `screen_gallery_update` ~203).
-4. **Tokenize the recurring design-unit constants.** ~875 inline `* u` magic numbers remain in
-   screens (e.g. `xmb_ui.c:307-456` topbar pill/icon/gap sizes, `screen_leaderboard.c`). Define
+4. **Tokenize the recurring design-unit constants.** ~872 inline `* u` magic numbers remain in
+   screens (e.g. `xmb_ui.c:307-458` topbar pill/icon/gap sizes, `screen_leaderboard.c`). Define
    tokens for pill heights, gaps, radii, icon sizes and migrate incrementally. Also drop the
    duplicate `UI_FOCUS_SCALE`/`UI_FOCUS_SCALE_MOTION` (`shell_tokens.h:123`).
 5. **Logging/flag hygiene.** `downloads.c:586` uses `fprintf(stderr)` instead of the logging API.
@@ -108,7 +108,8 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    build + `ctest` + `check-screen-wiring.sh`), optionally `-Werror` and an ASan/UBSan job, or
    correct the doc.
 2. **CMake test ergonomics.** Each test repeats its own source list (drift-prone), and the
-   `-UNDEBUG` loop hardcodes 27 test names so new suites silently skip the assert-enabled rebuild.
+   `-UNDEBUG` loop hardcodes 26 of the 32 test names, so the other six silently skip the
+   assert-enabled rebuild.
    Replace with one `add_shell_test()` helper and loop over registered targets.
 3. **Close the screen/loop test gap (SHELL-01).** Extract pure logic that's currently trapped in
    screens: installer disk predicates, gallery album path ops, recovery log-tail ring buffer, users
@@ -154,7 +155,7 @@ no architectural change.
 | P1-S2 | Input, signal and profile-id hardening | Make the signal handler async-signal-safe (flag only, log after loop exit); reopen reserved/touch fds after `ENODEV`/resume and close prior reserved fds on re-init; validate the profile id once and use the canonical value for `s->profile_id` and `PLAYOS_PROFILE_ID`. | A3–A5 |
 | P1-S3 | Theme and shader correctness | One high-contrast accent lift helper, accent-aware focus ring, gradient-shader range/uniform guards, and SDF shader release on the failure path. | A6–A7 |
 | P1-S4 | Dead-code and hint-plumbing cleanup | Wire the five `shell_*_state_reset` hooks into screen entry or delete them (with `test_shell_state`/docs), retire the dead `hud_model_build` path, and decide the hint-bar fate: restore a shared hint row or remove the ~20 dead hint call sites. | A8, B1 |
-| P1-S5 | Confirm and toast consistency | Extract one `ui_hold_confirm` model with a consistent threshold for power/gallery/installer/recovery actions, and converge gallery/users `show_message` onto `shell_toast_push`/`shell_set_toast`. | B2–B3 |
+| P1-S5 | Confirm and toast consistency | Extract one `shell_hold_confirm` model with a consistent threshold for power/gallery/installer/recovery actions, and converge gallery/users `show_message` onto `shell_toast_push`/`shell_set_toast`. | B2–B3 |
 | P1-S6 | CI and CMake test ergonomics | Add a `.github` workflow (configure + build + `ctest` + `check-screen-wiring.sh`, optional `-Werror`/sanitizer job) or correct `CONTRIBUTING.md`; replace per-test source lists with an `add_shell_test()` helper and loop `-UNDEBUG` over registered targets. | D1–D2 |
 | P1-S7 | Documentation truth pass | Refresh README/AGENTS/memory-map counts (screens, suites), fix the stale screen list and navigation text, and reconcile the "no runtime filesystem reads" rule with the spec's Game Discovery and `library_live.c` scan. | D4 |
 
@@ -169,7 +170,7 @@ make the shell's structure match its documented invariants.
 |---|---|---|---|
 | P2-S1 | Shared UI building blocks | Extract shared progress-bar, hold-A gauge, and modal-backdrop helpers; replace the duplicated installer confirm flow with one shared path built on P1-S5's confirm model. | B4 |
 | P2-S2 | Placeholder and copy sweep | Remove the stale Settings "Storage & saves tools are coming soon" fallback (Storage screen exists), finish or standardise the remaining "coming soon" surfaces, and unify text clipping on the `_clipped` renderer. | B5, B7 |
-| P2-S3 | Motion and visual-accessibility pass | Extend `reduce_motion` honouring to every animated screen (store, network, gallery, account, trophies, splash) and review focus/contrast with the palette and accent choices. | B6 |
+| P2-S3 | Motion and visual-accessibility pass | Extend `reduce_motion` honouring to every animated screen (e.g. store family, network, gallery, account, trophies, leaderboard, splash) and review focus/contrast with the palette and accent choices. | B6 |
 | P2-S4 | Screen registry and dispatch table | Introduce a `struct shell_screen` descriptor table replacing the ~8 parallel switch/strcmp lists in `main.c` (scene, enter, update, draw, `hud_owns`, busy, topbar, debug route), keeping `check-screen-wiring.sh` guarding it. | C1 |
 | P2-S5 | State ownership and `main.c` decomposition | Move the `main.c` file-scope globals and the `settings.c` global store into `struct playos_shell`/a context (or document the exception), and split `main()` plus the largest update/draw functions. | C2–C3 |
 | P2-S6 | Design-unit tokenization and flag hygiene | Tokenize recurring design-unit constants (topbar pill/icon/gap/radius sizes), drop the duplicate focus-scale token, replace `fprintf` logging in `downloads.c`, and tighten compiler flags where feasible. | C4–C5 |
@@ -184,7 +185,7 @@ close the remaining long-run/localization gaps.
 | Sprint | Placeholder title | Placeholder summary | Covers |
 |---|---|---|---|
 | P3-S1 | Pure-model extraction and host tests | Extract screen-trapped logic into testable models with host suites: installer disk predicates, gallery album path ops, recovery log-tail ring buffer, users name validation, system action label/value tables. | D3 (models) |
-| P3-S2 | Headless shell smoke harness | Use S135 session mode / headless Weston and `playos session --screenshot` to boot the shell, inject navigation, and capture key screens in CI, replacing part of today's Ally-only verification. | D3 (harness) |
+| P3-S2 | Headless shell smoke harness | Use S135 session mode / headless Weston and `playos session --screenshot` to boot the shell and capture a screen matrix in CI (navigation best-effort where input injection exists), replacing part of today's Ally-only verification. | D3 (harness) |
 | P3-S3 | Asset compliance and size | License or replace the third-party library cover art, add the missing font license files, and subset fonts to the used glyph set. | D5 |
 | P3-S4 | Suspend-safe time and long-run verification | Decide `CLOCK_BOOTTIME` vs `CLOCK_MONOTONIC` for elapsed timers across suspend, add a soak/perf-budget check, and record evidence. | D6 |
 | P3-S5 | Localization readiness | Extract user-facing strings into a resource seam with English defaults, aligned with font glyph coverage from P3-S3. | D7 |

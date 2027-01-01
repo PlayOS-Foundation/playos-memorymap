@@ -205,7 +205,8 @@ oversized `main()` and update/draw functions.
   documented signal-handler exceptions and update the AGENTS invariant note.
 - **P2-S5-T2 `settings.c` state.** Move the settings store into a context owned by the shell
   (or a `struct shell_settings_ctx *` parameter), or document and bound the exception; keep the
-  public `settings_*` surface stable for tests.
+  public `settings_*` surface stable for tests and preserve P1-S2's canonical profile-id
+  validation on the moved state.
 - **P2-S5-T3 Split `main()`.** Extract `shell_init(argc, argv)`, `shell_loop(s)` and event
   handlers (input/trusted/screenshot/status) without changing loop order or behaviour.
 - **P2-S5-T4 Split large functions.** Break the named update/draw functions into static
@@ -248,7 +249,8 @@ token, route logging through the API and tighten compiler flags where feasible.
 **Work packages:**
 - **P2-S6-T1 Tokens for recurring metrics.** Add named tokens in `shell_tokens.h` for common
   pill heights, icon sizes, gaps, radii and the topbar cluster; migrate `xmb_ui.c` topbar first,
-  then per-screen passes in waves; record before/after inline counts.
+  then per-screen passes in waves (include the restored hint row if P1-S4 restores hints);
+  record before/after inline counts.
 - **P2-S6-T2 Duplicate token.** Remove or alias `UI_FOCUS_SCALE_MOTION`.
 - **P2-S6-T3 Logging.** Replace `dl_store_log`'s `fprintf` with the shared logging API
   (`PLAYOS_LOG_*`); sweep shell sources for other direct `stderr` logging.

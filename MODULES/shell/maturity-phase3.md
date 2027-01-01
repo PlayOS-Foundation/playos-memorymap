@@ -37,13 +37,14 @@ beyond the 32 existing model suites.
 
 **Work packages:**
 - **P3-S1-T1 Installer model.** Extract the name/boot-disk/removable filters and label
-  formatting into a pure module (e.g. `installer_model.c/.h`); the scan feeds it sysfs values.
-  Tests: virtual names, boot-disk skip, removable skip, GB label formatting, bounds.
+  formatting into a pure module (e.g. `installer_model.c/.h`); the scan/probe relocated in
+  P1-S1-T4 feeds it sysfs values. Tests: virtual names, boot-disk skip, removable skip,
+  GB label formatting, bounds.
 - **P3-S1-T2 Gallery path ops.** Extract `entry_path`, `name_trim`, target-path construction and
   album-name validation into a pure module. Tests: traversal rejection (`..`, `/`), empty/trimmed
   names, album vs root paths, truncation/buffer bounds.
 - **P3-S1-T3 Recovery log tail.** Refactor the tail→lines ring-buffer into a pure function used
-  by the screen (P1-S4/P1-S1 remove the draw-time read). Tests: >8 KB tail, 16-line ordering,
+  by the screen (after P1-S1 moves the read out of draw). Tests: >8 KB tail, 16-line ordering,
   long lines, empty/unreadable input.
 - **P3-S1-T4 Users name validation.** Extract `users_name_trim`/`users_name_ok` (or
   `shell_profile_name_valid`) to a pure module with tests (empty, 33 chars, control chars,
@@ -87,7 +88,9 @@ part of today's Ally-only verification burden.
   processes; supports `--keep` for artifacts.
 - **P3-S2-T2 Screen matrix.** Pick a stable capture set (splash→users, home, library, settings,
   store, network offline, about, system, storage) and assert per-screen expectations (non-blank,
-  expected accent/heading region or recorded hash with documented tolerance).
+  expected accent/heading region or recorded hash with documented tolerance). Note: splash is
+  only shown on a normal (non-debug) launch, because `PLAYOS_DEBUG_SCREEN` bypasses it — capture
+  splash separately from the debug-screen captures.
 - **P3-S2-T3 Navigation smoke (best effort).** Where session-mode input injection is available
   (virtual pad/uinput), exercise D-pad/A/B and assert the screen changes; document what stays
   parked (overlay OSK, touch).
@@ -220,6 +223,7 @@ the glyph pipeline.
 - **P3-S5-T1 String seam.** Add a string-id/module seam (e.g. `shell_strings.c/.h` with
   `SHELL_STR_*` + `shell_str(id)`) backed by an English table; extract the highest-traffic
   screens first (Users/Home/Library/Store/Settings/System/Network/Account) and record progress.
+  Start after P2-S2 has settled placeholder wording so strings are extracted once.
 - **P3-S5-T2 Locale setting + lookup.** Add a `language` setting (default `en`) next to
   `font`/`text_scale`; lookup falls back to English for missing locale/id; keep `%` format
   placeholders safe.
