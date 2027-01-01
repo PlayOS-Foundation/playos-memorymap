@@ -27,8 +27,9 @@ shell contract and `tools/check-screen-wiring.sh` enforce screen registration.
 - `shell_background.c/.h` — themed gradient/ribbons/glows for classic screens;
   `shell_background_static_draw` is the no-wave path for Recovery/Installer.
 - `xmb_ui.c/.h` — OpenXMB backdrop/waves/glow/topbar kit.
-- `ui_chrome.c/.h`, `layout_math.c/.h` — classic glass/focus/chip/header helpers and pure
-  safe-area/hit-test geometry.
+- `ui_chrome.c/.h`, `layout_math.c/.h` — classic glass/focus/chip/header helpers, shared
+  bar/hold-gauge/modal helpers (P2-S1: `ui_bar_draw`/`ui_hold_gauge_draw`/`ui_modal_begin`) and
+  pure safe-area/hit-test/bar-fraction/modal-box geometry.
 - `shell_hud.c` + `hud_model.c` — top status strip, shared OpenXMB brand/telemetry capsules and
   `hud_perf_name()`; `shell_icons.c` + `icon_registry.c` load icons with procedural fallbacks.
 - `hold_confirm.c/.h` — pure hold-to-confirm timing model (`shell_hold_confirm_*`, P1-S5) for

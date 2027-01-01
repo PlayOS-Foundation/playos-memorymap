@@ -1,8 +1,8 @@
 # playos-shell — Phase 2 sprint write-ups
 
 > **scope** detailed write-ups for the six Phase 2 (Wave 2) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-01 (realigned after P1) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
-> **cost** ~5.1k tokens
+> **last-verified** 2027-01-01 (P2-S1 implemented; realigned after P1) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **cost** ~5.3k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
 [`maturity-phase1.md`](maturity-phase1.md). Every sprint below is a **placeholder write-up**:
@@ -27,10 +27,10 @@ progress and hold bar, one `ui_modal_begin()` helper draws every confirm/modal b
 and `installer_confirm_start()` is the single installer-start path.
 
 **Covers:** B4 · **Sequencing:** after P1-S5 (`shell_hold_confirm` model exists); P2-S5 splits
-the affected functions later. **Status:** placeholder — **implementation-ready (reviewed
-2027-01-01)**; not scheduled.
+the affected functions later. **Status:** implemented 2027-01-01 (`playos-shell` `a3d7827`, pin
+`playos-refdistro` `b3bc278`).
 
-**Evidence:**
+**Evidence (pre-fix):**
 - Installer confirm path duplicated: `installer_confirm_start()` (`screen_installer.c:38-75`,
   no production caller today) and the hold-A completion block (`:132-181`) repeat the
   `prepare_install` / `start_installer_target` / error-card sequence. The standalone path also
@@ -88,7 +88,7 @@ the affected functions later. **Status:** placeholder — **implementation-ready
    Before/after screenshots of: System update modal, Installer confirm + progress, Recovery
    confirm, Users power/delete, Gallery confirm/albums/move (session/device).
 
-**Work packages:**
+**Work packages (done):**
 - **P2-S1-T1 Progress bar.** `layout_bar_fraction` + `ui_bar_draw`; adopt System/installer
   progress bars.
 - **P2-S1-T2 Hold gauge.** `ui_hold_gauge_draw`; adopt installer/recovery/System/Users/gallery.
@@ -99,12 +99,12 @@ the affected functions later. **Status:** placeholder — **implementation-ready
 - **P2-S1-T5 Tests.** Extend `test_layout_math.c` for bar clamp + modal box.
 
 **Acceptance criteria:**
-- [ ] One bar-drawing path (`ui_bar_draw`) and one hold-gauge helper (`ui_hold_gauge_draw`);
+- [x] One bar-drawing path (`ui_bar_draw`) and one hold-gauge helper (`ui_hold_gauge_draw`);
       grep shows no local bar geometry in system/installer/recovery/users/gallery.
-- [ ] One modal backdrop+panel path (`ui_modal_begin`); no screen repeats the centered
+- [x] One modal backdrop+panel path (`ui_modal_begin`); no screen repeats the centered
       backdrop+panel geometry (non-modal panels and OSK backdrop-only excluded).
-- [ ] `installer_confirm_start()` is the only copy of the prepare/start/error sequence.
-- [ ] `test_layout_math` covers bar clamp/modal box; `ctest` 35/35, wiring green, zero warnings.
+- [x] `installer_confirm_start()` is the only copy of the prepare/start/error sequence.
+- [x] `test_layout_math` covers bar clamp/modal box; `ctest` 35/35, wiring green, zero warnings.
 
 **Verification:** host tests for pure geometry; before/after screenshots per affected modal and
 progress/confirm state (dev/session) — include the Installer backdrop/1% shift.
@@ -117,6 +117,18 @@ with `--gc-sections` (new ui_chrome calls stay unreachable and get dropped — v
 return immediately; keep `installer_confirm_start` declared in `shell.h:730`.
 
 **Risk:** drawing refactors can shift pixels — capture before/after screenshots per screen.
+
+**Implementation (2027-01-01):** `playos-shell` `a3d7827`: `layout_math` adds
+`layout_bar_fraction()`/`layout_modal_box()` (+ tests in `test_layout_math.c`); `ui_chrome` adds
+`ui_bar_colors`, `ui_bar_draw()`, `ui_hold_gauge_draw()` and `ui_modal_begin()`; System
+progress/hold bars, installer install/hold bars, recovery hold bar, Users power/delete bars and
+Gallery confirm bar use the shared helpers; all System/Recovery/Gallery confirm+albums+move,
+Users five modals and Installer confirm modal use `ui_modal_begin()` (Installer gains the
+backdrop and centered y; Gallery OSK backdrop-only stays); Installer hold completion calls
+`installer_confirm_start()` and returns, deleting the duplicated sequence (error cards now set
+`install_stage_since`). Verification: clean build, `PLAYOS_WERROR=ON` build clean, `ctest` 35/35,
+wiring OK (24), flag audit OK (34). Close-out: pin `b3bc278`. **Parked:** before/after
+session/device screenshot comparison for the affected modals and bars.
 
 ---
 
@@ -136,7 +148,7 @@ and one display-clipping mechanism.
   shared `shell_toast_push()` after P1-S5).
 - Inconsistent truncation: `%.40s` (`screen_network.c:347,372,457,557,568`,
   `screen_network_view.c:436`), `%.48s` (`screen_network_view.c:650,1042`), `%.100s`
-  (`:1435-1448`), `%.60s` (`screen_gallery.c:534,768,778`),
+  (`:1435-1448`), `%.60s` (`screen_gallery.c:534,767,777`),
   `%.20s`/`%.42s`/`%.17s` (`screen_settings.c:195,1617,1803`),
   `%.64s`/`%.127s` (`screen_account.c:147,774`, `screen_account_register.c:166-211`) — display
   truncation baked into `snprintf` widths while `_clipped` renderers also exist.
@@ -170,7 +182,7 @@ and one display-clipping mechanism.
 
 **Evidence:**
 - `reduce_motion` is read only by `screen_home.c` (`:214,404,418,430,463,477,562`),
-  `screen_settings.c:700,2182`, `screen_media.c:435,459`, `screen_users.c:480,1274` (plus
+  `screen_settings.c:700,2182`, `screen_media.c:435,459`, `screen_users.c:480,1269` (plus
   `settings.c` persistence and `main.c:2067` background-phase gate).
 - Animated screens that never read it: store family (`screen_store*.c`),
   `screen_network_view.c`, `screen_gallery.c`, `screen_account.c`,

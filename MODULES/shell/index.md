@@ -77,7 +77,7 @@ graph LR
 | `src/shell_theme.c/.h` | ordered palette/accent descriptor registry + `SHELL_THEME_SLOT_*` |
 | `src/shell_background.c/.h` | classic gradient/ribbon background + static no-wave backdrop |
 | `src/xmb_ui.c/.h` | OpenXMB backdrop/waves/glow/topbar kit |
-| `src/ui_chrome.c/.h`, `layout_math.c/.h` | classic glass/focus/chip/header helpers, pure layout math |
+| `src/ui_chrome.c/.h`, `layout_math.c/.h` | classic glass/focus/chip/header helpers, shared bars/modals (`ui_bar_draw`/`ui_hold_gauge_draw`/`ui_modal_begin`), pure layout math |
 | `src/screen_users.c` | OpenXMB login picker carousel, add/manage/recolour/delete profiles, OSK entry, power menu |
 | `src/screen_splash.c` | PS5-style boot splash overlay: OpenXMB backdrop, ribbons/particles, SVG logo cache, hint, 1.8 s hold + 0.55 s fade, A skip |
 | `src/screen_store.c` + `screen_store_detail.c` + `screen_store_sources.c` + `screen_store_downloads.c` | OpenXMB Store family: real S24 catalog/detail/sources/downloads over `playos_store_*` (S119); S121 real cached catalog icons with Library/Lucide fallback (`store_icon_cache.c`/`store_icon_model.c`) |
