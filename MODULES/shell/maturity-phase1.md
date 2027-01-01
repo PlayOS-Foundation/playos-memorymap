@@ -64,25 +64,17 @@ pin `a6931c9`; tasks P1-S1-T1..T6 done. Evidence below.
 - Related (SHELL-05): `screen_storage.c:53-67` 1 Hz enter/poll query; `screen_library.c:405-438`
   recursive size walk per game.
 
-**Decisions locked:**
-1. **Recovery log:** load the tail once when the content view opens (fix `recovery_log_tail()` or
-   add `recovery_log_load()`) into shell state; `draw` renders cached lines; set
-   `recovery_log_content = 1` only after a successful load.
-2. **Storage lines:** cache the formatted free-space string in `shell_library_view_state`
-   (and the Settings hub's storage summary), refresh on enter and at most every 5 s while
-   visible; failure texts are exactly `"Storage unavailable"` (Library) and `"Storage
-   overview"` (Settings hub) — no fabricated GB value.
-3. **Async probes:** update-bundle scan, install-payload probe (incl. `mount()`) and installer
-   disk scan run as one-shot `shell_probe` pthread jobs (`src/shell_probe.c`, orchestrated by
-   `src/shell_probes.c`), started on the original trigger points — update-bundle on Check for
-   Update + the `staged` event, install-payload on Install PlayOS, installer disks on Installer
-   entry. Results are consumed in `shell_probes_tick()` (main loop) with a generation counter so
-   stale replies are discarded (incl. the deferred offline-check path when a `no_network`
-   result arrives while the bundle scan is in flight). No new trusted-IPC fields; the UI shows
-   `scanning` / `checking` / "Scanning disks..." until ready; no `mount()`/`opendir("/sys/…")`/
-   `opendir("/data/…")` on the render thread.
-4. **Policy:** `*_draw()` performs no file/device I/O; `*_enter()` may start a probe but only do
-   bounded `stat`-class calls. Allowed exceptions are listed in [`index.md`](index.md).
+**Decisions locked (implemented):**
+1. **Recovery log:** load tail once on content open into shell state; draw renders cached
+   lines; set `recovery_log_content = 1` only after success.
+2. **Storage lines:** cache free-space text in `shell_library_view_state` + Settings hub; refresh
+   on enter and ≤5 s; failure `"Storage unavailable"` (Library) / `"Storage overview"` (Settings).
+3. **Async probes:** update-bundle, install-payload (incl. `mount()`) and installer disk scans
+   are one-shot `shell_probe` pthread jobs (`shell_probe.c`/`shell_probes.c`) from the original
+   triggers; results in `shell_probes_tick()` with a generation counter (stale replies dropped,
+   incl. deferred offline check); UI shows `scanning`/`checking`/"Scanning disks...".
+4. **Policy:** `*_draw()` does no file/device I/O; `*_enter()` may start a probe or bounded
+   `stat`-class calls; exceptions in [`index.md`](index.md).
 
 **Required repositories:** `playos-shell` (code+tests); `playos-refdistro` (pin);
 `playos-memorymap` (docs).
@@ -230,26 +222,18 @@ the SDF shader is released on its missing-uniform path.
 - `render_util.c:167-201` — SDF missing-uniform path zeroes `id` without `UnloadShader`.
 - `tests/test_theme.c:126-137` — fixed-accent only checked under blue.
 
-**Decisions locked:**
-1. **One effective-accent function.** Static `theme_accent_effective(palette_idx, accent_idx,
-   slot, &r,&g,&b)` in `shell_theme.c`: fixed ignores slot; `auto` uses the per-slot table
-   (+default); high-contrast then applies `c = c*0.60 + 0.40` once. `shell_accent_rgb()` and
-   `xmb_refresh_colors()` call it; no other lift.
-2. **Token mapping.** Fixed accent: `glow_cyan_* = wave_* = focus_* = effective`;
-   `primary_* = effective*0.65 + 0.35`; classic `accent_* = XMB primary_*`, `focus_* = XMB
-   focus_*`. `auto`: palette glow/wave/primary/focus untouched.
-3. **Focus rule.** Fixed → `XMB_FOCUS_*`/classic focus = effective accent; `auto` → palette XMB
-   focus (`shell_theme.c/.h` documented).
-4. **Settings swatches.** Use `shell_accent_rgb(SHELL_THEME_SLOT_SETTINGS, …)` for every
-   accent (drop raw `a->r/g/b`); palette cards keep `d->colors.accent_*`.
-5. **Gradient guard.** New pure `src/render_math.[ch]`: `render_gradient_range_span(lo,hi)` =
-   `max(hi-lo,1.0f)`; `render_uniforms_valid(locs,count)` = all ≥ 0 (count>0). Shader divides by
-   `max(gradientRange.y - gradientRange.x, 1.0)`; `gradient_shader_init()` validates the three
-   locations before `s_gradient_ready = true`, else logs + `UnloadShader()` + zero id (solid
-   fallback); CPU sends `range[1] = gl_bottom + render_gradient_range_span(gl_bottom,gl_top)`.
-6. **SDF cleanup.** Missing-uniform branch only: `UnloadShader(s_sdf_shader)` before `id = 0`;
-   compile-failure branch unchanged and never unloads `rlGetShaderIdDefault()`; `s_sdf_ready`
-   stays false.
+**Decisions locked (implemented):**
+1. **Effective accent:** static `theme_accent_effective(palette, accent, slot, &r,&g,&b)` in
+   `shell_theme.c`: fixed ignores slot; `auto` uses the per-slot table (+default);
+   high-contrast applies `c*0.60+0.40` once; `shell_accent_rgb()`/`xmb_refresh_colors()` call it.
+2. **Tokens:** fixed accent sets `glow_cyan = wave = focus = effective` and `primary = effective
+   *0.65 + 0.35`; `auto` keeps palette glow/wave/primary/focus; classic focus = XMB focus.
+3. **Settings swatches** use `shell_accent_rgb(SHELL_THEME_SLOT_SETTINGS, …)` for every accent
+   (palette cards keep `d->colors.accent_*`).
+4. **Gradient guard:** `src/render_math.[ch]` with `render_gradient_range_span` =
+   `max(hi-lo,1.0f)` and `render_uniforms_valid` (all ≥0, count>0); shader divides by
+   `max(range.y-range.x,1.0)`; init validates locations before `s_gradient_ready`, else
+   `UnloadShader()` + zero id; SDF missing-uniform path also unloads its owned shader.
 
 **Required repositories:** `playos-shell` (code + host tests); `playos-refdistro`
 (`versions.lock` pin at close-out); `playos-memorymap` (module page/status at close-out).
@@ -309,49 +293,32 @@ only `hud_perf_name()`; the no-op hint surface (34 calls, 11 screens, types, foo
 tokenizes surviving metrics. **Status:** implemented 2027-01-01 (`playos-shell` `561752e`, pin
 `playos-refdistro` `b57b136`).
 
-**Evidence:**
-- Dead reset hooks (`shell_screen_state.c:13,20,99,106,113`): home/library_view/time reset
-  hooks were test-only (`tests/test_shell_state.c`), media/profile had no caller; screens reset
-  inline (`screen_home.c:349-391`, `screen_library_view.c:48-57`, `screen_time.c:123-132`,
-  `screen_media.c:419-428`, `screen_profile.c:102-114`).
-- Dead `hud_model`: `hud_model_build()` (`hud_model.c:70`, `.h:68`), `hud_thermal_name()` and
-  the `hud_slot`/`hud_input`/`hud_model` types are test-only (`tests/test_hud_model.c`);
-  `hud_perf_name()` is live (`shell_bar.c:136`). Unused `hud_model.h` include at
-  `screen_home.c:21`; `main.c:468` comment names the retired HUD model.
-- `ui_hint_*` no-ops (`ui_chrome.c:109-125`, `struct ui_hint` `ui_chrome.h:14`): 22 calls —
-  installer 7, gallery 5, recovery 4, time 3, storage 1, game_detail 1, about 1.
-- `xmb_draw_hint_row` (`xmb_ui.c:459-466`, `struct xmb_hint_item` `xmb_ui.h:44`): 12 calls —
-  network_view 8, settings 2, system_view 1, developer 1; `xmb_draw_home_footer`
-  (`xmb_ui.c:469-477`) has zero callers.
-- Dead footer code: `xmb_footer_*`/`xmb_draw_footer_item` (`xmb_ui.c:182-`, `.h:36-86`),
-  `src/xmb_layout.[ch]`, `tests/test_xmb_layout.c` — only hint/footer code uses them.
-- Docs drift: `docs/stitch-screen-contract.md:67,89,144` describe hint no-ops (`:15` names
-  `shell_library_view_state_reset`); `AGENTS.md` (`:57-58,155-159,165-168,186,219`) and
-  memory-map `index.md`/`architecture.md` mention `xmb_layout`/HUD model/hints.
+**Evidence (pre-fix):**
+- Dead reset hooks (`shell_screen_state.c:13,20,99,106,113`): home/library_view/time hooks
+  test-only, media/profile uncalled; screens reset inline.
+- Test-only `hud_model_build()`/`hud_thermal_name()`/types (`hud_model.c:70`, `.h:68`) beside
+  live `hud_perf_name()` (`shell_bar.c:136`); unused include `screen_home.c:21`; stale
+  `main.c:468` comment.
+- `ui_hint_*` no-ops: 22 calls (installer 7, gallery 5, recovery 4, time 3, storage 1,
+  game_detail 1, about 1); `xmb_draw_hint_row`: 12 calls (network_view 8, settings 2,
+  system_view 1, developer 1); `xmb_draw_home_footer` zero callers; footer helpers +
+  `xmb_layout.[ch]` + `test_xmb_layout.c` only used by that code.
+- Docs drift: `docs/stitch-screen-contract.md:67,89,144`, `AGENTS.md`
+  (`:57-58,155-159,165-168,186,219`), memory-map `index.md`/`architecture.md`.
 
 **Decisions locked:**
-1. **Reset hooks.** Library enter: capture `pending_filter`, reset, re-apply `filter`, clear
-   `pending_filter`, `screen_library_load(s,false)`, **`library_live_rebuild(s)`** (load(false)
-   early-returns once `library_scanned`, `screen_library.c:291`, while reset memsets live
-   entries), `library_storage_refresh(s)`. Time enter: reset, `sel = TIME_ROW_SYNC`, copy
-   `settings_time_zone()`, `time_refresh(s)`. `users_sign_in()` resets Home after
-   `settings_load(s)` (`screen_users.c:219`), keeping `screen_home_enter()`'s `initialized`
-   guard. Media/profile call their reset hooks inside the existing `initialized` guards
-   (wiring guard requires a hook per state struct).
-2. **hud_model trim.** Keep `hud_perf_name()`; delete `hud_model_build()`,
-   `hud_thermal_name()`, `push_slot`/`format_network` and the
-   `hud_slot`/`hud_slot_id`/`hud_hide_bits`/`hud_input`/`hud_model` types; drop the unused
-   `hud_model.h` include in `screen_home.c`; fix `main.c:468`. Rewrite `tests/test_hud_model.c`
-   for `hud_perf_name()` (Power Save/Performance/Balanced + unknown default); keep the suite.
-3. **Hint removal (delete).** Delete `ui_hint_bar_draw`/`ui_hint_row_draw` + `struct ui_hint`;
-   `xmb_draw_hint_row`/`xmb_draw_home_footer`/`xmb_draw_footer_item`/`xmb_footer_measure_*`/
-   `xmb_footer_badge_text_width` + `struct xmb_hint_item`/`struct xmb_footer_item_cfg`; all 34
-   call sites/hint arrays in the 11 screens; `src/xmb_layout.[ch]` + `tests/test_xmb_layout.c`
-   + their CMake entries.
-4. **Docs/tests sync.** Stitch contract (reset column; hint/footer mentions `:67,89,144`),
-   `AGENTS.md` (layout, Visual system, host tests, HUD wording, counts), memory-map
-   `index.md` + `architecture.md`, `tests/test_shell_state.c`, CMake (`SHELL_SOURCES` minus
-   `xmb_layout.c`; drop `test_xmb_layout` target + `-UNDEBUG` entry). Result: **34/34** (35 − 1).
+1. **Resets:** Library enter captures `pending_filter`, resets, re-applies filter, loads
+   (`screen_library_load(false)`), `library_live_rebuild()`, `library_storage_refresh()`;
+   Time resets then syncs row/zone/refresh; `users_sign_in()` resets Home after
+   `settings_load()`; media/profile hooks called in `initialized` guards (wiring guard requires
+   a hook per state struct).
+2. **hud_model:** keep `hud_perf_name()` only; drop `screen_home.c` include; fix `main.c:468`;
+   rewrite `tests/test_hud_model.c`; keep the suite.
+3. **Hints:** delete `ui_hint_*`/`struct ui_hint`, `xmb_draw_hint_row`/`xmb_draw_home_footer`/
+   `xmb_draw_footer_item`/footer helpers + structs, all 34 call sites, `xmb_layout.[ch]` +
+   `tests/test_xmb_layout.c` + CMake entries.
+4. **Docs/tests:** sync stitch contract, `AGENTS.md` (layout/visual/tests/HUD/counts),
+   memory-map pages, CMake lists; result **34/34** (35 − 1).
 
 **Required repositories:** `playos-shell` (code + tests + `AGENTS.md` +
 `docs/stitch-screen-contract.md`); `playos-memorymap` (module pages); `playos-refdistro`
@@ -404,35 +371,60 @@ warnings. Pin `b57b136`. **Parked:** session/device smoke of Library, Time, prof
 
 ## P1-S5 — Confirm and toast consistency
 
-**Goal:** one destructive-confirm gesture policy and one toast system across the shell.
+**Goal:** one destructive/power confirm gesture policy and one toast system across the shell.
 
-**Primary outcome:** one `shell_hold_confirm` model drives every destructive confirm with one
-documented rule; gallery/users toasts use `shell_toast_push`/`shell_set_toast`.
+**Primary outcome:** one `shell_hold_confirm` model drives every covered confirm with the
+duration table below; System/Users power cycle, update restart, profile delete and gallery
+deletes require a hold; gallery/users toasts use `shell_toast_push`/`shell_set_toast`.
 
 **Covers:** B2–B3 · **Sequencing:** independent; P2-S1-T2 reuses the model and adds the shared
-gauge renderer. **Status:** placeholder — not scheduled.
+gauge renderer. **Status:** placeholder — **implementation-ready (reviewed 2027-01-01)**; not
+scheduled.
 
 **Evidence:**
-- Hold-confirm duplication: installer `INSTALLER_HOLD_SECONDS 3.0` (`screen_installer.c:31`,
-  logic `:130-194`, gauge `:391-396`); recovery 1.5 s hold (`screen_recovery.c:356-374`, gauge
-  `:464-468`); power reboot/power-off single-A confirm (`screen_system.c:420-436`); gallery
-  screenshot/album delete tap-A confirm (`screen_gallery.c:429-455`, modal `:743-776`).
-- Two local toast systems duplicate the shared one: `screen_gallery.c:59-64` (`show_message`
-  writing `gallery.message`/`message_until`, drawn `:955-969`) and `screen_users.c:133-138`
-  (`show_message` writing `users.message`/`message_until`, drawn `:1312-1325`, busy `:1238`),
-  alongside `shell_toast_push`/`shell_set_toast`/`shell_toast_draw` (`main.c:828-844`).
+- Existing holds: installer `INSTALLER_HOLD_SECONDS 3.0` (`screen_installer.c:31`, logic
+  `:130-194`, gauge `:391-396`); recovery 1.5 s hold (`screen_recovery.c:356-374`, gauge
+  `:464-468`).
+- Single-A confirms: System power restart/off (`screen_system.c:420-436`) and Restart-to-apply
+  (`:367-378`) in the shared modal (`:365-437`; draw `:571-676`; also called from
+  `screen_settings.c:436-439,2293-2294,2313-2314`, `screen_system_view.c:221-224,474`); Users
+  power restart/turn off (`screen_users.c:552-593`, draw `:1029-1040`) and profile delete
+  (`:641-651`, draw `:1183-1228`); gallery screenshot/album delete (`screen_gallery.c:429-455`,
+  modal `:743-776`, opened `:493,614`).
+- Local toasts duplicate the shared one: `screen_gallery.c:59-64` (fields
+  `shell_screen_state.h:187-188`, drawn `screen_gallery.c:955-969`) and `screen_users.c:133-138`
+  (fields `shell_screen_state.h:164-165`, drawn `screen_users.c:1312-1325`, busy `:1238`);
+  shared `shell_toast_push`/`shell_set_toast`/`shell_toast_draw` at `main.c:828-871`, drawn
+  after the screen at `main.c:2166-2167`.
 
 **Decisions locked:**
-1. **Confirm policy:** every destructive/irreversible action uses hold-to-confirm via
-   `shell_hold_confirm`; default hold 1.5 s, installer disk erase 3.0 s; no tap-confirm
-   exceptions. Applies to installer start, recovery rollback/factory reset, power
-   reboot/power-off, gallery delete.
-2. **Model API:** new pure `src/hold_confirm.[ch]` (`shell_hold_confirm`: state +
-   begin/update/progress/fired/cancel) replacing `installer_hold_start`/`recovery_hold_start`
-   (`include/shell.h:285-286,410-411`); unit-tested.
-3. **One toast:** switch gallery/users `show_message` callers to `shell_toast_push`/
-   `shell_set_toast` (keep their 3.0/3.5 s durations); remove `gallery.message*`/
-   `users.message*` fields, draw code and `test_shell_state.c:104,108` assertions.
+1. **Covered actions (hold A; B cancels):** installer disk erase 3.0 s; recovery factory reset /
+   rollback 1.5 s; System restart/power-off 1.5 s; System Restart-to-apply 1.5 s; Users power
+   restart/turn-off 1.5 s; Users delete profile (both options) 1.5 s; gallery screenshot/album
+   delete 1.5 s. Default `SHELL_HOLD_CONFIRM_DEFAULT_S` 1.5 s in `hold_confirm.h`; installer
+   keeps 3.0 s. Exempt (unchanged): suspend/rest mode, recovery menu Reboot/Shutdown, Store
+   uninstall, account unlink, update download/apply/dismiss/retry (restart is hold-gated).
+2. **Model API:** new pure `src/hold_confirm.[ch]`: `struct shell_hold_confirm { double
+   started_at, duration; }` (0 = idle); `shell_hold_confirm_reset(hc)`;
+   `bool shell_hold_confirm_update(hc, bool held, double now, double seconds)` (starts on first
+   held frame, cancels on release, returns true once at threshold and clears);
+   `float shell_hold_confirm_progress(hc, now)` (clamped 0..1). Callers pass `s->elapsed_time`.
+   Fields: `installer_hold` replaces `installer_hold_start` (`shell.h:411`), `recovery_hold`
+   replaces `recovery_hold_start` (`:285`), `power_hold` for the shared System modal
+   (`:354,371`), `shell_users_state.power_hold`+`.delete_hold`, `shell_gallery_state.confirm_hold`
+   (state header includes `hold_confirm.h`). Reset on modal open/cancel; a hold already down
+   when a modal opens counts (as installer today); `INSTALL_CARD_HOLD_OFF` (`shell.h:405`,
+   `screen_installer.c:105`) still protects the install end cards.
+3. **Confirm UI:** installer/recovery gauges read `shell_hold_confirm_progress()`; add the same
+   bar + hold cue to System, Users power/delete and gallery modals (P2-S1-T2 unifies the
+   renderer). System label `A Confirm`/`A Restart` → hold cue; gallery gains `Hold A to delete`
+   / `Hold A to delete album`.
+4. **One toast:** gallery/users `show_message` bodies call `shell_toast_push(s, msg, secs)`
+   (keep 3.0 / 3.5 s); delete `gallery.message*`/`users.message*` fields, local draw blocks
+   (`screen_gallery.c:955-969`, `screen_users.c:1312-1325`), users busy clause (`:1238`; main
+   `toast_until` at `main.c:2037` keeps full rate) and `test_shell_state.c:104,108` asserts.
+   Shared toast draws at the top slot (`main.c:858-859`) after the screen, so gallery viewer
+   mode also shows toasts.
 
 **Required repositories:** `playos-shell` (code + tests); `playos-refdistro` (pin);
 `playos-memorymap` (module page).
@@ -441,26 +433,35 @@ gauge renderer. **Status:** placeholder — not scheduled.
 
 | Task ID | Task | Primary repo | Status |
 |---|---|---|---|
-| P1-S5-T1 | `shell_hold_confirm` pure model + `test_hold_confirm` suite | `playos-shell` | not started |
-| P1-S5-T2 | Adopt the model in installer + recovery (keep 3.0 / 1.5 s durations) | `playos-shell` | not started |
-| P1-S5-T3 | Convert power reboot/off + gallery delete to shared hold confirm | `playos-shell` | not started |
-| P1-S5-T4 | Migrate gallery/users `show_message` to shared toast; delete local fields + state-test asserts | `playos-shell` | not started |
+| P1-S5-T1 | `shell_hold_confirm` pure model + `test_hold_confirm` (CMake target, `SHELL_SOURCES`, `-UNDEBUG` list) | `playos-shell` | not started |
+| P1-S5-T2 | Installer + recovery adopt model/fields (keep 3.0 / 1.5 s gauges) | `playos-shell` | not started |
+| P1-S5-T3 | System power/update-restart, Users power/delete, gallery delete hold + gauges; add gallery confirm to main busy | `playos-shell` | not started |
+| P1-S5-T4 | Migrate gallery/users toasts; delete local fields/draw/busy/test asserts | `playos-shell` | not started |
 | P1-S5-T5 | Close-out: evidence, pin bump, docs/status | `playos-refdistro` | not started |
 
 **Acceptance criteria:**
-- [ ] One hold-confirm implementation drives every destructive confirm, with an action→duration
-      table recorded in the sprint result; no tap-confirm remains for destructive actions.
-- [ ] Gallery and Users use the shared toast; no duplicate message rendering paths remain.
-- [ ] Host test covers confirm progress/fire/cancel.
-- [ ] `ctest` 35/35 (34 + `hold_confirm`), wiring green, zero warnings.
+- [ ] Every covered action uses `shell_hold_confirm` with its duration; no tap-confirm remains
+      for those actions; installer end-card hold-off preserved.
+- [ ] Confirm modals show a hold bar + cue while held; gallery confirm forces full rate (main
+      busy includes it).
+- [ ] Gallery and Users use the shared toast; local message fields/draw removed; no duplicate
+      rendering paths remain.
+- [ ] Host test covers progress 0/half/full, fire once, cancel on release, re-arm, reset.
+- [ ] `ctest` 35/35 (34 + `hold_confirm`), wiring green, zero new warnings.
 
-**Test strategy:** new `tests/test_hold_confirm.c` (progress 0/half/full, fire at threshold,
-cancel on release, re-arm after cancel); updated state tests; session/device screenshots of the
-power confirm, gallery delete modal and installer confirm.
+**Test strategy:** new `tests/test_hold_confirm.c` for the cases above; `test_shell_state`
+updated for removed fields/hold reset; session/device screenshots of System power confirm,
+Users power/delete, gallery delete and installer confirm modals (idle + mid-hold) and a
+gallery/users toast. `test_theme`/`test_settings` compile `screen_gallery.c` with
+`--gc-sections` — verify they link; else add `src/hold_confirm.c` to those targets.
 
-**Gotchas:** the installer must ignore a button already held across the card transition
-(`INSTALL_CARD_HOLD_OFF`, `include/shell.h:405`); power reboot/shutdown call trusted IPC and
-are human-only; the system confirm modal is shared with settings.
+**Gotchas:** the System modal update/draw is shared by System and Settings, so converting
+`screen_system_update_modal`/`screen_system_draw_modal` covers both; power-confirm and
+update-restart are mutually exclusive — reset on open; input is level-based
+(`shell_input_button_held`); gallery confirm is not in main's busy set (`main.c:2034-2062`) —
+add it (Users UM_POWER/UM_DELETE already busy via `screen_users_busy`, `mode != UM_PICKER`);
+`draw_viewer` returns early (`screen_gallery.c:932-935`) so local toasts missed viewer mode;
+don't dedupe `installer_confirm_start` here (P2-S1-T4).
 
 ---
 
