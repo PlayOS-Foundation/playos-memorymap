@@ -475,17 +475,12 @@ and P3-S2-T4. **Status:** implemented 2027-01-01 (`playos-shell` `afe3a8f`, pin
   gc-sections and a store-lib/source fallback; the `-UNDEBUG` `foreach` covered only 29 of 34
   executables (missing `test_downloads`, `test_shell_paths`, `test_store_icons`,
   `test_store_model`, `test_transition`).
-- CI prerequisites: wayland/EGL/GLES pkg-config + `wayland-protocols` + `wayland-scanner`;
-  vendored raylib/plutovg/plutosvg; `libplayos` from `playos-platform-api` (stub; ALSA +
-  libcurl dev) and `../playos-runtime` needing `../playos-refdistro/src/playos-init/ipc`.
 
 **Decisions locked:**
-1. **CI workflow:** `.github/workflows/shell-verify.yml` (ubuntu-latest, `push`/`pull_request`)
-   with three jobs — `verify` (checkout platform-api/runtime/refdistro, build deps, configure
-   `-DBUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`, build, `ctest`, wiring guard,
-   `check-test-flags.sh`), `werror` (`-DPLAYOS_WERROR=ON` build + `ctest`, blocking) and
-   `sanitize` (`-DPLAYOS_SANITIZE=ON` build + `ctest` with `ASAN_OPTIONS=detect_leaks=0
-   UBSAN_OPTIONS=halt_on_error=1`, blocking).
+1. **CI workflow:** `.github/workflows/shell-verify.yml` (`push`/`pull_request`) with
+   `verify` (build platform-api stub/runtime/refdistro IPC, configure with compile commands,
+   build, `ctest`, wiring + flags checks), `werror` (`-DPLAYOS_WERROR=ON`) and `sanitize`
+   (`-DPLAYOS_SANITIZE=ON`, `detect_leaks=0`, `halt_on_error=1`) jobs, all blocking.
 2. **Flags + warning fixes:** CMake `PLAYOS_WERROR`/`PLAYOS_SANITIZE` options (default OFF)
    applied to `playos-shell` and test targets (not vendored libs); all WERROR warnings fixed
    (bounded `snprintf` in settings/shell_probes/screen_store_sources, overlap-free copy in
@@ -521,9 +516,9 @@ and P3-S2-T4. **Status:** implemented 2027-01-01 (`playos-shell` `afe3a8f`, pin
       registered executable tests (verified by `check-test-flags.sh`).
 - [x] `ctest` 35/35 passes locally and the werror/sanitize configurations pass locally.
 
-**Test strategy:** clean `ctest` 35/35, `PLAYOS_WERROR=ON` configure/build + ctest,
-`PLAYOS_SANITIZE=ON` ctest, `tools/check-test-flags.sh` and `tools/check-screen-wiring.sh`.
-The first real GitHub Actions run on the next push/PR is the CI acceptance evidence.
+**Test strategy:** clean `ctest` 35/35, `PLAYOS_WERROR=ON` build + ctest,
+`PLAYOS_SANITIZE=ON` ctest, `check-test-flags.sh` and `check-screen-wiring.sh`; the next
+GitHub Actions run is the CI acceptance evidence.
 
 **Gotchas:** `-UNDEBUG` must stay after `-DNDEBUG` in Release flags; vendored libs are excluded
 from `-Werror`/sanitizers (vendored `jar_mod.h` warns); the helper needs optional args and
@@ -548,73 +543,78 @@ GitHub Actions run itself (no remote push trigger yet on an Actions-enabled runn
 **Goal:** make every doc claim about the shell (screens, suites, paths, metadata rule) match the
 tree, and resolve the runtime-metadata-read contract conflict.
 
-**Primary outcome:** README, AGENTS and the shell memory-map claims about screens, test counts
-and runtime metadata reads match the tree and the spec; no stale screen list, broken spec URL or
-contradictory rule remains.
+**Primary outcome:** README, AGENTS (shell + workspace), stitch contract and shell memory-map
+claims about screens, test counts and runtime metadata/launch rules match the tree and spec; no
+stale screen list, outdated command, broken spec URL or contradictory rule remains.
 
-**Covers:** D4 · **Sequencing:** last in Phase 1 — run after P1-S4 (contract reset column),
-P1-S5 (hold/toast policy) and P1-S6 (final suite count/helper) so counts are written once.
-**Status:** placeholder — not scheduled.
+**Covers:** D4 · **Sequencing:** last in Phase 1 — after P1-S4 (contract reset column), P1-S5
+(hold/toast policy) and P1-S6 (CI/helper/suite counts). **Status:** placeholder — not scheduled.
 
 **Evidence:**
-- `README.md` still lists 5 screens (`README.md:20-26`), "Start opens settings" (`:35`) and
-  links `playos-spec/playos-shell-spec.md` (`:48`) instead of `.../src/playos-shell-spec.md`;
-  there are 24 enum screens.
-- After P1-S5 the shell `AGENTS.md` counts are current: `AGENTS.md:6` says `ctest 35/35` and
-  `:218` says "35 suites" (35 `add_test()`; re-derive at edit time).
-- `index.md:24` says "122 C/header files, ~38.4k lines …, 28 host test suites" (post-P1-S5
-  actual 143 files, ~41.4k lines, 35 suites; re-derive after P1-S6), `:99` says "23-screen
-  wiring guard" (guard reports 24) and `:128` says "# 21/21 host suites";
-  `devquality.md:20,21,32` says "28"/"21" suites — actual 35 (its `last-verified` is
-  2026-12-24 and needs refresh).
+- `README.md` lists 5 screens (`:20-26`), "Start opens settings" (`:35`), only
+  `libplayos`/`raylib` deps (`:44`) and links `playos-spec/playos-shell-spec.md` (`:48`) instead
+  of `.../src/playos-shell-spec.md`; there are 24 enum screens.
+- Shell `AGENTS.md` counts are current post-P1-S6: `:6` `ctest 35/35`, `:218` "35 suites"
+  (35 `add_test()`); re-derive at edit. Stale rule `AGENTS.md:375` sends launches through
+  `launcher.c` (no such file; actual `playos_trusted_launch_game()` in
+  `screen_game_detail.c:112`, `store_runtime.c:394`).
+- `index.md:24` says "122 C/header files, ~38.4k lines …, 28 host test suites" (actual 143 files,
+  ~41.4k lines, 35 suites), `:99` says "23-screen wiring guard" (24) and `:128` says
+  `# 21/21 host suites` with a configure line missing `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`/guards;
+  `devquality.md:20,21,32` says "28"/"21" suites (actual 35; `last-verified` 2026-12-24).
 - `AGENTS.md:374`: "Do not read from the filesystem for game metadata at runtime…" contradicts
   `playos-spec/src/playos-shell-spec.md:167-180` (Game Discovery scans the games root for
   `manifest.json`, pseudo-code calls it `playos_storage_get_games_root()`) and the code
-  (`screen_library.c:307,313` using the real API `playos_storage_get_games_path()`,
-  `library_live.c`).
-- Stitch contract hint/footer drift was synced in P1-S4; re-check reset column after P1-S5/S6.
+  (`screen_library.c:307,313` using `playos_storage_get_games_path()`, `library_live.c`).
+- `docs/stitch-screen-contract.md:100` says `ctest` "(19 suites)"; hint/footer and hold/toast
+  rows were synced in P1-S4/P1-S5 — re-check reset column.
+- Workspace `AGENTS.md` (root, not git): `:174` "Raylib Media Bar UI" (retired S71); `:228` and
+  `:241-242` say 31 host suites and 23 wired screens (actual 35 / 24).
 
 **Decisions locked:**
-1. **README:** rewrite Screens/Navigation to the current map and point to
-   `playos-shell/AGENTS.md` + `playos-memorymap/MODULES/shell/index.md` for detail; fix the spec
-   URL to `https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/playos-shell-spec.md`;
-   document `-DBUILD_TESTS=ON` build/test commands.
-2. **Metadata rule:** the shell spec's Game Discovery is authoritative — the shell scans the
-   games root (`playos_storage_get_games_path()`) for `manifest.json` on startup/refresh.
-   Rewrite the AGENTS "What NOT to Do" bullet to state that allowed path; optionally fix the
-   spec pseudo-code's `_root` name to `_path` (`playos_storage.h:114`).
-3. **Counts:** derive at edit time (`ctest --test-dir build -N` = 35 post-P1-S5; + P1-S6
-   changes; `tools/check-screen-wiring.sh` = 24). AGENTS counts were corrected to 35 by P1-S5
-   (verify after S6); update `MODULES/shell/index.md`, `devquality.md` (suite/file/line counts
-   and the 23→24 wiring note), and refresh their `last-verified`.
-4. **Scope:** docs-only; no code change.
+1. **README:** rewrite Screens/Navigation to the current map, point to shell `AGENTS.md` +
+   `MODULES/shell/index.md`, fix the spec URL to `.../blob/main/src/playos-shell-spec.md`,
+   document `-DBUILD_TESTS=ON` and link `CONTRIBUTING.md` for deps/flags.
+2. **Rules:** Game Discovery is authoritative — shell scans the games root
+   (`playos_storage_get_games_path()`) for `manifest.json` on startup/refresh; rewrite the
+   metadata bullet to allow that path, replace the `launcher.c` bullet with
+   `playos_trusted_launch_game()`, optionally fix the spec pseudo-code `_root`→`_path`
+   (`playos_storage.h:114`).
+3. **Counts:** derive at edit time (`ctest -N` = 35; files/lines via
+   `git ls-files 'src/*.c' 'src/*.h' 'include/*.h'`; wiring = 24; flags = 34 targets). Update
+   `index.md` (`:24`, `:99` 23→24, `:128` command 35/35 + compile-commands/flags),
+   `devquality.md` (counts/lists, `last-verified`), workspace `AGENTS.md` (`:174`, `:228`,
+   `:241-242`); verify shell `AGENTS.md`.
+4. **Stitch contract:** update `:100` suite count and re-check reset/behavior rows; docs-only,
+   `playos-spec` edit only for the optional `_root`→`_path` fix.
 
-**Required repositories:** `playos-shell` (`README.md`, `AGENTS.md`); `playos-memorymap`
-(`index.md`, `devquality.md`); `playos-spec` only for the optional `_root`→`_path` fix.
+**Required repositories:** `playos-shell` (`README.md`, `AGENTS.md`,
+`docs/stitch-screen-contract.md`); `playos-memorymap` (`index.md`, `devquality.md`); workspace
+root `AGENTS.md`; `playos-spec` optional (`_root`→`_path`).
 
 **Agent task breakdown:**
 
 | Task ID | Task | Primary repo | Status |
 |---|---|---|---|
 | P1-S7-T1 | Rewrite README screen/navigation + spec URL + build/test section | `playos-shell` | not started |
-| P1-S7-T2 | Rewrite the AGENTS metadata-read bullet (allow games-root scan) | `playos-shell` | not started |
-| P1-S7-T3 | Refresh memory-map shell counts and `last-verified` | `playos-memorymap` | not started |
-| P1-S7-T4 | Cross-check stitch contract + wiring script counts + `check-map.sh` | `playos-memorymap` | not started |
+| P1-S7-T2 | Rewrite AGENTS metadata + `launcher.c` bullets; verify counts | `playos-shell` | not started |
+| P1-S7-T3 | Refresh memory-map counts/commands/`last-verified` + workspace AGENTS counts | `playos-memorymap` | not started |
+| P1-S7-T4 | Cross-check stitch contract (`:100`), wiring/flags counts + `check-map.sh` | both | not started |
 | P1-S7-T5 | Close-out: evidence, docs/status | `playos-memorymap` | not started |
 
 **Acceptance criteria:**
-- [ ] Every claim about screens/tests/paths in README, AGENTS and the shell memory-map matches
-      `ctest`/`rg`/`wc` output.
-- [ ] The metadata-read rule is stated once and consistently across AGENTS, memory-map and the
-      shell spec.
-- [ ] `tools/check-screen-wiring.sh` passes and reports the documented screen count;
-      `check-map.sh` reports no new failures.
-- [ ] No broken relative links in README/AGENTS/docs.
+- [ ] Every claim about screens/tests/paths in README, shell/workspace AGENTS, stitch contract
+      and shell memory-map matches `ctest`/`rg`/`wc` output.
+- [ ] Metadata-read and launch rules are stated once and consistently across AGENTS, memory-map
+      and shell spec.
+- [ ] `check-screen-wiring.sh` (24 screens) and `check-test-flags.sh` (34 targets) match the
+      documented counts; `check-map.sh` reports no new failures.
 
-**Test strategy:** documentation checks only — `ctest -N` vs documented suite count,
-`tools/check-screen-wiring.sh` vs documented screen count, `tools/check-map.sh` + `mdbook build`
-for the map/spec, link scan of README/AGENTS.
+**Test strategy:** documentation checks only — `ctest -N` vs suite count, `rg` for stale
+counts/`launcher.c`/`Media Bar`, `wc` for file/line counts, wiring/flag checks, `check-map.sh`
+and `mdbook build`.
 
-**Gotchas:** precedence is spec > `versions.lock` > code > memory map; several repo-local
-AGENTS status headers are known stale (the memory-map module pages win on state); `check-map.sh`
-has pre-existing `STATUS.md`/`08-gotchas.md` token-cap failures unrelated to this pass.
+**Gotchas:** counts drift with P1-S6's helper — derive at edit time; workspace `AGENTS.md` is
+not a git repo; `index.md` line numbers include the P1-S6 tools row; the stitch contract is
+consumed by `RECIPES/18-stitch-to-shell.md`; leave historical `maturity.md`/`issues.md`
+findings untouched.
