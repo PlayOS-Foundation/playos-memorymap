@@ -6,8 +6,9 @@
 >
 > **status (2027-01-01):** findings A1–A2 + SHELL-05 are implemented in P1-S1 (`ff7aaa6`),
 > A3–A5 in P1-S2 (`a2c092e`), A6–A7 in P1-S3 (`13d8755`), A8/B1 in P1-S4 (`561752e`,
-> pin `b57b136`), B2–B3 in P1-S5 (`2280a2f`, pin `9e7a0b3`) and D1–D2 in P1-S6 (`afe3a8f`,
-> pin `896fd39`); line references in the original finding text describe the pre-fix tree.
+> pin `b57b136`), B2–B3 in P1-S5 (`2280a2f`, pin `9e7a0b3`), D1–D2 in P1-S6 (`afe3a8f`,
+> pin `896fd39`) and D4 in P1-S7 (`f32a7e7`/`555bca2`, pin `1b184b6`); **Phase 1 is
+> complete**; line references in the original finding text describe the pre-fix tree.
 
 A read-only review of the whole shell tree on 2027-01-01: 24 enum screens, 28 `screen_*.c`,
 ~41k lines in `src/` + `include/`, 32 host suites (all green), zero compiler warnings on
@@ -122,12 +123,11 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    harness** using the existing S135 session mode / headless Weston plus `playos session
    --screenshot` to start the shell, navigate via injected input, and capture a few key screens —
    that would convert much of today's Ally-only verification into CI-runnable evidence.
-4. **Documentation truth pass.** `README.md` still lists 5 screens and "Library default / Start
-   opens settings"; after P1-S5 `AGENTS.md` says 35/35 suites (correct) while the memory-map
-   still says 21/28 (actual 35); and
-   `AGENTS.md`'s "do not read the filesystem for game metadata" contradicts both the shell spec's
-   Game Discovery section and the actual `/data/games` scan in `screen_library.c`/`library_live.c`.
-   Reconcile the contract and refresh the counts.
+4. **Documentation truth pass.** `README.md` listed 5 screens and "Library default / Start
+   opens settings"; counts (122 files/~38.4k lines/28 suites/23 screens) were stale across the
+   memory-map and workspace AGENTS; and `AGENTS.md`'s "do not read the filesystem for game
+   metadata" contradicted the shell spec's Game Discovery and the `/data/games` scan in
+   `screen_library.c`/`library_live.c`. Resolved in P1-S7 (35 suites / 24 screens everywhere).
 5. **Asset compliance.** `assets/xmb/library/*.png` are third-party game covers with no
    license/attribution (2.2 MB of the 6 MB asset tree); `PressStart2P-Regular.ttf` and
    `VT323-Regular.ttf` lack license files. Either license/replace the covers or swap to original
@@ -167,7 +167,7 @@ no architectural change.
 
 Detailed, implementation-ready write-ups for each Phase 1 sprint (outcomes, locked decisions,
 task breakdown, test strategy, gotchas): [`maturity-phase1.md`](maturity-phase1.md).
-**P1-S1, P1-S2, P1-S3, P1-S4, P1-S5 and P1-S6 are implemented (2027-01-01, `ff7aaa6`, `a2c092e`, `13d8755`, `561752e`, `2280a2f`, `afe3a8f`)**
+**P1-S1 … P1-S7 are implemented (2027-01-01): `ff7aaa6`, `a2c092e`, `13d8755`, `561752e`, `2280a2f`, `afe3a8f`, `f32a7e7` — Phase 1 complete**
 — evidence and parked checks in their write-ups.
 
 ### Phase 2 — Consistency and structure (Wave 2)

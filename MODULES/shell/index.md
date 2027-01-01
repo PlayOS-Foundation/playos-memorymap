@@ -21,7 +21,7 @@ game transition — init spawns it once and restarts it only if it crashes.
 Rendering is Raylib 6.0 through the custom PlayOS Wayland/EGL backend
 (`external/raylib/src/platforms/rcore_playos.c`), with frame-callback 60 Hz pacing. The shell
 has no LVGL layer since Sprint 28/ADR-0014 (`playos-lvgl` serves only the overlay OSK).
-Current tree: 122 C/header files, ~38.4k lines in `src/` + `include/`, 28 host test suites,
+Current tree: 143 C/header files, ~41.4k lines (41369) in `src/` + `include/`, 35 host test suites,
 fonts/icons/library covers under `assets/` (plus retained `assets/media_bar/icons/` fallback).
 
 ## Boundaries
@@ -96,7 +96,7 @@ graph LR
 | `src/render_math.c/.h` | P1-S3 pure gradient-span / uniform-validation shader helpers |
 | `src/hold_confirm.c/.h` | P1-S5 pure hold-to-confirm timing model (`shell_hold_confirm_*`) |
 | `assets/` | fonts (Inter, Space Grotesk, Ubuntu, Space Mono; OFL/UFL), XMB icons + boot logo SVG (`assets/xmb/boot/playos-logo.svg`) + 12 library covers, README/LICENSE files |
-| `docs/stitch-screen-contract.md`, `tools/check-screen-wiring.sh`, `tools/check-test-flags.sh`, `.github/workflows/shell-verify.yml` | Stitch ↔ shell naming/token/component contract, screen skeleton/gap register, 23-screen wiring guard (ctest `screen_wiring`), `-UNDEBUG` audit and CI (verify/werror/sanitize) |
+| `docs/stitch-screen-contract.md`, `tools/check-screen-wiring.sh`, `tools/check-test-flags.sh`, `.github/workflows/shell-verify.yml` | Stitch ↔ shell naming/token/component contract, screen skeleton/gap register, 24-screen wiring guard (ctest `screen_wiring`), `-UNDEBUG` audit and CI (verify/werror/sanitize) |
 | `protocols/playos-v1.xml` | mirror of the canonical XML in `playos-runtime` |
 
 ## Interfaces
@@ -124,8 +124,9 @@ graph LR
 
 ```sh
 # libplayos + trusted IPC runtime must be discoverable first
-cmake -B build -DBUILD_TESTS=ON && cmake --build build -j$(nproc)
-ctest --test-dir build --output-on-failure     # 21/21 host suites
+cmake -B build -DBUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON && cmake --build build -j$(nproc)
+ctest --test-dir build --output-on-failure     # 35/35 host suites
+bash tools/check-screen-wiring.sh && bash tools/check-test-flags.sh build/compile_commands.json
 # target package (ROG Ally rootfs)
 make -C ../playos-refdistro/buildroot BR2_EXTERNAL=../playos-refdistro/br2-external \
      O=../playos-refdistro/output/ally playos-shell

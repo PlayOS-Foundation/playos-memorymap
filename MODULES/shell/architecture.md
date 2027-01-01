@@ -1,7 +1,7 @@
 # playos-shell — architecture
 
 > **scope** internal structure, control flow, state ownership and seams of the shell process ·
-> **last-verified** 2026-12-28 · **source of truth** `playos-shell/src/` + `include/` (read) ·
+> **last-verified** 2027-01-01 · **source of truth** `playos-shell/src/` + `include/` (read) ·
 > **cost** ~2.8k tokens
 
 The shell is one process, one thread, one event loop. After Sprints 68–73 it has one UI kit:
@@ -15,7 +15,7 @@ shell contract and `tools/check-screen-wiring.sh` enforce screen registration.
 
 ## Internal structure
 
-`src/` + `include/` is 122 C/header files, ~38.4k lines (all features included). Key seams:
+`src/` + `include/` is 143 C/header files, ~41.4k lines (41369; all features included). Key seams:
 
 - `shell_tokens.h` — the single token header: OpenXMB palette/design units (`XMB_*`, 1280×720
   reference with `u = H/720`), classic fractional layout/type roles (`UI_*`,
@@ -36,9 +36,10 @@ shell contract and `tools/check-screen-wiring.sh` enforce screen registration.
   `struct playos_shell` (`home`, `library_view`, `users`, `gallery`, `about`, `time`,
   `input`, `network`, `system_view`, `splash`) with reset hooks; Gallery GPU handles stay in its local
   resource cache. `json_util.c/.h` is the shared tolerant JSON reader.
-- `docs/stitch-screen-contract.md` maps Stitch labels/tokens/components to shell; `tools/check-screen-wiring.sh`
-  verifies every enum screen has prototypes, definitions, switches, PERF scene, debug route
-  and state reset.
+- `docs/stitch-screen-contract.md` maps Stitch labels/tokens/components to shell;
+  `tools/check-screen-wiring.sh` verifies every enum screen has prototypes, definitions,
+  switches, PERF scene, debug route and state reset; `tools/check-test-flags.sh` verifies
+  `-UNDEBUG`; `.github/workflows/shell-verify.yml` runs build/ctest/werror/sanitize in CI.
 - `render_util.c` wraps primitive draws/fonts; existing direct Raylib calls are limited to
   texture/ring helpers in `screen_gallery.c`, `xmb_ui.c`, `screen_home.c`, `screen_users.c`,
   `shell_icons.c`, `screen_library*.c`, `cover_registry.c`, `main.c` thumbnail.
