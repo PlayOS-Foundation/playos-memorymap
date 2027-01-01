@@ -128,8 +128,9 @@ stateDiagram-v2
   HOME --> LIBRARY : A on Library tile
   HOME --> GALLERY : Media nav pill
   HOME --> NETWORK : Network nav pill
-  HOME --> SYSTEM : Y Options
-  HOME --> SETTINGS : Settings nav pill
+  HOME --> SETTINGS : Settings nav pill (Settings → System & Updates opens SYSTEM;
+                     the old Y Options shortcut was removed)
+  SETTINGS --> SYSTEM : System & Updates card
   HOME --> USERS : B back to picker
   GAME_DETAIL --> HOME
   LIBRARY --> HOME
