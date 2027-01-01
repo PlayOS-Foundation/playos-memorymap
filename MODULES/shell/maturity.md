@@ -146,8 +146,9 @@ The proposal's three-wave sequencing is formalised as three sequential phases be
 titles and summaries here are **placeholders**: each becomes a
 `playos-spec/src/sprints/**` document (and gets a spec numbering) when it is scheduled. Local
 IDs `P<n>-S<n>` map one phase to its sprints;
-"Covers" points at the findings in this page. Phases are ordered: Phase 2 builds on the shared
-helpers and cleanups from Phase 1, and Phase 3 on the CI/test groundwork.
+"Covers" points at the findings in this page. Phase 1 is complete; Phase 2 builds on its shared
+helpers/guards (`hold_confirm`, toasts, hint removal, `add_shell_test()`/CI, docs truth) and
+Phase 3 on the CI/test groundwork.
 
 ### Phase 1 — Correctness and guard-rails (Wave 1)
 
