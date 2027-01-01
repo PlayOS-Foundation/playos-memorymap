@@ -249,8 +249,7 @@ token, route logging through the API and tighten compiler flags where feasible.
 **Work packages:**
 - **P2-S6-T1 Tokens for recurring metrics.** Add named tokens in `shell_tokens.h` for common
   pill heights, icon sizes, gaps, radii and the topbar cluster; migrate `xmb_ui.c` topbar first,
-  then per-screen passes in waves (include the restored hint row if P1-S4 restores hints);
-  record before/after inline counts.
+  then per-screen passes in waves; record before/after inline counts.
 - **P2-S6-T2 Duplicate token.** Remove or alias `UI_FOCUS_SCALE_MOTION`.
 - **P2-S6-T3 Logging.** Replace `dl_store_log`'s `fprintf` with the shared logging API
   (`PLAYOS_LOG_*`); sweep shell sources for other direct `stderr` logging.

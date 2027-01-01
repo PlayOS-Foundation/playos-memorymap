@@ -1,18 +1,42 @@
 # playos-shell — Phase 1 sprint write-ups
 
-> **scope** detailed write-ups for the seven Phase 1 (Wave 1) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-01 · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
-> **cost** ~4.7k tokens
+> **scope** implementation-ready write-ups for the seven Phase 1 (Wave 1) sprints of the shell maturity plan ·
+> **last-verified** 2027-01-01 (implementation-readiness review) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **cost** ~8.3k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan). Every sprint below is a
-**placeholder write-up**: it is not yet a `playos-spec/src/sprints/**` document and carries no
-spec sprint number; the local ID (`P1-S<n>`) and task IDs (`P1-S<n>-T<k>`) are used until the
-sprint is scheduled. Each write-up records the goal, the code evidence for the problem, work
-packages, acceptance criteria and verification per the sprint template shape.
+**placeholder sprint**: it is not yet a `playos-spec/src/sprints/**` document and carries no spec
+sprint number. Local IDs (`P1-S<n>`, tasks `P1-S<n>-T<k>`) hold until the sprint is scheduled.
+Each write-up carries the implementation-readiness fields: observable primary outcome, locked
+decisions, sequencing, required repositories, task breakdown with status, acceptance criteria,
+test strategy and handover gotchas.
 
 Phase 1 goal: stop render-thread stalls, close small correctness/validation gaps, restore
 CI/test guard-rails, remove dead/no-op paths. Low risk, no architectural change; Phase 2 builds
 on these cleanups.
+
+## Handover (applies to all Phase 1 sprints)
+
+- **First action:** `cd ~/playos && for d in playos-shell playos-refdistro playos-memorymap; do
+  git -C "$d" status -sb && git -C "$d" log --oneline -3; done`.
+- **Build and test:** in `playos-shell`: `cmake -B build -DBUILD_TESTS=ON && cmake --build build
+  -j$(nproc) && ctest --test-dir build --output-on-failure` (needs `libplayos` + trusted IPC
+  discoverable; see [`index.md`](index.md) §Build, test, run). Run
+  `tools/check-screen-wiring.sh` when a screen/token surface changes.
+- **Repo convention:** all Phase 1 code changes are in `playos-shell`; close-out bumps the shell
+  pin in `playos-refdistro/versions.lock` and updates this map/`STATUS.md` when state changes.
+  One commit per task, `shell: <imperative summary>`; workspace root is not a git repo.
+- **Invariants:** C99, zero new warnings, musl-compatible; controller-only navigation
+  (`B`=back, `A`=select); no `exit()` except unrecoverable init failure; screens implement
+  `screen_NAME_enter/update/draw` (+ `hud_owns`); no blocking I/O on the render thread.
+- **Gotchas:** `G-006` a stale Buildroot package/image can hide a fix — rebuild the package and
+  verify the binary in the image; libraylib symbol drift (`rcore_playos.c` ABI) requires a
+  matching raylib rebuild/bind before deploying; virtual-pad `input destroy` leaves the shell fd
+  hung-up (restart the shell); reserved buttons on the Ally are momentary pulses.
+- **Close-out task (last row of every sprint):** record evidence, bump the shell pin in
+  `playos-refdistro/versions.lock`, update the shell module pages and `playos-memorymap/STATUS.md`
+  if state changes. At scheduling, create the `playos-spec/src/sprints/` doc and register it in
+  `SUMMARY.md` + `roadmap.md`.
 
 ---
 
@@ -20,6 +44,14 @@ on these cleanups.
 
 **Goal:** remove file and device work from the render loop so frame time is not hostage to
 `fopen`, `statvfs`, `mount` or `opendir`; keep every displayed value honest.
+
+**Primary outcome:** no `*_draw()` path performs file/device I/O; Recovery, Library, System and
+Installer render identical data without render-thread stalls, with a "Checking…/Scanning…" state
+while probes run; Library shows `"Storage unavailable"` (never a fabricated GB value) on failure.
+
+**Covers:** A1–A2, SHELL-05 · **Sequencing:** first in Phase 1, no prerequisites; gates
+P3-S1-T1 (installer model feeds the probe) and P3-S1-T3 (recovery tail pure function).
+**Status:** placeholder — not scheduled.
 
 **Evidence:**
 - `screen_recovery.c:237-278` — `recovery_draw_log_content()` opens, seeks and reads up to 8 KB
@@ -33,24 +65,36 @@ on these cleanups.
   `screen_system.c:59` and `main.c:1897`.
 - `screen_installer.c:137-175,259` — `installer_scan_disks()` scans `/sys/block` during
   `screen_installer_enter()`.
-- Related (SHELL-05): `screen_storage.c:53-67` trusted query + `statvfs` on enter and 1 Hz
-  poll; `screen_library.c:405-438` recursive size walk per installed game.
+- Related (SHELL-05): `screen_storage.c:53-67` trusted query + `statvfs` on enter and 1 Hz poll;
+  `screen_library.c:405-438` recursive size walk per installed game.
 
-**Work packages:**
-- **P1-S1-T1 Recovery log cache.** Load the log tail once on entering the content view into
-  shell-owned state (reuse `recovery_log_tail` or a `recovery_log_load`); draw renders cached
-  lines. Set `recovery_log_content = 1` only after a successful load.
-- **P1-S1-T2 Library free-space cache.** Cache the formatted free-space string in
-  `shell_library_view_state`, refresh on enter and on a bounded timer; failure text is
-  `"Storage unavailable"`, never a fabricated number.
-- **P1-S1-T3 Settings/System probes off the render thread.** Compute update-bundle and
-  install-payload presence asynchronously (small worker with polled result, or reuse init
-  status); the Install PlayOS action never calls `mount()` on the UI thread.
-- **P1-S1-T4 Installer disk scan.** Move `installer_scan_disks()` out of `screen_installer_enter`
-  (background probe plus loading state, or scan with debounce after entry) — SHELL-05.
-- **P1-S1-T5 Blocking-call audit.** Inventory remaining blocking syscalls in `*_draw`/`*_enter`
-  paths (`screen_storage.c`, `screen_library.c` size walk) and move or bound them; record
-  allowed exceptions in the module page.
+**Decisions locked:**
+1. **Recovery log:** load the tail once when the content view opens (fix `recovery_log_tail()` or
+   add `recovery_log_load()`) into shell state; `draw` renders cached lines; set
+   `recovery_log_content = 1` only after a successful load.
+2. **Library free space:** cache the formatted string in `shell_library_view_state`, refresh on
+   enter and at most every 5 s while visible; failure text exactly `"Storage unavailable"`.
+3. **Async probes:** update-bundle scan, install-payload probe (incl. `mount()`) and installer
+   disk scan run in a small single-purpose probe worker started on enter/action, result polled in
+   `update()` with a generation counter so stale results are discarded. No new trusted-IPC
+   fields; show "Checking…" / "Scanning…" until ready; no `mount()`/`opendir("/sys/…")`/
+   `opendir("/data/…")` on the render thread.
+4. **Policy:** `*_draw()` performs no file/device I/O; `*_enter()` may start a probe but only do
+   bounded `stat`-class calls. Allowed exceptions are listed in [`index.md`](index.md).
+
+**Required repositories:** `playos-shell` (code + host tests); `playos-refdistro`
+(`versions.lock` pin at close-out); `playos-memorymap` (module page/status at close-out).
+
+**Agent task breakdown:**
+
+| Task ID | Task | Primary repo | Status |
+|---|---|---|---|
+| P1-S1-T1 | Recovery log cache loaded on enter; drop per-frame `fopen` | `playos-shell` | not started |
+| P1-S1-T2 | Library free-space cache + refresh timer + honest failure text | `playos-shell` | not started |
+| P1-S1-T3 | Async update-bundle / install-payload probes (no UI-thread `mount()`) | `playos-shell` | not started |
+| P1-S1-T4 | Async installer disk scan + loading state | `playos-shell` | not started |
+| P1-S1-T5 | Blocking-call audit + allowed-exception list | `playos-shell` | not started |
+| P1-S1-T6 | Close-out: evidence, pin bump, docs/status | `playos-refdistro` | not started |
 
 **Acceptance criteria:**
 - [ ] No `fopen`/`fread`/`statvfs`/`mount`/`umount`/`opendir("/sys/…")`/`opendir("/data/…")`
@@ -58,17 +102,19 @@ on these cleanups.
 - [ ] Recovery log content matches today's output and refreshes on re-entry; the file is read
       once per view open.
 - [ ] Library footer shows real free space without per-frame `statvfs`; failure shows
-      "Storage unavailable".
+      `"Storage unavailable"`.
 - [ ] Update-bundle / install-payload / installer-disk states are unchanged but computed off
       the render thread; no input stall opening System/Install.
 - [ ] `ctest` 32/32, `check-screen-wiring.sh` green, zero new warnings.
 
-**Verification:** host tests for any extracted pure helpers (size formatting, log tail buffer);
-session/device run with `PLAYOS_DEBUG_SCREEN=recovery|library|system|installer` plus PERF/entry
-stall evidence.
+**Test strategy:** host tests for extracted pure helpers (size/text formatting, recovery-tail
+cache); session/device run with `PLAYOS_DEBUG_SCREEN=recovery|library|system|installer` opening
+each screen, confirming no stall, idle stays ~1 fps (PERF scene) and capturing screenshots/logs;
+full `ctest` + wiring guard.
 
-**Out of scope:** redesigning installer/update flows; trusted IPC contract changes; thread
-framework beyond a minimal polled worker.
+**Out of scope / risk:** redesigning installer/update flows; trusted IPC contract changes; a
+general thread framework. Risk: worker-thread result races — the generation counter pattern is
+mandatory.
 
 ---
 
@@ -76,6 +122,14 @@ framework beyond a minimal polled worker.
 
 **Goal:** remove long-session edge hazards (suspend/resume udev churn, signal-path logging,
 unvalidated profile ids) without changing happy-path behaviour.
+
+**Primary outcome:** the signal handler only sets flag state (logged after loop exit); reserved
+and touch fds reopen after device recreation; reserved nodes are opened once per device path
+with no fd leak on re-init; an invalid profile id can never become `s->profile_id` or
+`PLAYOS_PROFILE_ID`.
+
+**Covers:** A3–A5 · **Sequencing:** independent, no prerequisites; P2-S5-T2 must preserve the
+canonical validation when moving settings state. **Status:** placeholder — not scheduled.
 
 **Evidence:**
 - `main.c:402-409` — `handle_signal()` calls `PLAYOS_LOG_I()` inside the signal handler
@@ -86,35 +140,53 @@ unvalidated profile ids) without changing happy-path behaviour.
 - `input.c:389` — `shell_input_open_reserved_nodes()` resets `reserved_fd_count = 0` without
   closing previously opened fds (leak on re-init).
 - `input.c:375-383` — the comment claims each node is opened "exactly once"; the code only
-  excludes the gamepad and opens every other match (two "Asus Keyboard" nodes both open).
+  excludes the gamepad and opens every other match.
 - `screen_users.c:209-218` — `settings_set_profile(id)` validates and falls back to `default`
   (`settings.c:70,1026`), yet `s->profile_id` and `PLAYOS_PROFILE_ID` are set from raw `id`.
 
-**Work packages:**
-- **P1-S2-T1 Signal safety.** `handle_signal` sets only `sig_atomic_t` state (flag + signal
-  number); the loop logs and exits after observing it. Audit the screenshot handler similarly.
-- **P1-S2-T2 fd recovery.** Reopen reserved and touch fds on `ENODEV`/`EBADF`/`EIO` (re-run
-  reserved-node discovery or per-fd reopen); close old fds before clearing
-  `reserved_fd_count`.
-- **P1-S2-T3 Reserved-node dedup.** Store the device path per `shell_reserved_fd` and skip
-  duplicates; make the comment and behaviour agree.
-- **P1-S2-T4 Canonical profile id.** Validate once in `users_sign_in` and derive
-  `s->profile_id`/`PLAYOS_PROFILE_ID` from the accepted id (read back from `settings`), never
-  from the raw input.
-- **P1-S2-T5 Tests.** Host test for profile-id canonicalisation and for any extracted
-  reserved-fd table helper (dedup/close).
+**Decisions locked:**
+1. **Signal safety:** `handle_signal()` sets only `volatile sig_atomic_t` state (exit flag +
+   signal number); the loop logs `received signal %d, exiting` and exits after observing it.
+   `handle_screenshot_signal()` stays flag-only as today.
+2. **fd recovery:** store the device path in `shell_reserved_fd`; on `ENODEV`/`EBADF`/`EIO`
+   close and reopen at the existing 2 s rescan cadence; reserve-node discovery closes any
+   previously opened reserved fds before resetting the count; the touch fd reopens by path when
+   an error is seen.
+3. **Node dedup:** one fd per unique device path (compare stored paths), matching the comment.
+4. **Canonical profile id:** attempt `settings_set_profile(id)`, fall back to `"default"` on
+   failure; then take the canonical id from `settings_profile_id()` (`src/settings.h:50`) for
+   `s->profile_id` and `PLAYOS_PROFILE_ID` — never the raw `id`.
+
+**Required repositories:** `playos-shell` (code + host tests); `playos-refdistro`
+(`versions.lock` pin at close-out); `playos-memorymap` (module page/status at close-out).
+
+**Agent task breakdown:**
+
+| Task ID | Task | Primary repo | Status |
+|---|---|---|---|
+| P1-S2-T1 | Async-signal-safe exit flag + post-loop log | `playos-shell` | not started |
+| P1-S2-T2 | Reopen reserved/touch fds on device error; close before re-init | `playos-shell` | not started |
+| P1-S2-T3 | Per-path reserved-node dedup (update comment to match) | `playos-shell` | not started |
+| P1-S2-T4 | Canonical profile id for `s->profile_id` + env | `playos-shell` | not started |
+| P1-S2-T5 | Host tests: profile-id canonicalisation + reserved-fd helper | `playos-shell` | not started |
+| P1-S2-T6 | Close-out: evidence, pin bump, docs/status | `playos-refdistro` | not started |
 
 **Acceptance criteria:**
 - [ ] No non-async-signal-safe call inside a signal handler.
-- [ ] Reserved and touch fds recover after device recreation (simulated/host test plus
-      resume evidence); re-running reserved discovery leaks no fd.
+- [ ] Reserved and touch fds recover after device recreation (host test for the helper + resume
+      evidence); re-running reserved discovery leaks no fd.
 - [ ] Reserved nodes are opened once per device path.
 - [ ] An invalid profile id can never reach `s->profile_id` or `PLAYOS_PROFILE_ID`; the
       canonical `default` is used (host-tested).
 - [ ] `ctest` 32/32, wiring green, zero new warnings.
 
-**Verification:** host tests above; optional device s2idle-resume evidence (volume/home/touch
-still work after wake).
+**Test strategy:** host tests for the profile-id canonicalisation path and any extracted
+reserved-fd table helper; grep/review confirms no logging in signal handlers; optional device
+s2idle-resume evidence (volume/home/touch work after wake).
+
+**Gotchas:** the Ally reserved buttons are momentary taps; s2idle resets the USB controller and
+udev recreates evdev nodes (the gamepad `ENODEV` path is already proven on device); destroying
+the virtual pad leaves the shell fd hung-up.
 
 ---
 
@@ -122,6 +194,14 @@ still work after wake).
 
 **Goal:** make the accent/palette preview match what is rendered, and remove shader edge-case
 faults and leaks.
+
+**Primary outcome:** for every palette×accent pair, `shell_accent_rgb(slot)` equals the token
+colour and the focus ring follows the documented accent rule; the gradient shader cannot divide
+by zero and falls back to solid text when uniform lookup fails; the SDF shader is released on
+the failure path.
+
+**Covers:** A6–A7 · **Sequencing:** independent; P2-S3-T4's contrast review builds on it.
+**Status:** placeholder — not scheduled.
 
 **Evidence:**
 - `shell_theme.c:177-196` — `xmb_refresh_colors()` applies the high-contrast accent lift
@@ -135,20 +215,31 @@ faults and leaks.
 - `render_util.c:166-202` — SDF init sets `s_sdf_shader.id = 0` on the missing-uniform path
   without calling `UnloadShader`.
 
-**Work packages:**
-- **P1-S3-T1 One accent helper.** Factor the high-contrast lift into a single helper (or
-  precompute once in `xmb_refresh_colors`) used by tokens and `shell_accent_rgb`, so slot and
-  token colours match for every palette×accent.
-- **P1-S3-T2 Focus rule.** Decide and implement the focus-ring rule (accent-derived or
-  documented palette value) consistently for `xmb` and `classic` tokens; extend
-  `tests/test_theme.c` to assert all palette×accent combinations.
-- **P1-S3-T3 Gradient guards.** Guard zero/negative range in the shader and CPU side; validate
-  all gradient uniform locations and set `s_gradient_ready` only when they are valid; keep the
-  solid fallback path.
-- **P1-S3-T4 SDF cleanup.** `UnloadShader` on failed SDF init; ensure `s_sdf_ready` stays
-  false and the raylib fallback is used.
-- **P1-S3-T5 Tests.** Extend `test_theme` for accent/focus/high-contrast equality; add a small
-  pure test for the gradient-range clamp helper.
+**Decisions locked:**
+1. **One accent helper:** factor the high-contrast lift into one helper (or precompute in
+   `xmb_refresh_colors()`) used by both the token rebuild and `shell_accent_rgb()`; the lift is
+   applied exactly once.
+2. **Focus rule:** with a fixed accent, `focus_r/g/b` derives from the effective accent (same
+   lifted accent used for `primary_*`); with `auto`, focus keeps the palette focus colour.
+   Document the rule in `shell_theme.c/.h` and assert it for every palette×accent in `test_theme`.
+3. **Gradient guard:** the shader uses `max(gradientRange.y - gradientRange.x, 1.0)`; the CPU
+   requires all three gradient uniform locations ≥ 0 before `s_gradient_ready = true`,
+   otherwise the solid fallback is used.
+4. **SDF cleanup:** call `UnloadShader(s_sdf_shader)` before zeroing `id` on both failure
+   branches; `s_sdf_ready` stays false.
+
+**Required repositories:** `playos-shell` (code + host tests); `playos-refdistro`
+(`versions.lock` pin at close-out); `playos-memorymap` (module page/status at close-out).
+
+**Agent task breakdown:**
+
+| Task ID | Task | Primary repo | Status |
+|---|---|---|---|
+| P1-S3-T1 | Single high-contrast accent helper used by tokens + slots | `playos-shell` | not started |
+| P1-S3-T2 | Accent-aware focus rule + palette×accent `test_theme` assertions | `playos-shell` | not started |
+| P1-S3-T3 | Gradient range/uniform guards + pure clamp test | `playos-shell` | not started |
+| P1-S3-T4 | `UnloadShader` on SDF failure path | `playos-shell` | not started |
+| P1-S3-T5 | Close-out: evidence, pin bump, docs/status | `playos-refdistro` | not started |
 
 **Acceptance criteria:**
 - [ ] `shell_accent_rgb(slot)` equals the corresponding token colour for every palette×accent
@@ -159,51 +250,90 @@ faults and leaks.
 - [ ] SDF shader is released on the failed-uniform path.
 - [ ] `ctest` 32/32, zero warnings.
 
+**Test strategy:** extend `tests/test_theme.c` for accent/focus/high-contrast equality; add a pure
+test for the gradient-range clamp helper; shader missing-uniform path checked by a unit seam or
+code review + log check; Appearance accent-switch screenshot in session/device run.
+
+**Gotchas:** host ctest has no GL context — keep the testable logic in pure helpers; GLES vs
+desktop shader behaviour differs; do not change `shell_tokens.h` geometry constants here.
+
 ---
 
 ## P1-S4 — Dead-code and hint-plumbing cleanup
 
 **Goal:** remove dead production-unreferenced code and settle the key-hint UX in one direction
-(restore a shared hint row or delete the no-op plumbing).
+(delete the no-op plumbing, as bottom hint bars were deliberately retired in S79/S80).
+
+**Primary outcome:** no production-unreferenced reset/hud/hint function remains; the five dead
+reset hooks are wired at their real production point or deleted with tests/docs updated; the
+hint decision is applied at every call site; `docs/stitch-screen-contract.md` matches the code.
+
+**Covers:** A8, B1 · **Sequencing:** no dependency; P1-S7-T4 re-checks the contract; P2-S6-T1
+tokenizes the surviving metrics. **Status:** placeholder — not scheduled.
 
 **Evidence:**
 - Dead reset hooks: `shell_home_state_reset`, `shell_library_view_state_reset`,
   `shell_time_state_reset`, `shell_media_state_reset`, `shell_profile_state_reset`
   (`shell_screen_state.c:13,20,99,106,113`) have no production caller: the first three are
   referenced only by `tests/test_shell_state.c`, and `shell_media_state_reset` /
-  `shell_profile_state_reset` have no caller at all. Screens reset inline: `screen_home.c:349-388`,
-  `screen_library_view.c:47-54`, `screen_time.c:123-132`, `screen_media.c:419-428`,
-  `screen_profile.c:102-114`.
+  `shell_profile_state_reset` have no caller at all. Screens reset inline:
+  `screen_home.c:349-388`, `screen_library_view.c:47-54`, `screen_time.c:123-132`,
+  `screen_media.c:419-428`, `screen_profile.c:102-114`.
 - Dead `hud_model_build` (`hud_model.c:70`, `hud_model.h:68`): only `tests/test_hud_model.c`
-  calls it; `shell_hud.c` draws via `shell_bar_draw_status` only.
+  calls it; `hud_perf_name()` is the real caller-facing helper (`shell_bar.c:136`).
 - Hint no-ops: `ui_hint_bar_draw` / `ui_hint_row_draw` (`ui_chrome.c:109-125`) draw nothing yet
   are called from `screen_installer.c` (6), `screen_gallery.c` (5), `screen_recovery.c` (4),
   `screen_time.c` (3), `screen_storage.c` (1), `screen_game_detail.c` (1),
-  `screen_about.c` (1). `xmb_draw_hint_row`/`xmb_draw_home_footer` (`xmb_ui.c:458-477`) are
-  also no-ops. `docs/stitch-screen-contract.md:15` still lists the unused reset hooks.
+  `screen_about.c` (1). `xmb_draw_hint_row`/`xmb_draw_home_footer` (`xmb_ui.c:459-478`) are
+  also no-ops. `docs/stitch-screen-contract.md:15` still lists an unused reset hook.
 
-**Work packages:**
-- **P1-S4-T1 Reset hooks.** For each dead hook: wire it into the screen's enter/leave path
-  (where inline resets duplicate or miss state) or delete it plus test/doc references. Keep
-  intentional cross-navigation state (Home tile/focus/nav) intact — verify semantics per screen.
-- **P1-S4-T2 hud_model.** Delete `hud_model_build` and its test if the wordmark/clock cluster
-  is retired, or wire it into `shell_hud.c`; leave no unused API.
-- **P1-S4-T3 Hint decision.** Either (a) restore one shared compact hint row used by
-  `ui_hint_bar_draw`/`xmb_draw_hint_row`/`xmb_draw_home_footer`, making the existing call
-  sites visible, or (b) delete the no-op functions and every hint array/call site. Record the
-  decision; no half-state.
-- **P1-S4-T4 Docs/tests sync.** Update `docs/stitch-screen-contract.md` reset column,
-  `tests/test_shell_state.c`, `test_hud_model.c`, and the shell `AGENTS.md`/memory-map mentions.
+**Decisions locked:**
+1. **Reset hooks:** wire `shell_library_view_state_reset()` at the top of
+   `screen_library_view_enter()` (capture `pending_filter`, reset, re-apply `filter`, clear
+   `pending_filter`); wire `shell_time_state_reset()` at the top of `screen_time_enter()`
+   (replace inline resets; keep `sel = TIME_ROW_SYNC` + zone); call `shell_home_state_reset()`
+   from the profile sign-in/switch path (`users_sign_in()`, after `settings_load`), keeping the
+   inline `initialized` guard for normal back-navigation. **Delete**
+   `shell_media_state_reset()` and `shell_profile_state_reset()` (UI-only defaults guarded by
+   `initialized`), removing their test/contract references.
+2. **hud_model:** keep `hud_perf_name()`; delete `hud_model_build()`, the
+   `hud_slot`/`hud_input`/`hud_model` types and `hud_thermal_name()` if no caller remains; trim
+   `tests/test_hud_model.c` and the test CMake source list to the kept helpers.
+3. **Hints:** delete the no-op plumbing and every hint array/call site in the seven screens
+   (`ui_hint_bar_draw`, `ui_hint_row_draw`, `xmb_draw_hint_row`, `xmb_draw_home_footer`, the
+   `struct ui_hint`/`xmb_hint_item` arrays and unused `xmb_layout` helpers); keep
+   `xmb_layout` only if still referenced, otherwise delete with its test.
+4. **Docs/tests:** update `docs/stitch-screen-contract.md` (reset column, remove hint/dead
+   names) and `tests/test_shell_state.c` + `test_hud_model.c` to test only live code.
+
+**Required repositories:** `playos-shell` (code + tests + `docs/stitch-screen-contract.md`);
+`playos-memorymap` (module pages at close-out); `playos-refdistro` (`versions.lock` pin at
+close-out).
+
+**Agent task breakdown:**
+
+| Task ID | Task | Primary repo | Status |
+|---|---|---|---|
+| P1-S4-T1 | Wire library/time/home reset hooks; delete media/profile hooks | `playos-shell` | not started |
+| P1-S4-T2 | Delete dead `hud_model_build` (+ types/helper) and trim its test | `playos-shell` | not started |
+| P1-S4-T3 | Delete hint no-ops, hint arrays and all call sites | `playos-shell` | not started |
+| P1-S4-T4 | Sync `docs/stitch-screen-contract.md`, state tests, CMake test sources | `playos-shell` | not started |
+| P1-S4-T5 | Close-out: evidence, pin bump, docs/status | `playos-refdistro` | not started |
 
 **Acceptance criteria:**
-- [ ] No production-unreferenced reset/hud/hint functions remain, or each is wired and called.
+- [ ] No production-unreferenced reset/hud/hint function remains, or each is wired and called.
 - [ ] `docs/stitch-screen-contract.md` matches the code's reset mechanism.
 - [ ] The hint decision is applied at all listed call sites; no screen builds hint arrays that
       never render.
-- [ ] `ctest` 32/32, wiring green, zero warnings.
+- [ ] `ctest` 32/32 (or the updated suite count), wiring green, zero warnings.
 
-**Risk:** converting inline resets to shared hooks can drop preserved state across
-back-navigation (Home preserves `tile`/`focus`/`nav`); per-screen intent must be verified.
+**Test strategy:** `rg` audit shows removed symbols absent from `src/` and `tests/`; `ctest`
+passes after the test trims; `check-screen-wiring.sh` green; screenshot pass on the affected
+screens (installer/recovery/gallery/time/storage/game_detail/about) confirms no visual
+regression from removing invisible hint arrays.
+
+**Gotchas:** Home preserves `tile`/`focus`/`nav` across back-navigation — do not reset on enter;
+`docs/stitch-screen-contract.md` is used by `RECIPES/18-stitch-to-shell.md`.
 
 ---
 
@@ -211,41 +341,73 @@ back-navigation (Home preserves `tile`/`focus`/`nav`); per-screen intent must be
 
 **Goal:** one destructive-confirm gesture policy and one toast system across the shell.
 
+**Primary outcome:** one `shell_hold_confirm` model drives every destructive confirm with one
+documented rule (hold duration per action); gallery and users emit toasts through
+`shell_toast_push`/`shell_set_toast` with no duplicate message renderers.
+
+**Covers:** B2–B3 · **Sequencing:** independent; P2-S1-T2 reuses the model and adds the shared
+gauge renderer. **Status:** placeholder — not scheduled.
+
 **Evidence:**
 - Hold-confirm duplication: installer `INSTALLER_HOLD_SECONDS 3.0` (`screen_installer.c:34`,
   logic `:301-358`); recovery 1.5 s hold (`screen_recovery.c:384-408`); power reboot/power-off
   confirms on a single A press (`screen_system.c:412-428`); gallery delete confirms on tap A
-  (`screen_gallery.c:783-785`, hints "A Delete / B Cancel").
+  (`screen_gallery.c:783-785`).
 - Two local toast systems duplicate the shared one: `screen_gallery.c:59-64` (`show_message`
   writing `gallery.message`/`message_until`, drawn `:980-994`) and `screen_users.c:134-139`
   (`show_message` writing `users.message`/`message_until`), alongside `shell_toast_push`/
   `shell_set_toast` (`main.c:842-853`).
 
-**Work packages:**
-- **P1-S5-T1 Pure confirm model.** Add `shell_hold_confirm` (state + `begin/update/progress/
-  fired/cancel` around `elapsed_time`), unit-tested; single threshold constant. Document the
-  policy for destructive actions and note any deliberate tap-confirm exception.
-- **P1-S5-T2 Adopt in screens.** Replace the inline installer/recovery hold logic; convert
-  power reboot/off and gallery delete to the shared confirm (or record an explicit exception);
-  align UI hints.
-- **P1-S5-T3 One toast.** Migrate gallery/users `show_message` to
-  `shell_toast_push`/`shell_set_toast`; remove the duplicate `message`/`message_until` fields
-  and draw paths once unused.
-- **P1-S5-T4 Tests.** New host test for the confirm model (timing, progress, fire on threshold,
-  cancel on release); update state tests if fields change.
+**Decisions locked:**
+1. **Confirm policy:** every destructive/irreversible action uses hold-to-confirm via
+   `shell_hold_confirm`; default hold 1.5 s, installer disk erase 3.0 s; no tap-confirm
+   exceptions. Applies to installer start, recovery rollback/factory reset, power
+   reboot/power-off, gallery delete.
+2. **Model API:** `shell_hold_confirm` (state + `begin(now)`, `update(now, held)`,
+   `progress(now)`, `fired`, `cancel()`), pure C with no raylib/IPC, unit-tested.
+3. **One toast:** switch gallery/users `show_message` callers to `shell_toast_push`/
+   `shell_set_toast`; remove `gallery.message*` / `users.message*` fields and draw code.
+
+**Required repositories:** `playos-shell` (code + host tests); `playos-refdistro`
+(`versions.lock` pin at close-out); `playos-memorymap` (module page/status at close-out).
+
+**Agent task breakdown:**
+
+| Task ID | Task | Primary repo | Status |
+|---|---|---|---|
+| P1-S5-T1 | `shell_hold_confirm` pure model + `test_hold_confirm` suite | `playos-shell` | not started |
+| P1-S5-T2 | Adopt the model in installer + recovery (keep 3.0 / 1.5 s durations) | `playos-shell` | not started |
+| P1-S5-T3 | Convert power reboot/off + gallery delete to shared hold confirm | `playos-shell` | not started |
+| P1-S5-T4 | Migrate gallery/users `show_message` to shared toast; delete local fields | `playos-shell` | not started |
+| P1-S5-T5 | Close-out: evidence, pin bump, docs/status | `playos-refdistro` | not started |
 
 **Acceptance criteria:**
-- [ ] One hold-confirm implementation/threshold is used by every destructive confirm, with a
-      short action→confirm-type table in the doc/PR.
+- [ ] One hold-confirm implementation drives every destructive confirm, with an action→duration
+      table recorded in the sprint result; no tap-confirm remains for destructive actions.
 - [ ] Gallery and Users use the shared toast; no duplicate message rendering paths remain.
 - [ ] Host test covers confirm progress/fire/cancel.
 - [ ] `ctest` 32/32, wiring green, zero warnings.
+
+**Test strategy:** new `tests/test_hold_confirm.c` (progress 0/half/full, fire at threshold,
+cancel on release, re-arm after cancel); updated state tests; session/device screenshots of the
+power confirm, gallery delete modal and installer confirm.
+
+**Gotchas:** the installer must ignore a button already held across the card transition
+(`INSTALL_CARD_HOLD_OFF` pattern); power reboot/shutdown call trusted IPC and are human-only;
+the system confirm modal is shared with settings.
 
 ---
 
 ## P1-S6 — CI and CMake test ergonomics
 
 **Goal:** put build/test guard-rails into automation and make adding a test one correct step.
+
+**Primary outcome:** a `.github` workflow builds and runs all tests plus the wiring check on
+every push/PR; adding a host test is one `add_shell_test()` call that always compiles with
+`-UNDEBUG`; the `-Werror` and sanitizer policy is recorded and enforced or explicitly parked.
+
+**Covers:** D1–D2 · **Sequencing:** no dependency; gates P3-S1-T6 (new suites use the helper)
+and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
 
 **Evidence:**
 - No `.github/` in `playos-shell`; `CONTRIBUTING.md` claims `-Werror` in CI and "all CI layers
@@ -261,26 +423,51 @@ back-navigation (Home preserves `tile`/`focus`/`nav`); per-screen intent must be
   rebuild.
 - `screen_wiring` test (`CMakeLists.txt:584`) runs `tools/check-screen-wiring.sh`.
 
-**Work packages:**
-- **P1-S6-T1 CI workflow.** Add `.github/workflows/shell-verify.yml` (push/PR): configure with
-  `-DBUILD_TESTS=ON`, build, `ctest --output-on-failure`, run `tools/check-screen-wiring.sh`;
-  add an optional `-Werror` (and ASan/UBSan) job once cleanup allows, or amend
-  `CONTRIBUTING.md` to the true policy.
-- **P1-S6-T2 `add_shell_test()` helper.** One CMake function owning executable, includes,
-  compile defs/options (`-Wall -Wextra -UNDEBUG`), `add_test`, and a registered-names list;
-  migrate all 32 tests and delete the hardcoded foreach.
-- **P1-S6-T3 Assert-guard check.** Verify the helper applies `-UNDEBUG` to every registered
-  test (e.g. a check script/count assertion), and add a tiny self-test that fails an assert
-  when misconfigured.
-- **P1-S6-T4 Optional sanitizer/coverage knobs.** Add `-DPLAYOS_BUILD_SANITIZERS=ON` (ASan+UBSan
-  on host tests) documented in CONTRIBUTING; keep default build unchanged.
+**Decisions locked:**
+1. **CI workflow:** add `.github/workflows/shell-verify.yml` on push/pull_request: one blocking
+   job configuring `-DBUILD_TESTS=ON`, building, running `ctest --output-on-failure` and
+   `bash tools/check-screen-wiring.sh`. Add `PLAYOS_WERROR=ON` and `PLAYOS_SANITIZE=ON`
+   (ASan+UBSan) jobs — blocking if green in the PR, otherwise parked with an explicit
+   follow-up note. Update `CONTRIBUTING.md` to state exactly what runs.
+2. **CMake helper:** one `add_shell_test(name sources...)` owning executable, include dirs,
+   `_POSIX_C_SOURCE`/`_DEFAULT_SOURCE` where needed, `-Wall -Wextra -UNDEBUG` (plus
+   `-Werror` when `PLAYOS_WERROR=ON`) and `add_test`; migrate all 32 tests and delete the
+   hardcoded `foreach`.
+3. **Assert-guard verification:** `tools/check-test-flags.sh` asserts every `test_*` target
+   carries `-UNDEBUG` (via `compile_commands.json` or CMake target properties) and runs in CI.
+4. **Dependencies in CI:** the workflow provides the `libplayos`/trusted-IPC headers
+   (`playos-platform-api`/`playos-runtime` sibling or install prefix per
+   [`index.md`](index.md) build notes); document the step in `CONTRIBUTING.md`.
+
+**Required repositories:** `playos-shell` (CMake, tests, `.github`, `CONTRIBUTING.md`); no
+`playos-refdistro` code change (pin not affected by CI-only work); `playos-memorymap` (status at
+close-out).
+
+**Agent task breakdown:**
+
+| Task ID | Task | Primary repo | Status |
+|---|---|---|---|
+| P1-S6-T1 | `.github/workflows/shell-verify.yml` (build + ctest + wiring guard) | `playos-shell` | not started |
+| P1-S6-T2 | `add_shell_test()` helper; migrate all 32 tests; delete hardcoded loop | `playos-shell` | not started |
+| P1-S6-T3 | `tools/check-test-flags.sh` and CI step verifying `-UNDEBUG` | `playos-shell` | not started |
+| P1-S6-T4 | `PLAYOS_WERROR`/`PLAYOS_SANITIZE` options + `CONTRIBUTING.md` truth pass | `playos-shell` | not started |
+| P1-S6-T5 | Close-out: evidence, docs/status | `playos-memorymap` | not started |
 
 **Acceptance criteria:**
 - [ ] CI runs configure → build → ctest → wiring check on push/PR and is green on current HEAD.
 - [ ] `-Werror` job exists or `CONTRIBUTING.md` no longer claims it.
 - [ ] Adding a host test = one `add_shell_test()` call; `-UNDEBUG` applies automatically to all
-      registered tests (verified by count or script).
-- [ ] 32/32 suites pass locally and in CI.
+      registered tests (verified by the check script).
+- [ ] `ctest` 32/32 passes locally and in CI.
+
+**Test strategy:** local `ctest` 32/32 and `tools/check-test-flags.sh`; the CI run on the PR is
+the acceptance evidence; verify a deliberately failing assert is caught (add a temporary probe
+test under the helper, confirm failure, remove it).
+
+**Gotchas:** `-UNDEBUG` exists because Release adds `-DNDEBUG` making asserts vacuous (S49);
+some tests need extra include dirs (`external/raylib/src`, `PLAYOS_INCLUDE_DIR`) — the helper
+must accept them; `screen_wiring` runs a bash script; `-Wno-unused-parameter` is currently
+needed by shell code (P2-S6 revisits it).
 
 ---
 
@@ -289,34 +476,54 @@ back-navigation (Home preserves `tile`/`focus`/`nav`); per-screen intent must be
 **Goal:** make every doc claim about the shell (screens, suites, paths, metadata rule) match the
 tree, and resolve the runtime-metadata-read contract conflict.
 
+**Primary outcome:** README, AGENTS and the shell memory-map claims about screens, test counts
+and runtime metadata reads match the tree and the spec; no stale screen list, broken spec URL or
+contradictory rule remains.
+
+**Covers:** D4 · **Sequencing:** last in Phase 1 — run after P1-S4 (contract reset column) and
+P1-S6 (final suite count/helper) so counts are written once. **Status:** placeholder — not
+scheduled.
+
 **Evidence:**
 - `README.md` lists 5 screens (Library default, Launching, System Update…) and "Start opens
-  settings"; the shell has 24 enum screens (Home/Users/Library/Store family/Network/System/
-  Settings/…). Its spec link points at `playos-spec/playos-shell-spec.md`, not
-  `playos-spec/src/playos-shell-spec.md`.
+  settings"; the shell has 24 enum screens. Its spec link points at
+  `playos-spec/playos-shell-spec.md`, not `playos-spec/src/playos-shell-spec.md`.
 - `AGENTS.md:6` says "ctest 31/31"; `:207` says "30 suites"; actual registration is 32
   `add_test()` / 32 suites.
 - `playos-memorymap/MODULES/shell/index.md` says "28 host suites"; `devquality.md` says "21
   suites" / "28" — actual 32.
-- `AGENTS.md:354`: "Do not read from the filesystem for game metadata at runtime — metadata is
-  cached by `playos-init` at boot and served via IPC." This contradicts
+- `AGENTS.md:354`: "Do not read from the filesystem for game metadata at runtime…" contradicts
   `playos-spec/src/playos-shell-spec.md:167-180` (Game Discovery mandates scanning
-  `playos_storage_get_games_root()` for `manifest.json`) and the code
-  (`screen_library.c:313`, `library_live.c`).
-- Stale references in `docs/stitch-screen-contract.md` (reset column etc.) are synced in
-  P1-S4.
+  `playos_storage_get_games_root()` for `manifest.json`) and the code (`screen_library.c:313`,
+  `library_live.c`).
+- Stale references in `docs/stitch-screen-contract.md` are synced in P1-S4.
 
-**Work packages:**
-- **P1-S7-T1 README.** Replace the screen/navigation tables with the current screen map (or
-  link to AGENTS/memory-map); fix the spec URL; document `-DBUILD_TESTS=ON` and dependencies.
-- **P1-S7-T2 AGENTS.** Fix suite counts (derive from CMake), remove/replace stale statements,
-  and rewrite the "What NOT to Do" metadata bullet to match the spec's Game Discovery wording
-  (or, if policy changed, update the spec first — spec is source of truth).
-- **P1-S7-T3 Memory-map counts.** Update `MODULES/shell/index.md`/`devquality.md` suite and
-  screen counts and refresh `last-verified`.
-- **P1-S7-T4 Consistency sweep.** Cross-check screen counts/status in
-  `docs/stitch-screen-contract.md` and `tools/check-screen-wiring.sh` output; fix broken links;
-  re-run `playos-memorymap/tools/check-map.sh`.
+**Decisions locked:**
+1. **README:** rewrite Screens/Navigation to the current map and point to
+   `playos-shell/AGENTS.md` + `playos-memorymap/MODULES/shell/index.md` for detail; fix the spec
+   URL to `https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/playos-shell-spec.md`;
+   document `-DBUILD_TESTS=ON` build/test commands.
+2. **Metadata rule:** the shell spec's Game Discovery is authoritative — the shell scans
+   `playos_storage_get_games_root()` for `/data/games/<id>/manifest.json` on startup/refresh.
+   Rewrite the AGENTS "What NOT to Do" bullet to state that allowed path; no spec change.
+3. **Counts:** derive at edit time (`ctest --test-dir build -N`; `tools/check-screen-wiring.sh`
+   output), update `AGENTS.md` (both places), `MODULES/shell/index.md`, `devquality.md`, and
+   refresh their `last-verified`.
+4. **Scope:** docs-only; no code change.
+
+**Required repositories:** `playos-shell` (`README.md`, `AGENTS.md`); `playos-memorymap`
+(`MODULES/shell/index.md`, `devquality.md`); `playos-spec` only if the spec itself needs the
+wording clarified (not expected).
+
+**Agent task breakdown:**
+
+| Task ID | Task | Primary repo | Status |
+|---|---|---|---|
+| P1-S7-T1 | Rewrite README screen/navigation + spec URL + build/test section | `playos-shell` | not started |
+| P1-S7-T2 | Fix AGENTS counts + rewrite the metadata-read bullet | `playos-shell` | not started |
+| P1-S7-T3 | Refresh memory-map shell counts and `last-verified` | `playos-memorymap` | not started |
+| P1-S7-T4 | Cross-check stitch contract + wiring script counts + `check-map.sh` | `playos-memorymap` | not started |
+| P1-S7-T5 | Close-out: evidence, docs/status | `playos-memorymap` | not started |
 
 **Acceptance criteria:**
 - [ ] Every claim about screens/tests/paths in README, AGENTS and the shell memory-map matches
@@ -326,3 +533,11 @@ tree, and resolve the runtime-metadata-read contract conflict.
 - [ ] `tools/check-screen-wiring.sh` passes and reports the documented screen count;
       `check-map.sh` reports no new failures.
 - [ ] No broken relative links in README/AGENTS/docs.
+
+**Test strategy:** documentation checks only — `ctest -N` vs documented suite count,
+`tools/check-screen-wiring.sh` vs documented screen count, `tools/check-map.sh` + `mdbook build`
+for the map/spec, link scan of README/AGENTS.
+
+**Gotchas:** precedence is spec > `versions.lock` > code > memory map; several repo-local
+AGENTS status headers are known stale (the memory-map module pages win on state); `check-map.sh`
+has pre-existing `STATUS.md`/`08-gotchas.md` token-cap failures unrelated to this pass.
