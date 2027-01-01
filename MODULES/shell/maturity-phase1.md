@@ -121,23 +121,18 @@ cache); session/device run with `PLAYOS_DEBUG_SCREEN=recovery|library|system|ins
 each screen, confirming no stall, idle stays ~1 fps (PERF scene) and capturing screenshots/logs;
 full `ctest` + wiring guard.
 
-**Implementation (2027-01-01):**
-- `playos-shell` `ff7aaa6`: `src/shell_probe.[ch]` one-shot pthread probe, `src/shell_probes.c`
-  update-bundle/install-payload/installer-disk jobs + tick/busy/shutdown, `src/io_util.[ch]` pure
-  `shell_tail_parse`/`shell_format_free_space_gb`/`shell_bundle_version_from_path`. Recovery log
-  loaded once on view open; Library/Settings storage cached 5 s with honest fallbacks; System
-  shows `scanning`/`checking`, Installer "Scanning disks..."; main inits/ticks/shuts down probes
-  and includes `shell_probes_busy` in the busy window; offline `no_network` defers to scan
-  completion.
-- Tests: `tests/test_shell_probe.c` (tail/free-space/bundle + probe lifecycle); `ctest` 33/33 at
-  that commit (35/35 since), wiring OK (24 screens), zero new warnings. Audit: no
-  fopen/statvfs/mount/opendir in draw paths; exceptions in [`index.md`](index.md).
-- Close-out: pin `a6931c9`; memory-map + `AGENTS.md` updated. **Parked:** session/device smoke
-  (`PLAYOS_DEBUG_SCREEN=recovery|library|system|installer`) and on-Ally scan timing.
+**Implementation (2027-01-01):** `playos-shell` `ff7aaa6`: new `src/shell_probe.[ch]`
+(one-shot pthread probe), `src/shell_probes.c` (update-bundle/install-payload/installer-disk
+jobs, tick, busy, shutdown), `src/io_util.[ch]` (pure tail parse/free-space/bundle-version);
+recovery log loaded once, Library/Settings storage cached 5 s, System `scanning`/`checking`,
+Installer "Scanning disks...", main inits/ticks/shuts down probes and marks busy while pending,
+offline `no_network` defers to scan completion. Tests: `tests/test_shell_probe.c`; `ctest`
+33/33 then (35 since), wiring OK, zero new warnings; audit shows no
+fopen/statvfs/mount/opendir in draw paths (exceptions in [`index.md`](index.md)). Close-out:
+pin `a6931c9`. **Parked:** session/device smoke and on-Ally scan timing.
 
-**Out of scope / risk:** redesigning installer/update flows; trusted IPC contract changes; a
-general thread framework. Risk: worker-thread result races — the generation counter pattern is
-mandatory.
+**Out of scope / risk:** installer/update redesign; trusted IPC changes; general thread
+framework; risk: probe races (generation counter mandatory).
 
 ---
 
@@ -214,21 +209,15 @@ udev recreates evdev nodes (the gamepad `ENODEV` path is already proven on devic
 the virtual pad leaves the shell fd hung-up.
 
 
-**Implementation (2027-01-01):**
-- `playos-shell` `a2c092e`: `g_exit_signal` (+flag-only `handle_signal`, log after loop exit);
-  new `src/fd_table.[ch]` path-keyed table (dedup/close-all) used by `reserved_fds`;
-  `shell_input_open_reserved_nodes()` closes prior fds and dedups by path;
-  `shell_input_drain_fd()` returns ENODEV/EBADF/EIO and poll closes + retries reserved nodes by
-  stored path and the touch node by path/rediscovery at the 2 s cadence;
-  `find_touch_device()` records `touch_path`; poll array sized from `SHELL_FD_TABLE_MAX`.
-- Profile: `settings_canonical_profile_id()` (invalid → `"default"`, returns
-  `settings_profile_id()`); `users_sign_in()` uses it for `s->profile_id`,
-  `PLAYOS_PROFILE_ID` and the display fallback.
-- Tests: new `tests/test_fd_table.c`; canonical-id checks in `tests/test_settings.c`;
-  `ctest` 34/34 at that commit (35 since), wiring OK, zero new warnings.
-- Close-out: pin `c1d41f6`; AGENTS/module page/write-up updated. **Parked:** on-device
-  s2idle-resume reconnect evidence (table logic host-tested; fd-error branch code-reviewed).
-
+**Implementation (2027-01-01):** `playos-shell` `a2c092e`: `g_exit_signal` flag-only
+`handle_signal` (log after loop exit); `src/fd_table.[ch]` path-keyed reserved-fd table used by
+`reserved_fds`; reserved discovery closes prior fds + dedups by path; drain reports
+ENODEV/EBADF/EIO, poll retries reserved nodes by stored path and touch by path/rediscovery at
+the 2 s cadence (`find_touch_device()` records `touch_path`). Profile:
+`settings_canonical_profile_id()` (invalid → `"default"`, returns `settings_profile_id()`)
+used by `users_sign_in()` for state/env. Tests: `tests/test_fd_table.c` + canonical-id checks
+in `tests/test_settings.c`; `ctest` 34/34 then (35 since). Close-out: pin `c1d41f6`.
+**Parked:** on-device s2idle-resume reconnect evidence.
 ---
 
 ## P1-S3 — Theme and shader correctness
@@ -315,107 +304,119 @@ screenshots (high-contrast fixed accent; blue + teal).
 default shader; classic focus copies `XMB_FOCUS_*` (fix in `xmb_refresh_colors()`); keep the
 blue fixed-accent assertion valid; `SHELL_THEME_SLOT_*` = 5 slots + default.
 
-**Implementation (2027-01-01):**
-- `playos-shell` `13d8755`: `shell_theme.c` adds static `theme_accent_effective()` (fixed
-  ignores slot, auto slot table + default, high-contrast lift once); `xmb_refresh_colors()`
-  sets `glow_cyan`/`wave`/`focus` to the effective accent and `primary` to the 0.65/0.35 mix
-  for fixed accents, leaving palette tokens/focus untouched for auto; `shell_accent_rgb()`
-  delegates to the helper; the rule is documented in `shell_theme.h`.
-- `screen_settings.c`: Appearance accent swatches call `shell_accent_rgb(SETTINGS, …)` for
-  every accent (raw-descriptor branch removed).
-- New pure `src/render_math.[ch]` (`render_gradient_range_span`, `render_uniforms_valid`);
-  `render_util.c` gradient shader uses `max(span, 1.0)`, init validates the three locations
-  before `s_gradient_ready` and unloads the owned shader on failure, CPU range uses the
-  guarded span; SDF missing-uniform branch calls `UnloadShader()` before zeroing id
-  (compile-failure branch never unloads the default shader).
-- Tests: `tests/test_theme.c` palette×accent matrix (slot/token/focus/lift/auto-invariance
-  rules) and new `tests/test_render_math.c`; `ctest` **35/35**, `tools/check-screen-wiring.sh`
-  OK, build zero new warnings (pre-existing `settings.c:850` only).
-- Close-out: `playos-refdistro` pin `7c6fb37`; `AGENTS.md`, this write-up and `index.md`
-  updated.
-- **Parked:** session/device Settings → Appearance screenshots (high-contrast + fixed accent,
-  blue + teal) and a shader-failure smoke were not run; host matrix tests cover the colour
-  rules and the shader paths are code-reviewed.
-
+**Implementation (2027-01-01):** `playos-shell` `13d8755`: `shell_theme.c` adds
+`theme_accent_effective()`; fixed accent sets glow/wave/focus to it and primary to the
+0.65/0.35 mix, auto keeps palette tokens/focus; `shell_accent_rgb()` delegates (rule in
+`shell_theme.h`); Settings swatches call `shell_accent_rgb()` for every accent. New pure
+`src/render_math.[ch]`; gradient shader clamps `max(span,1.0)`, init validates uniforms and
+unloads the owned shader on failure, CPU range uses the guarded span; SDF missing-uniform
+branch unloads the owned shader before zeroing id. Tests: `test_theme` palette×accent matrix
++ `test_render_math`; `ctest` 35/35, wiring OK, zero new warnings. Close-out: pin `7c6fb37`.
+**Parked:** Settings screenshots + shader-failure smoke.
 ---
 
 ## P1-S4 — Dead-code and hint-plumbing cleanup
 
-**Goal:** remove dead production-unreferenced code and settle the key-hint UX in one direction
-(delete the no-op plumbing, as bottom hint bars were deliberately retired in S79/S80).
+**Goal:** remove dead production-unreferenced code and delete the no-op key-hint plumbing
+(bottom hint bars/footers were retired in S79/S80).
 
-**Primary outcome:** no production-unreferenced reset/hud/hint function remains; the five dead
-reset hooks are wired at their real production point or deleted with tests/docs updated; the
-hint decision is applied at every call site; `docs/stitch-screen-contract.md` matches the code.
+**Primary outcome:** no production-unreferenced reset/hud/hint function remains; dead reset
+hooks are wired at production points or deleted with tests/docs updated; `hud_model` exports
+only `hud_perf_name()`; the no-op hint surface (34 calls, 11 screens, types, footer helpers,
+`xmb_layout`) is gone; `docs/stitch-screen-contract.md` matches the code.
 
-**Covers:** A8, B1 · **Sequencing:** no dependency; P1-S7-T4 re-checks the contract; P2-S6-T1
-tokenizes the surviving metrics. **Status:** placeholder — not scheduled.
+**Covers:** A8, B1 · **Sequencing:** independent; P1-S7-T4 re-checks the contract; P2-S6-T1
+tokenizes surviving metrics. **Status:** placeholder — **implementation-ready (reviewed
+2027-01-01)**; not scheduled.
 
 **Evidence:**
-- Dead reset hooks: `shell_home_state_reset`, `shell_library_view_state_reset`,
-  `shell_time_state_reset`, `shell_media_state_reset`, `shell_profile_state_reset`
-  (`shell_screen_state.c:13,20,99,106,113`) have no production caller: the first three are
-  referenced only by `tests/test_shell_state.c`, and `shell_media_state_reset` /
-  `shell_profile_state_reset` have no caller at all. Screens reset inline:
-  `screen_home.c:349-391`, `screen_library_view.c:48-57`, `screen_time.c:123-132`,
-  `screen_media.c:419-428`, `screen_profile.c:102-114`.
-- Dead `hud_model_build` (`hud_model.c:70`, `hud_model.h:68`): only `tests/test_hud_model.c`
-  calls it; `hud_perf_name()` is the real caller-facing helper (`shell_bar.c:136`).
-- Hint no-ops: `ui_hint_bar_draw` / `ui_hint_row_draw` (`ui_chrome.c:109-125`) draw nothing yet
-  are called from `screen_installer.c` (7), `screen_gallery.c` (5), `screen_recovery.c` (4),
-  `screen_time.c` (3), `screen_storage.c` (1), `screen_game_detail.c` (1),
-  `screen_about.c` (1). `xmb_draw_hint_row`/`xmb_draw_home_footer` (`xmb_ui.c:459-477`) are
-  also no-ops. `docs/stitch-screen-contract.md:15` still lists an unused reset hook.
+- Dead reset hooks (`shell_screen_state.c:13,20,99,106,113`): `shell_home_state_reset`,
+  `shell_library_view_state_reset`, `shell_time_state_reset` are test-only
+  (`tests/test_shell_state.c`); `shell_media_state_reset`/`shell_profile_state_reset` have no
+  caller. Inline resets: `screen_home.c:349-391`, `screen_library_view.c:48-57`,
+  `screen_time.c:123-132`, `screen_media.c:419-428`, `screen_profile.c:102-114`.
+- Dead `hud_model`: `hud_model_build()` (`hud_model.c:70`, `.h:68`), `hud_thermal_name()` and
+  the `hud_slot`/`hud_input`/`hud_model` types are test-only (`tests/test_hud_model.c`);
+  `hud_perf_name()` is live (`shell_bar.c:136`). Unused `hud_model.h` include at
+  `screen_home.c:21`; `main.c:468` comment names the retired HUD model.
+- `ui_hint_*` no-ops (`ui_chrome.c:109-125`, `struct ui_hint` `ui_chrome.h:14`): 22 calls —
+  installer 7, gallery 5, recovery 4, time 3, storage 1, game_detail 1, about 1.
+- `xmb_draw_hint_row` (`xmb_ui.c:459-466`, `struct xmb_hint_item` `xmb_ui.h:44`): 12 calls —
+  network_view 8, settings 2, system_view 1, developer 1; `xmb_draw_home_footer`
+  (`xmb_ui.c:469-477`) has zero callers.
+- Dead footer code: `xmb_footer_badge_text_width`, `xmb_footer_measure_*`,
+  `xmb_draw_footer_item` (`xmb_ui.c:182-`, `xmb_ui.h:36-86`), `src/xmb_layout.[ch]` and
+  `tests/test_xmb_layout.c` — only the retired hint/footer code uses them.
+- Docs drift: `docs/stitch-screen-contract.md:67,89,144` describe hint no-ops (`:15` names
+  `shell_library_view_state_reset`); `AGENTS.md` (`:57-58,155-159,165-168,186,219`) and
+  memory-map `index.md`/`architecture.md` mention `xmb_layout`/HUD model/hints.
 
 **Decisions locked:**
-1. **Reset hooks:** wire `shell_library_view_state_reset()` at the top of
-   `screen_library_view_enter()` (capture `pending_filter`, reset, re-apply `filter`, clear
-   `pending_filter`; the P1-S1 `library_storage_refresh()` call stays after the reset so the
-   cached storage line is refilled); wire `shell_time_state_reset()` at the top of
-   `screen_time_enter()` (replace inline resets; keep `sel = TIME_ROW_SYNC` + zone); call
-   `shell_home_state_reset()` from the profile sign-in/switch path (`users_sign_in()`, after
-   `settings_load(s)` inside the canonical-id block added by P1-S2), keeping the inline
-   `initialized` guard for normal back-navigation. **Delete**
-   `shell_media_state_reset()` and `shell_profile_state_reset()` (UI-only defaults guarded by
-   `initialized`), removing their test/contract references.
-2. **hud_model:** keep `hud_perf_name()`; delete `hud_model_build()`, the
-   `hud_slot`/`hud_input`/`hud_model` types and `hud_thermal_name()` if no caller remains; trim
-   `tests/test_hud_model.c` and the test CMake source list to the kept helpers.
-3. **Hints:** delete the no-op plumbing and every hint array/call site in the seven screens
-   (`ui_hint_bar_draw`, `ui_hint_row_draw`, `xmb_draw_hint_row`, `xmb_draw_home_footer`, the
-   `struct ui_hint`/`xmb_hint_item` arrays and unused `xmb_layout` helpers); keep
-   `xmb_layout` only if still referenced, otherwise delete with its test.
-4. **Docs/tests:** update `docs/stitch-screen-contract.md` (reset column, remove hint/dead
-   names) and `tests/test_shell_state.c` + `test_hud_model.c` to test only live code.
+1. **Reset hooks.** In `screen_library_view_enter()`: capture `pending_filter`,
+   `shell_library_view_state_reset(&s->library_view)`, re-apply `filter`, clear
+   `pending_filter`, `screen_library_load(s,false)`, **`library_live_rebuild(s)`**
+   (`library_live.h:13`; `screen_library_load(s,false)` early-returns once `library_scanned`
+   at `screen_library.c:291` while reset memsets `live_entries`/`live_sizes`), then
+   `library_storage_refresh(s)` (P1-S1 cache refill). In `screen_time_enter()`:
+   `shell_time_state_reset(&s->time)`, then `sel = TIME_ROW_SYNC`, copy
+   `settings_time_zone()` into `zone`, `time_refresh(s)`. Call `shell_home_state_reset(&s->home)`
+   in `users_sign_in()` right after `settings_load(s)` (`screen_users.c:219`; all sign-in
+   paths route through it), keeping `screen_home_enter()`'s `initialized` guard for
+   back-navigation. Delete `shell_media_state_reset()`/`shell_profile_state_reset()`
+   (definitions + `shell_screen_state.h` prototypes).
+2. **hud_model trim.** Keep `hud_perf_name()`; delete `hud_model_build()`,
+   `hud_thermal_name()`, `push_slot`/`format_network` and the
+   `hud_slot`/`hud_slot_id`/`hud_hide_bits`/`hud_input`/`hud_model` types; drop the unused
+   `hud_model.h` include in `screen_home.c`; fix `main.c:468`. Rewrite `tests/test_hud_model.c`
+   for `hud_perf_name()` (Power Save/Performance/Balanced + unknown default); keep the suite.
+3. **Hint removal (delete).** Delete `ui_hint_bar_draw`/`ui_hint_row_draw` + `struct ui_hint`;
+   `xmb_draw_hint_row`/`xmb_draw_home_footer`/`xmb_draw_footer_item`/`xmb_footer_measure_*`/
+   `xmb_footer_badge_text_width` + `struct xmb_hint_item`/`struct xmb_footer_item_cfg`; all 34
+   call sites/hint arrays in the 11 screens; `src/xmb_layout.[ch]` + `tests/test_xmb_layout.c`
+   + their CMake entries.
+4. **Docs/tests sync.** Stitch contract (reset column; hint/footer mentions `:67,89,144`),
+   `AGENTS.md` (layout, Visual system, host tests, HUD wording, counts), memory-map
+   `index.md` + `architecture.md`, `tests/test_shell_state.c`, CMake (`SHELL_SOURCES` minus
+   `xmb_layout.c`; drop `test_xmb_layout` target + `-UNDEBUG` entry). Result: **34/34** (35 − 1).
 
-**Required repositories:** `playos-shell` (code + tests + `docs/stitch-screen-contract.md`);
-`playos-memorymap` (module pages at close-out); `playos-refdistro` (`versions.lock` pin at
-close-out).
+**Required repositories:** `playos-shell` (code + tests + `AGENTS.md` +
+`docs/stitch-screen-contract.md`); `playos-memorymap` (module pages); `playos-refdistro`
+(`versions.lock` pin).
 
 **Agent task breakdown:**
 
 | Task ID | Task | Primary repo | Status |
 |---|---|---|---|
-| P1-S4-T1 | Wire library/time/home reset hooks; delete media/profile hooks | `playos-shell` | not started |
-| P1-S4-T2 | Delete dead `hud_model_build` (+ types/helper) and trim its test | `playos-shell` | not started |
-| P1-S4-T3 | Delete hint no-ops, hint arrays and all call sites | `playos-shell` | not started |
-| P1-S4-T4 | Sync `docs/stitch-screen-contract.md`, state tests, CMake test sources | `playos-shell` | not started |
-| P1-S4-T5 | Close-out: evidence, pin bump, docs/status | `playos-refdistro` | not started |
+| P1-S4-T1 | Wire library (+`library_live_rebuild`)/time/home resets; delete media/profile hooks | `playos-shell` | not started |
+| P1-S4-T2 | Trim `hud_model` to `hud_perf_name`; fix include/comment; rewrite `test_hud_model` | `playos-shell` | not started |
+| P1-S4-T3 | Delete hint no-ops, footer helpers, `xmb_layout`, all 34 call sites | `playos-shell` | not started |
+| P1-S4-T4 | Sync stitch contract, AGENTS, memory-map, state tests, CMake lists | `playos-shell` | not started |
+| P1-S4-T5 | Close-out: evidence, pin bump, docs/status (realign 35→34 in P1-S5..S7) | `playos-refdistro` | not started |
 
 **Acceptance criteria:**
-- [ ] No production-unreferenced reset/hud/hint function remains, or each is wired and called.
-- [ ] `docs/stitch-screen-contract.md` matches the code's reset mechanism.
-- [ ] The hint decision is applied at all listed call sites; no screen builds hint arrays that
-      never render.
-- [ ] `ctest` 35/35 (or the updated suite count), wiring green, zero warnings.
+- [ ] No production-unreferenced reset/hud/hint function remains; `hud_model` exports only
+      `hud_perf_name()`.
+- [ ] Library reset runs at enter and the grid stays populated (`library_live_rebuild` after
+      reset/load); Home resets on profile sign-in (inline guard keeps back-nav state); Time
+      resets on enter; media/profile hooks gone.
+- [ ] Stitch contract, `AGENTS.md` and module pages no longer mention hint no-ops/`xmb_layout`/
+      retired HUD model; reset column matches code.
+- [ ] All 34 hint call sites and the hint/footer/`xmb_layout` APIs are gone (`rg` clean).
+- [ ] `ctest` 34/34 (`xmb_layout` suite removed from 35), wiring green, zero new warnings.
 
-**Test strategy:** `rg` audit shows removed symbols absent from `src/` and `tests/`; `ctest`
-passes after the test trims; `check-screen-wiring.sh` green; screenshot pass on the affected
-screens (installer/recovery/gallery/time/storage/game_detail/about) confirms no visual
-regression from removing invisible hint arrays.
+**Test strategy:** `rg` audit for removed symbols (`shell_media_state_reset`,
+`shell_profile_state_reset`, `hud_model_build`, `hud_thermal_name`, `ui_hint_bar_draw`,
+`ui_hint_row_draw`, `xmb_draw_hint_row`, `xmb_draw_home_footer`, `xmb_draw_footer_item`,
+`xmb_footer_`, `xmb_layout`, `struct ui_hint`, `struct xmb_hint_item`) across `src/`,
+`tests/`, `docs/`, `AGENTS.md`, memory-map; `ctest` 34/34; `check-screen-wiring.sh`; zero new
+warnings; session/device smoke of Library (grid populated after enter), Time and a profile
+switch (Home at defaults); hints were invisible so no visual diff.
 
-**Gotchas:** Home preserves `tile`/`focus`/`nav` across back-navigation — do not reset on enter;
-`docs/stitch-screen-contract.md` is used by `RECIPES/18-stitch-to-shell.md`.
+**Gotchas:** `screen_library_load(s,false)` early-returns once `library_scanned` — call
+`library_live_rebuild()` after reset or the grid is empty; never reset Home on enter;
+`hud_thermal_name` has no caller outside `hud_model_build`; `xmb_footer_*`/`xmb_layout` become
+orphaned with the hint/footer functions; the stitch contract is consumed by
+`RECIPES/18-stitch-to-shell.md`.
 
 ---
 
@@ -424,8 +425,7 @@ regression from removing invisible hint arrays.
 **Goal:** one destructive-confirm gesture policy and one toast system across the shell.
 
 **Primary outcome:** one `shell_hold_confirm` model drives every destructive confirm with one
-documented rule (hold duration per action); gallery and users emit toasts through
-`shell_toast_push`/`shell_set_toast` with no duplicate message renderers.
+documented rule; gallery/users toasts use `shell_toast_push`/`shell_set_toast`.
 
 **Covers:** B2–B3 · **Sequencing:** independent; P2-S1-T2 reuses the model and adds the shared
 gauge renderer. **Status:** placeholder — not scheduled.
@@ -445,13 +445,13 @@ gauge renderer. **Status:** placeholder — not scheduled.
    `shell_hold_confirm`; default hold 1.5 s, installer disk erase 3.0 s; no tap-confirm
    exceptions. Applies to installer start, recovery rollback/factory reset, power
    reboot/power-off, gallery delete.
-2. **Model API:** `shell_hold_confirm` (state + `begin(now)`, `update(now, held)`,
-   `progress(now)`, `fired`, `cancel()`), pure C with no raylib/IPC, unit-tested.
+2. **Model API:** `shell_hold_confirm` (state + begin/update/progress/fired/cancel), pure C,
+   unit-tested.
 3. **One toast:** switch gallery/users `show_message` callers to `shell_toast_push`/
    `shell_set_toast`; remove `gallery.message*` / `users.message*` fields and draw code.
 
-**Required repositories:** `playos-shell` (code + host tests); `playos-refdistro`
-(`versions.lock` pin at close-out); `playos-memorymap` (module page/status at close-out).
+**Required repositories:** `playos-shell` (code + tests); `playos-refdistro` (pin);
+`playos-memorymap` (module page).
 
 **Agent task breakdown:**
 
@@ -509,8 +509,8 @@ and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
 1. **CI workflow:** add `.github/workflows/shell-verify.yml` on push/pull_request: one blocking
    job configuring `-DBUILD_TESTS=ON`, building, running `ctest --output-on-failure` and
    `bash tools/check-screen-wiring.sh`. Add `PLAYOS_WERROR=ON` and `PLAYOS_SANITIZE=ON`
-   (ASan+UBSan) jobs — blocking if green in the PR, otherwise parked with an explicit
-   follow-up note. Update `CONTRIBUTING.md` to state exactly what runs.
+   (ASan+UBSan) jobs — blocking if green, else parked with a note. Update `CONTRIBUTING.md`
+   to state exactly what runs.
 2. **CMake helper:** one `add_shell_test(name sources...)` owning executable, include dirs,
    `_POSIX_C_SOURCE`/`_DEFAULT_SOURCE` where needed, `-Wall -Wextra -UNDEBUG` (plus
    `-Werror` when `PLAYOS_WERROR=ON`) and `add_test`; migrate all 35 tests and delete the
@@ -521,9 +521,8 @@ and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
    (`playos-platform-api`/`playos-runtime` sibling or install prefix per
    [`index.md`](index.md) build notes); document the step in `CONTRIBUTING.md`.
 
-**Required repositories:** `playos-shell` (CMake, tests, `.github`, `CONTRIBUTING.md`); no
-`playos-refdistro` code change (pin not affected by CI-only work); `playos-memorymap` (status at
-close-out).
+**Required repositories:** `playos-shell` (CMake, tests, `.github`, `CONTRIBUTING.md`);
+`playos-memorymap` (status); no `playos-refdistro` code change (CI-only).
 
 **Agent task breakdown:**
 
@@ -567,17 +566,15 @@ P1-S6 (final suite count/helper) so counts are written once. **Status:** placeho
 scheduled.
 
 **Evidence:**
-- `README.md` still lists 5 screens (`README.md:20-26`: Library default, Launching, System
-  Update…) and "Start opens settings", and points its spec link at
-  `playos-spec/playos-shell-spec.md` (`:48`), not `playos-spec/src/playos-shell-spec.md`; the
-  shell has 24 enum screens.
+- `README.md` still lists 5 screens (`README.md:20-26`) and "Start opens settings", and links
+  `playos-spec/playos-shell-spec.md` (`:48`) instead of `.../src/playos-shell-spec.md`; there
+  are 24 enum screens.
 - After P1-S1..S3 the shell `AGENTS.md` counts are already current: `AGENTS.md:6` says
   `ctest 35/35` and `:217` says "35 suites" (actual 35 `add_test()`; list contains
   `shell_probe`, `fd_table`, `render_math`); verify at edit time.
-- `playos-memorymap/MODULES/shell/index.md:24` says "122 C/header files, ~38.4k lines …, 28
-  host test suites" (actual 143 files, ~41.9k lines, 35 suites) and `:98` says "23-screen
-  wiring guard" (the guard reports 24); `devquality.md:20,21,32` says "28 host suites" /
-  "21 suites" — actual 35.
+- `index.md:24` says "122 C/header files, ~38.4k lines …, 28 host test suites" (actual 143
+  files, ~41.9k lines, 35 suites) and `:98` says "23-screen wiring guard" (guard reports 24);
+  `devquality.md:20,21,32` says "28"/"21" suites — actual 35.
 - `AGENTS.md:367`: "Do not read from the filesystem for game metadata at runtime…" contradicts
   `playos-spec/src/playos-shell-spec.md:167-180` (Game Discovery mandates scanning
   `playos_storage_get_games_root()` for `manifest.json`) and the code (`screen_library.c:313`,
@@ -599,8 +596,7 @@ scheduled.
 4. **Scope:** docs-only; no code change.
 
 **Required repositories:** `playos-shell` (`README.md`, `AGENTS.md`); `playos-memorymap`
-(`MODULES/shell/index.md`, `devquality.md`); `playos-spec` only if the spec itself needs the
-wording clarified (not expected).
+(`index.md`, `devquality.md`); `playos-spec` only if wording changes (not expected).
 
 **Agent task breakdown:**
 
