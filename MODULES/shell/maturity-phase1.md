@@ -357,14 +357,14 @@ tokenizes the surviving metrics. **Status:** placeholder — not scheduled.
   (`shell_screen_state.c:13,20,99,106,113`) have no production caller: the first three are
   referenced only by `tests/test_shell_state.c`, and `shell_media_state_reset` /
   `shell_profile_state_reset` have no caller at all. Screens reset inline:
-  `screen_home.c:349-388`, `screen_library_view.c:48-57`, `screen_time.c:123-132`,
+  `screen_home.c:349-391`, `screen_library_view.c:48-57`, `screen_time.c:123-132`,
   `screen_media.c:419-428`, `screen_profile.c:102-114`.
 - Dead `hud_model_build` (`hud_model.c:70`, `hud_model.h:68`): only `tests/test_hud_model.c`
   calls it; `hud_perf_name()` is the real caller-facing helper (`shell_bar.c:136`).
 - Hint no-ops: `ui_hint_bar_draw` / `ui_hint_row_draw` (`ui_chrome.c:109-125`) draw nothing yet
   are called from `screen_installer.c` (7), `screen_gallery.c` (5), `screen_recovery.c` (4),
   `screen_time.c` (3), `screen_storage.c` (1), `screen_game_detail.c` (1),
-  `screen_about.c` (1). `xmb_draw_hint_row`/`xmb_draw_home_footer` (`xmb_ui.c:459-478`) are
+  `screen_about.c` (1). `xmb_draw_hint_row`/`xmb_draw_home_footer` (`xmb_ui.c:459-477`) are
   also no-ops. `docs/stitch-screen-contract.md:15` still lists an unused reset hook.
 
 **Decisions locked:**
@@ -438,7 +438,7 @@ gauge renderer. **Status:** placeholder — not scheduled.
 - Two local toast systems duplicate the shared one: `screen_gallery.c:60-64` (`show_message`
   writing `gallery.message`/`message_until`, drawn `:980-994`) and `screen_users.c:134-138`
   (`show_message` writing `users.message`/`message_until`), alongside `shell_toast_push`/
-  `shell_set_toast` (`main.c:829-843`).
+  `shell_set_toast` (`main.c:829-841`).
 
 **Decisions locked:**
 1. **Confirm policy:** every destructive/irreversible action uses hold-to-confirm via
