@@ -92,6 +92,7 @@ graph LR
 | `src/shell_hud.c`, `shell_icons.c`, `icon_registry.c`, `hud_model.c` | top HUD + icons + pure HUD model |
 | `src/json_util.c/.h`, `perf_stats.c/.h`, `update_flow.c`, `settings.c`, `gallery_scan.c`, `library_view.c`, `timezone.c`, `gamepad_db.c`, `screencopy.c` | shared/tested helpers and hardware boundaries |
 | `src/shell_probe.c/.h`, `src/shell_probes.c`, `src/io_util.c/.h` | P1-S1 one-shot async probe worker + update-bundle / install-payload / installer-disk jobs and pure tail-parse / free-space / bundle-version helpers |
+| `src/fd_table.c/.h` | P1-S2 path-keyed reserved-evdev fd table (dedup / close-all) |
 | `assets/` | fonts (Inter, Space Grotesk, Ubuntu, Space Mono; OFL/UFL), XMB icons + boot logo SVG (`assets/xmb/boot/playos-logo.svg`) + 12 library covers, README/LICENSE files |
 | `docs/stitch-screen-contract.md`, `tools/check-screen-wiring.sh` | Stitch ↔ shell naming/token/component contract, screen skeleton/gap register, and the 23-screen wiring guard (ctest `screen_wiring`) |
 | `protocols/playos-v1.xml` | mirror of the canonical XML in `playos-runtime` |
@@ -167,6 +168,12 @@ in `include/shell.h`.
     guard); Recovery log content is loaded once on entering the view; Library and Settings
     storage lines are cached with a 5 s refresh (`"Storage unavailable"` /
     `"Storage overview"` on failure).
+11. **Signal safety, fd recovery and profile id (P1-S2):** SIGINT/SIGTERM/SIGUSR1 handlers
+    set only `sig_atomic_t` flags (exit logged after the loop exits); reserved evdev nodes are
+    a path-keyed table (one fd per `/dev/input/eventN`, closed before re-discovery) and
+    reopen by stored path on `ENODEV`/`EBADF`/`EIO` at the 2 s cadence; the touch fd reopens
+    by path (fallback rediscovery); profile switches use `settings_canonical_profile_id()` so
+    `s->profile_id` and `PLAYOS_PROFILE_ID` never see an unvalidated id.
 
 ## Render-thread I/O policy (P1-S1)
 

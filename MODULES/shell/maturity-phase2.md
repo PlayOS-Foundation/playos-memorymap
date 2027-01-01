@@ -51,7 +51,7 @@ screens stop copy-pasting the same math.
 - [ ] One confirm-gauge renderer driven by the shared confirm model.
 - [ ] Modal backdrop/panel creation goes through one helper; no screen repeats the geometry block.
 - [ ] `installer_confirm_start()` is the only copy of prepare/start/error sequence.
-- [ ] `ctest` 33/33 (plus new pure tests), wiring green, zero warnings.
+- [ ] `ctest` 34/34 (plus new pure tests), wiring green, zero warnings.
 
 **Verification:** host tests for pure helpers; before/after screenshots of one modal, one
 progress state and one confirm per affected screen (dev/session run) to prove visual parity.
@@ -98,7 +98,7 @@ and one display-clipping mechanism.
       register.
 - [ ] Audited display strings are clipped by `_clipped` helpers; no `%.Ns` used for display
       truncation; buffers hold full field widths.
-- [ ] `ctest` 33/33, wiring green, zero warnings.
+- [ ] `ctest` 34/34, wiring green, zero warnings.
 
 ---
 
@@ -139,7 +139,7 @@ and one display-clipping mechanism.
       updates.
 - [ ] Motion helper unit-tested.
 - [ ] Contrast review across palette×accent recorded, with any fixes; no regressions.
-- [ ] `ctest` 33/33, wiring green, zero warnings.
+- [ ] `ctest` 34/34, wiring green, zero warnings.
 
 ---
 
@@ -149,12 +149,12 @@ and one display-clipping mechanism.
 adding a screen touches one place.
 
 **Evidence:**
-- Eight parallel lists in `main.c` (lines as of `ff7aaa6`): scene names `:77-105`;
-  `shell_switch_screen` enter switch `:1092-1115` (function `:1081-1122`); update dispatch
-  `:1999-2022`; draw dispatch `:2090-2113`; `hud_owns` chain `:2118-2150`; busy predicates
-  `:2033-2061`; `topbar_section_for_screen` `:997-1009`; debug-route `strcmp` chain
-  `:1202-1397`.
-- `tools/check-screen-wiring.sh` (registered as CMake test at `CMakeLists.txt:586`) is the only
+- Eight parallel lists in `main.c` (lines as of `a2c092e`): scene names `:77-105`;
+  `shell_switch_screen` enter switch `:1093-1116` (function `:1082-1123`); update dispatch
+  `:2000-2023`; draw dispatch `:2091-2114`; `hud_owns` chain `:2119-2151`; busy predicates
+  `:2034-2062`; `topbar_section_for_screen` `:998-1010`; debug-route `strcmp` chain
+  `:1203-1398`.
+- `tools/check-screen-wiring.sh` (registered as CMake test at `CMakeLists.txt:587`) is the only
   guard and greps enum/function presence; wiring 24 enum screens currently.
 - Adding a screen (e.g. SCREEN_STORAGE in S140) requires edits in all these lists.
 
@@ -175,7 +175,7 @@ adding a screen touches one place.
       wiring guard catches omissions.
 - [ ] No per-screen switch/if-chain remains for scene/enter/update/draw/debug/hud_owns/busy.
 - [ ] Behaviour identical: all debug routes resolve; `screen_wiring` and all host suites pass.
-- [ ] `ctest` 33/33, zero warnings.
+- [ ] `ctest` 34/34, zero warnings.
 
 **Risk:** behaviour drift from mechanical dispatch changes — do it in one change set with the
 wiring guard updated in lock-step and a debug-screen smoke pass.
@@ -188,14 +188,14 @@ wiring guard updated in lock-step and a debug-screen smoke pass.
 oversized `main()` and update/draw functions.
 
 **Evidence:**
-- `main.c` file-scope mutable globals (lines as of `ff7aaa6`): audio sounds/state `:124-128`;
-  capture thumbnail `:132-133`; `g_game_foreground`/`g_audio_next_retry` `:140-141`;
-  `g_audio_defaults_applied` `:215`; `g_audio_boot_delta` `:246`. (Signal-handler state
+- `main.c` file-scope mutable globals (lines as of `a2c092e`): audio sounds/state `:128-132`;
+  capture thumbnail `:136-137`; `g_game_foreground`/`g_audio_next_retry` `:144-145`;
+  `g_audio_defaults_applied` `:219`; `g_audio_boot_delta` `:250`. (Signal-handler state
   `g_shell` `:115` and `g_screenshot_request` `:118` is justified.)
 - `settings.c:43-50` eight module globals (`g_dir`, `g_sys_path`, `g_profiles_root`,
   `g_profile_id`, `g_profile_dir`, `g_profile_path`, `g_dirty`, `g_next_flush`) — a second
   global store outside `struct playos_shell`.
-- `main()` spans `main.c:1398-2279` (~880 lines).
+- `main()` spans `main.c:1399-2285` (~887 lines).
 - Oversized functions: `screen_settings_update` `screen_settings.c:430-775` (~346 lines),
   `screen_network_view_draw` `:1671-1940` (~269), `screen_gallery_update` `:417-620` (~203),
   `screen_users_update` `:483-646` (~163), `network_draw_download_row` `:1372-1524` (~152).
@@ -243,7 +243,7 @@ token, route logging through the API and tighten compiler flags where feasible.
 - Duplicate token: `UI_FOCUS_SCALE` and `UI_FOCUS_SCALE_MOTION` both `1.05f`
   (`shell_tokens.h:122-123`).
 - Non-API logging: `downloads.c:583-588` `dl_store_log` calls `fprintf(stderr, …)`.
-- Compile flags: `-Wall -Wextra -Wno-unused-parameter` (`CMakeLists.txt:335`); hardcoded pixel
+- Compile flags: `-Wall -Wextra -Wno-unused-parameter` (`CMakeLists.txt:336`); hardcoded pixel
   bits remain in `render_util.c:252,308,319` (2 px AA margin) and `layout_math.c:18` (24 px
   HUD floor).
 
@@ -265,4 +265,4 @@ token, route logging through the API and tighten compiler flags where feasible.
 - [ ] Duplicate focus-scale token resolved.
 - [ ] No direct `fprintf`/`stderr` logging outside the logging API in shell sources (audited).
 - [ ] Compile-flag decision recorded; build remains zero warnings.
-- [ ] `ctest` 33/33, wiring green.
+- [ ] `ctest` 34/34, wiring green.

@@ -4,8 +4,9 @@
 > **last-verified** 2027-01-01 · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
 > **cost** ~4k tokens
 >
-> **status (2027-01-01):** findings A1–A2 + SHELL-05 are implemented in P1-S1 (`playos-shell`
-> `ff7aaa6`); line references in the original A1 finding text describe the pre-fix tree.
+> **status (2027-01-01):** findings A1–A2 + SHELL-05 are implemented in P1-S1 (`ff7aaa6`), and
+> A3–A5 in P1-S2 (`a2c092e`); line references in the original A1/A3 finding text describe the
+> pre-fix tree.
 
 A read-only review of the whole shell tree on 2027-01-01: 24 enum screens, 28 `screen_*.c`,
 ~41k lines in `src/` + `include/`, 32 host suites (all green), zero compiler warnings on
@@ -93,7 +94,7 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    `g_audio_ready`, thumbnail, `g_game_foreground`, retry timers), plus `settings.c:43-50` keeps an
    entire 8-variable global store outside `struct playos_shell`. Either fold these into the struct
    (or a passed context) or relax and document the invariant honestly.
-3. **Split `main()`** (~880 lines, `main.c:1398-2279`) into init, loop, and event handlers; split
+3. **Split `main()`** (~887 lines, `main.c:1399-2285`) into init, loop, and event handlers; split
    the largest update/draw functions (`screen_settings_update` ~342 lines,
    `screen_network_view_draw` ~269, `screen_gallery_update` ~203).
 4. **Tokenize the recurring design-unit constants.** ~872 inline `* u` magic numbers remain in
@@ -101,7 +102,7 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    tokens for pill heights, gaps, radii, icon sizes and migrate incrementally. Also drop the
    duplicate `UI_FOCUS_SCALE`/`UI_FOCUS_SCALE_MOTION` (`shell_tokens.h:123`).
 5. **Logging/flag hygiene.** `downloads.c:586` uses `fprintf(stderr)` instead of the logging API.
-   CMake compiles with `-Wno-unused-parameter` only (`CMakeLists.txt:335`); tighten if feasible
+   CMake compiles with `-Wno-unused-parameter` only (`CMakeLists.txt:336`); tighten if feasible
    after cleanup.
 
 ## D. Quality infrastructure, assets and docs
@@ -111,7 +112,7 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    build + `ctest` + `check-screen-wiring.sh`), optionally `-Werror` and an ASan/UBSan job, or
    correct the doc.
 2. **CMake test ergonomics.** Each test repeats its own source list (drift-prone), and the
-   `-UNDEBUG` loop hardcodes 27 of the 33 test names, so the other six silently skip the
+   `-UNDEBUG` loop hardcodes 28 of the 34 test names, so the other six silently skip the
    assert-enabled rebuild.
    Replace with one `add_shell_test()` helper and loop over registered targets.
 3. **Close the screen/loop test gap (SHELL-01).** Extract pure logic that's currently trapped in
@@ -121,8 +122,8 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    --screenshot` to start the shell, navigate via injected input, and capture a few key screens —
    that would convert much of today's Ally-only verification into CI-runnable evidence.
 4. **Documentation truth pass.** `README.md` still lists 5 screens and "Library default / Start
-   opens settings"; after P1-S1 `AGENTS.md` says 33/33 suites (correct) while the memory-map
-   still says 21/28 (actual 33); and
+   opens settings"; after P1-S1/P1-S2 `AGENTS.md` says 34/34 suites (correct) while the memory-map
+   still says 21/28 (actual 34); and
    `AGENTS.md`'s "do not read the filesystem for game metadata" contradicts both the shell spec's
    Game Discovery section and the actual `/data/games` scan in `screen_library.c`/`library_live.c`.
    Reconcile the contract and refresh the counts.
@@ -165,8 +166,8 @@ no architectural change.
 
 Detailed, implementation-ready write-ups for each Phase 1 sprint (outcomes, locked decisions,
 task breakdown, test strategy, gotchas): [`maturity-phase1.md`](maturity-phase1.md).
-**P1-S1 is implemented (2027-01-01, `playos-shell` `ff7aaa6`)** — evidence and parked checks in
-its write-up.
+**P1-S1 and P1-S2 are implemented (2027-01-01, `playos-shell` `ff7aaa6`, `a2c092e`)** —
+evidence and parked checks in their write-ups.
 
 ### Phase 2 — Consistency and structure (Wave 2)
 

@@ -19,7 +19,7 @@ test ergonomics (P1-S6) and Phase 2's refactors.
 ## P3-S1 — Pure-model extraction and host tests
 
 **Goal:** move screen-trapped logic into pure, host-testable models so regression coverage grows
-beyond the 33 existing model suites.
+beyond the 34 existing model suites.
 
 **Evidence:**
 - Installer: P1-S1 moved the scan into `src/shell_probes.c` — `installer_is_virtual()`
@@ -33,7 +33,7 @@ beyond the 33 existing model suites.
 - Recovery: **done in P1-S1** — the tail parser is now pure `shell_tail_parse()` in
   `src/io_util.c` (used by `recovery_log_tail()` and the cached content view) and covered by
   `tests/test_shell_probe.c`; no remaining extraction work here.
-- Users: `screen_users.c:251` `users_name_trim()`, `:271` `users_name_ok()` (length 1–32,
+- Users: `screen_users.c:261` `users_name_trim()`, `:281` `users_name_ok()` (length 1–32,
   non-control) untested.
 - System: `screen_system.c:158-182` and `:261-275` item count/label/value tables.
 
@@ -55,8 +55,8 @@ beyond the 33 existing model suites.
 - **P3-S1-T5 System item tables.** Extract pure label/value rows/actions where feasible; tests
   for counts and strings; keep IPC calls in the screen.
 - **P3-S1-T6 Suite registration.** Register the new suites through the `add_shell_test()` helper
-  from P1-S6 (`-UNDEBUG` automatically); the tree currently has 33 suites — `shell_probe` was
-  added in P1-S1 and is already in the `-UNDEBUG` list.
+  from P1-S6 (`-UNDEBUG` automatically); the tree currently has 34 suites — `shell_probe`
+  (P1-S1) and `fd_table` (P1-S2) were added and are already in the `-UNDEBUG` list.
 
 **Acceptance criteria:**
 - [ ] Each named function lives in a pure host-testable module and the screen calls it (no
@@ -83,7 +83,7 @@ part of today's Ally-only verification burden.
   `playos-tools/docs/session.md`, `playos-spec/src/desktop-session.md`; headless Weston
   (`--backend=headless-backend.so`) is already used by S137/S139 verification.
 - `PLAYOS_DEBUG_SCREEN=<name>` selects a start screen for screenshots without controller input
-  (dev only, aliases in `main.c:1202-1397`).
+  (dev only, aliases in `main.c:1203-1398`).
 - Today: no host run of the shell screens in CI (`.github` absent — P1-S6 adds the workflow).
 
 **Work packages:**
@@ -158,7 +158,7 @@ subsetting.
 - [ ] Font subsetting reduces asset payload measurably (record numbers); the shell renders
       identically (screenshots/fallback check).
 - [ ] Unused assets removed or documented; the license check runs in CI.
-- [ ] `ctest` 33/33, wiring green; build/install unaffected.
+- [ ] `ctest` 34/34, wiring green; build/install unaffected.
 
 ---
 
@@ -173,7 +173,7 @@ evidence for long-running sessions.
   `elapsed_time`-driven timers (toasts `toast_until`, `screen_change_until`, `audio_next_retry`,
   `bg_anim_time`, retry backoffs) pause while suspended.
 - The shell already detects suspend via `CLOCK_BOOTTIME` advancing while `CLOCK_MONOTONIC`
-  stays frozen (`main.c:254` `shell_audio_resume_check()`, S97 audio/evdev reinit) — so resume detection and
+  stays frozen (`main.c:258` `shell_audio_resume_check()`, S97 audio/evdev reinit) — so resume detection and
   `elapsed_time` use different clocks.
 - Perf/soak tooling exists: PERF records (`perf_stats.c`, scene tags), devd
   `profile`/`monitor`/`bench`, `suites/shell-scenes.json` + Ally baselines; no soak script in
@@ -202,7 +202,7 @@ evidence for long-running sessions.
 - [ ] Frame pacing remains correct after resume; idle/fps policy unchanged.
 - [ ] Soak/perf run recorded with duration/screens/metrics against documented thresholds; no
       crash or leak trend.
-- [ ] `ctest` 33/33; docs (module page/AGENTS) updated for the clock policy.
+- [ ] `ctest` 34/34; docs (module page/AGENTS) updated for the clock policy.
 
 ---
 
@@ -247,4 +247,4 @@ the glyph pipeline.
 - [ ] Glyph pipeline renders the chosen charset (sample evidence); subsetting includes those
       codepoints.
 - [ ] Pseudo-locale/overflow check exists (dev-only); host test covers lookup and formatting.
-- [ ] `ctest` 33/33, wiring green, zero warnings.
+- [ ] `ctest` 34/34, wiring green, zero warnings.
