@@ -4,7 +4,7 @@
 > **language** C99 + CMake, links vendored Raylib 6.0 (`libraylib.so.600`) + `libplayos` ·
 > **runs as** root (trusted Wayland client) · **last-verified** 2027-01-01 ·
 > **contract** ADR-0006, ADR-0007, ADR-0013, ADR-0014,
-> `playos-spec/src/playos-shell-spec.md` · **cost** ~2.2k tokens
+> `playos-spec/src/playos-shell-spec.md` · **cost** ~4.5k tokens
 
 ## What it is
 
@@ -93,6 +93,7 @@ graph LR
 | `src/json_util.c/.h`, `perf_stats.c/.h`, `update_flow.c`, `settings.c`, `gallery_scan.c`, `library_view.c`, `timezone.c`, `gamepad_db.c`, `screencopy.c` | shared/tested helpers and hardware boundaries |
 | `src/shell_probe.c/.h`, `src/shell_probes.c`, `src/io_util.c/.h` | P1-S1 one-shot async probe worker + update-bundle / install-payload / installer-disk jobs and pure tail-parse / free-space / bundle-version helpers |
 | `src/fd_table.c/.h` | P1-S2 path-keyed reserved-evdev fd table (dedup / close-all) |
+| `src/render_math.c/.h` | P1-S3 pure gradient-span / uniform-validation shader helpers |
 | `assets/` | fonts (Inter, Space Grotesk, Ubuntu, Space Mono; OFL/UFL), XMB icons + boot logo SVG (`assets/xmb/boot/playos-logo.svg`) + 12 library covers, README/LICENSE files |
 | `docs/stitch-screen-contract.md`, `tools/check-screen-wiring.sh` | Stitch ↔ shell naming/token/component contract, screen skeleton/gap register, and the 23-screen wiring guard (ctest `screen_wiring`) |
 | `protocols/playos-v1.xml` | mirror of the canonical XML in `playos-runtime` |
@@ -174,6 +175,13 @@ in `include/shell.h`.
     reopen by stored path on `ENODEV`/`EBADF`/`EIO` at the 2 s cadence; the touch fd reopens
     by path (fallback rediscovery); profile switches use `settings_canonical_profile_id()` so
     `s->profile_id` and `PLAYOS_PROFILE_ID` never see an unvalidated id.
+12. **Theme accent rule and shader guards (P1-S3):** `theme_accent_effective()` is the single
+    accent source (fixed ignores slot; `auto` uses the slot table; high-contrast lifts once).
+    For a fixed accent `shell_accent_rgb()`, `XMB_GLOW_CYAN`/`XMB_WAVE`/`XMB_FOCUS` and the
+    classic focus share that value (`XMB_PRIMARY` = effective*0.65+0.35); `auto` keeps the
+    palette tokens/focus. Gradient span is clamped (`render_gradient_range_span`) and shader
+    init validates uniforms via `render_uniforms_valid`, releasing owned shaders on failure
+    (never the raylib default).
 
 ## Render-thread I/O policy (P1-S1)
 

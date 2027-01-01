@@ -19,7 +19,7 @@ test ergonomics (P1-S6) and Phase 2's refactors.
 ## P3-S1 — Pure-model extraction and host tests
 
 **Goal:** move screen-trapped logic into pure, host-testable models so regression coverage grows
-beyond the 34 existing model suites.
+beyond the 35 existing model suites.
 
 **Evidence:**
 - Installer: P1-S1 moved the scan into `src/shell_probes.c` — `installer_is_virtual()`
@@ -55,8 +55,9 @@ beyond the 34 existing model suites.
 - **P3-S1-T5 System item tables.** Extract pure label/value rows/actions where feasible; tests
   for counts and strings; keep IPC calls in the screen.
 - **P3-S1-T6 Suite registration.** Register the new suites through the `add_shell_test()` helper
-  from P1-S6 (`-UNDEBUG` automatically); the tree currently has 34 suites — `shell_probe`
-  (P1-S1) and `fd_table` (P1-S2) were added and are already in the `-UNDEBUG` list.
+  from P1-S6 (`-UNDEBUG` automatically); the tree currently has 35 suites — `shell_probe`
+  (P1-S1), `fd_table` (P1-S2) and `render_math` (P1-S3) were added and are already in the
+  `-UNDEBUG` list.
 
 **Acceptance criteria:**
 - [ ] Each named function lives in a pure host-testable module and the screen calls it (no
@@ -158,7 +159,7 @@ subsetting.
 - [ ] Font subsetting reduces asset payload measurably (record numbers); the shell renders
       identically (screenshots/fallback check).
 - [ ] Unused assets removed or documented; the license check runs in CI.
-- [ ] `ctest` 34/34, wiring green; build/install unaffected.
+- [ ] `ctest` 35/35, wiring green; build/install unaffected.
 
 ---
 
@@ -202,7 +203,7 @@ evidence for long-running sessions.
 - [ ] Frame pacing remains correct after resume; idle/fps policy unchanged.
 - [ ] Soak/perf run recorded with duration/screens/metrics against documented thresholds; no
       crash or leak trend.
-- [ ] `ctest` 34/34; docs (module page/AGENTS) updated for the clock policy.
+- [ ] `ctest` 35/35; docs (module page/AGENTS) updated for the clock policy.
 
 ---
 
@@ -247,4 +248,4 @@ the glyph pipeline.
 - [ ] Glyph pipeline renders the chosen charset (sample evidence); subsetting includes those
       codepoints.
 - [ ] Pseudo-locale/overflow check exists (dev-only); host test covers lookup and formatting.
-- [ ] `ctest` 34/34, wiring green, zero warnings.
+- [ ] `ctest` 35/35, wiring green, zero warnings.
