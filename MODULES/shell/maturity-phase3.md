@@ -19,46 +19,51 @@ test ergonomics (P1-S6) and Phase 2's refactors.
 ## P3-S1 — Pure-model extraction and host tests
 
 **Goal:** move screen-trapped logic into pure, host-testable models so regression coverage grows
-beyond the 32 existing model suites.
+beyond the 33 existing model suites.
 
 **Evidence:**
-- Installer: `screen_installer.c:44` `installer_is_virtual()`, `:107` `installer_boot_disk()`,
-  and `:137-205` `installer_scan_disks()` mix `/sys/block` I/O with selection rules (virtual
-  names, boot-disk skip, removable skip, `sectors*512`, `"model - N GB"` label via decimal GB) —
-  none host-tested.
+- Installer: P1-S1 moved the scan into `src/shell_probes.c` — `installer_is_virtual()`
+  (`:208`), `installer_read_text()` (`:223`), `installer_boot_disk()` (`:268`) and
+  `installer_disks_run()` (`:297`) mix `/sys/block` I/O with selection rules (virtual names,
+  boot-disk skip, removable skip, `sectors*512`, `"model - N GB"` label via decimal GB) — none
+  host-tested.
 - Gallery: `screen_gallery.c:67` `entry_path()`, `:167` `name_trim()`, `:187` `move_entry_to()`,
   `:319` `delete_album()` — album/target path logic untested (only `gallery_scan` is covered by
   `test_gallery`).
-- Recovery: `screen_recovery.c:82-145` `recovery_log_tail()` (8 KB tail + last-`RECOVERY_CONTENT_LINES`
-  ring buffer) is dead code duplicated inline at `:245-278`.
+- Recovery: **done in P1-S1** — the tail parser is now pure `shell_tail_parse()` in
+  `src/io_util.c` (used by `recovery_log_tail()` and the cached content view) and covered by
+  `tests/test_shell_probe.c`; no remaining extraction work here.
 - Users: `screen_users.c:251` `users_name_trim()`, `:271` `users_name_ok()` (length 1–32,
   non-control) untested.
 - System: `screen_system.c:158-182` and `:261-275` item count/label/value tables.
 
 **Work packages:**
 - **P3-S1-T1 Installer model.** Extract the name/boot-disk/removable filters and label
-  formatting into a pure module (e.g. `installer_model.c/.h`); the scan/probe relocated in
-  P1-S1-T4 feeds it sysfs values. Tests: virtual names, boot-disk skip, removable skip,
-  GB label formatting, bounds.
+  formatting into a pure module (e.g. `installer_model.c/.h`); the probe job
+  `installer_disks_run()` in `src/shell_probes.c` (P1-S1) feeds it sysfs values. Tests: virtual
+  names, boot-disk skip, removable skip, GB label formatting, bounds.
 - **P3-S1-T2 Gallery path ops.** Extract `entry_path`, `name_trim`, target-path construction and
   album-name validation into a pure module. Tests: traversal rejection (`..`, `/`), empty/trimmed
   names, album vs root paths, truncation/buffer bounds.
-- **P3-S1-T3 Recovery log tail.** Refactor the tail→lines ring-buffer into a pure function used
-  by the screen (after P1-S1 moves the read out of draw). Tests: >8 KB tail, 16-line ordering,
-  long lines, empty/unreadable input.
+- **P3-S1-T3 Recovery log tail — done in P1-S1.** `shell_tail_parse()` (`src/io_util.c`) is the
+  pure tail→lines ring buffer used by `recovery_log_tail()` and the cached content view;
+  `tests/test_shell_probe.c` covers >8 KB tail handling, 16-line ordering, blank-line skipping,
+  long lines and empty input. No remaining task; keep the coverage when the screen changes.
 - **P3-S1-T4 Users name validation.** Extract `users_name_trim`/`users_name_ok` (or
   `shell_profile_name_valid`) to a pure module with tests (empty, 33 chars, control chars,
   whitespace trimming, byte policy).
 - **P3-S1-T5 System item tables.** Extract pure label/value rows/actions where feasible; tests
   for counts and strings; keep IPC calls in the screen.
 - **P3-S1-T6 Suite registration.** Register the new suites through the `add_shell_test()` helper
-  from P1-S6 (`-UNDEBUG` automatically).
+  from P1-S6 (`-UNDEBUG` automatically); the tree currently has 33 suites — `shell_probe` was
+  added in P1-S1 and is already in the `-UNDEBUG` list.
 
 **Acceptance criteria:**
 - [ ] Each named function lives in a pure host-testable module and the screen calls it (no
       duplicated inline logic).
 - [ ] New suites cover normal/boundary/negative cases for installer filters+labels, gallery
-      paths/names, recovery tail order, users names, system row tables.
+      paths/names, users names and system row tables (recovery tail order is already covered by
+      P1-S1's `shell_probe` suite).
 - [ ] No behavioural change (labels/paths identical); `ctest` green with the new suites;
       `check-screen-wiring.sh` passes.
 
@@ -78,7 +83,7 @@ part of today's Ally-only verification burden.
   `playos-tools/docs/session.md`, `playos-spec/src/desktop-session.md`; headless Weston
   (`--backend=headless-backend.so`) is already used by S137/S139 verification.
 - `PLAYOS_DEBUG_SCREEN=<name>` selects a start screen for screenshots without controller input
-  (dev only, aliases in `main.c:1243-1404`).
+  (dev only, aliases in `main.c:1202-1397`).
 - Today: no host run of the shell screens in CI (`.github` absent — P1-S6 adds the workflow).
 
 **Work packages:**
@@ -153,7 +158,7 @@ subsetting.
 - [ ] Font subsetting reduces asset payload measurably (record numbers); the shell renders
       identically (screenshots/fallback check).
 - [ ] Unused assets removed or documented; the license check runs in CI.
-- [ ] `ctest` 32/32, wiring green; build/install unaffected.
+- [ ] `ctest` 33/33, wiring green; build/install unaffected.
 
 ---
 
@@ -168,7 +173,7 @@ evidence for long-running sessions.
   `elapsed_time`-driven timers (toasts `toast_until`, `screen_change_until`, `audio_next_retry`,
   `bg_anim_time`, retry backoffs) pause while suspended.
 - The shell already detects suspend via `CLOCK_BOOTTIME` advancing while `CLOCK_MONOTONIC`
-  stays frozen (`main.c:264-272`, S97 audio/evdev reinit) — so resume detection and
+  stays frozen (`main.c:254` `shell_audio_resume_check()`, S97 audio/evdev reinit) — so resume detection and
   `elapsed_time` use different clocks.
 - Perf/soak tooling exists: PERF records (`perf_stats.c`, scene tags), devd
   `profile`/`monitor`/`bench`, `suites/shell-scenes.json` + Ally baselines; no soak script in
@@ -197,7 +202,7 @@ evidence for long-running sessions.
 - [ ] Frame pacing remains correct after resume; idle/fps policy unchanged.
 - [ ] Soak/perf run recorded with duration/screens/metrics against documented thresholds; no
       crash or leak trend.
-- [ ] `ctest` 32/32; docs (module page/AGENTS) updated for the clock policy.
+- [ ] `ctest` 33/33; docs (module page/AGENTS) updated for the clock policy.
 
 ---
 
@@ -242,4 +247,4 @@ the glyph pipeline.
 - [ ] Glyph pipeline renders the chosen charset (sample evidence); subsetting includes those
       codepoints.
 - [ ] Pseudo-locale/overflow check exists (dev-only); host test covers lookup and formatting.
-- [ ] `ctest` 32/32, wiring green, zero warnings.
+- [ ] `ctest` 33/33, wiring green, zero warnings.

@@ -3,6 +3,9 @@
 > **scope** prioritized polish and maturity work for the shell module, derived from a full-tree review ·
 > **last-verified** 2027-01-01 · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
 > **cost** ~4k tokens
+>
+> **status (2027-01-01):** findings A1–A2 + SHELL-05 are implemented in P1-S1 (`playos-shell`
+> `ff7aaa6`); line references in the original A1 finding text describe the pre-fix tree.
 
 A read-only review of the whole shell tree on 2027-01-01: 24 enum screens, 28 `screen_*.c`,
 ~41k lines in `src/` + `include/`, 32 host suites (all green), zero compiler warnings on
@@ -29,7 +32,7 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
 2. **Fabricated fallback value.** On `statvfs` failure `library_storage_text` reports
    `"428 GB Free"` (`screen_library_view.c:166`) — it should show "Storage unavailable", never a
    magic number.
-3. **Non-async-signal-safe signal handler.** `handle_signal` (`main.c:402-409`) calls
+3. **Non-async-signal-safe signal handler.** `handle_signal` (`main.c:389-396`) calls
    `PLAYOS_LOG_I` before setting the exit flag; reduce to setting an atomic flag and log after the
    loop exits.
 4. **Input device recovery after suspend.** `input.c:1213-1219` reopens only the gamepad fd on
@@ -55,7 +58,7 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
 ## B. UX consistency and polish
 
 1. **Key hints render nothing.** `ui_hint_bar_draw` / `ui_hint_row_draw` (`ui_chrome.c:109-125`)
-   are no-ops, yet ~20 call sites across about/installer/recovery/gallery/game detail/storage/time
+   are no-ops, yet ~22 call sites across about/installer/recovery/gallery/game detail/storage/time
    still construct hint arrays. Either bring back a compact shared hint row (the screens still lay
    out for it) or strip the dead hint plumbing. Same for `xmb_draw_hint_row` /
    `xmb_draw_home_footer`.
@@ -65,12 +68,12 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
 3. **Parallel toast systems.** `screen_gallery.c:60` and `screen_users.c:134` implement local
    `show_message` variants alongside the shared `shell_toast_push`/`shell_set_toast`; converge on
    the shared one.
-4. **Copy-pasted UI blocks.** Installer confirm flow is duplicated (`screen_installer.c:214-251`
-   vs `:313-340`); progress bar and hold-A gauge drawing are repeated in system/installer/recovery;
+4. **Copy-pasted UI blocks.** Installer confirm flow is duplicated (`screen_installer.c:39-76`
+   vs `:130-194`); progress bar and hold-A gauge drawing are repeated in system/installer/recovery;
    modal backdrop boilerplate repeats. Consolidate into shared helpers alongside the hold-confirm
    work.
 5. **Stale placeholders.** The Settings hub's fallback toast
-   `"Storage & saves tools are coming soon"` (`screen_settings.c:655`) sits behind the now-real
+   `"Storage & saves tools are coming soon"` (`screen_settings.c:487`) sits behind the now-real
    Storage screen (`idx == 7`); remaining "coming soon" strings live in Media, Network Cloud tab,
    Profile editing, Library sort. Either finish the cheap ones or standardize the "not available
    yet" presentation.
@@ -90,7 +93,7 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    `g_audio_ready`, thumbnail, `g_game_foreground`, retry timers), plus `settings.c:43-50` keeps an
    entire 8-variable global store outside `struct playos_shell`. Either fold these into the struct
    (or a passed context) or relax and document the invariant honestly.
-3. **Split `main()`** (~860 lines, `main.c:1411-2271`) into init, loop, and event handlers; split
+3. **Split `main()`** (~880 lines, `main.c:1398-2279`) into init, loop, and event handlers; split
    the largest update/draw functions (`screen_settings_update` ~342 lines,
    `screen_network_view_draw` ~269, `screen_gallery_update` ~203).
 4. **Tokenize the recurring design-unit constants.** ~872 inline `* u` magic numbers remain in
@@ -98,7 +101,7 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    tokens for pill heights, gaps, radii, icon sizes and migrate incrementally. Also drop the
    duplicate `UI_FOCUS_SCALE`/`UI_FOCUS_SCALE_MOTION` (`shell_tokens.h:123`).
 5. **Logging/flag hygiene.** `downloads.c:586` uses `fprintf(stderr)` instead of the logging API.
-   CMake compiles with `-Wno-unused-parameter` only (`CMakeLists.txt:332`); tighten if feasible
+   CMake compiles with `-Wno-unused-parameter` only (`CMakeLists.txt:335`); tighten if feasible
    after cleanup.
 
 ## D. Quality infrastructure, assets and docs
@@ -108,7 +111,7 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    build + `ctest` + `check-screen-wiring.sh`), optionally `-Werror` and an ASan/UBSan job, or
    correct the doc.
 2. **CMake test ergonomics.** Each test repeats its own source list (drift-prone), and the
-   `-UNDEBUG` loop hardcodes 26 of the 32 test names, so the other six silently skip the
+   `-UNDEBUG` loop hardcodes 27 of the 33 test names, so the other six silently skip the
    assert-enabled rebuild.
    Replace with one `add_shell_test()` helper and loop over registered targets.
 3. **Close the screen/loop test gap (SHELL-01).** Extract pure logic that's currently trapped in
@@ -118,7 +121,8 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    --screenshot` to start the shell, navigate via injected input, and capture a few key screens —
    that would convert much of today's Ally-only verification into CI-runnable evidence.
 4. **Documentation truth pass.** `README.md` still lists 5 screens and "Library default / Start
-   opens settings"; `AGENTS.md` says 30–31 suites (actual 32); memory-map says 21/28; and
+   opens settings"; after P1-S1 `AGENTS.md` says 33/33 suites (correct) while the memory-map
+   still says 21/28 (actual 33); and
    `AGENTS.md`'s "do not read the filesystem for game metadata" contradicts both the shell spec's
    Game Discovery section and the actual `/data/games` scan in `screen_library.c`/`library_live.c`.
    Reconcile the contract and refresh the counts.

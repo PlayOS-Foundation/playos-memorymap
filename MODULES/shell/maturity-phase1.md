@@ -165,7 +165,7 @@ with no fd leak on re-init; an invalid profile id can never become `s->profile_i
 canonical validation when moving settings state. **Status:** placeholder — not scheduled.
 
 **Evidence:**
-- `main.c:402-409` — `handle_signal()` calls `PLAYOS_LOG_I()` inside the signal handler
+- `main.c:389-396` — `handle_signal()` calls `PLAYOS_LOG_I()` inside the signal handler
   (not async-signal-safe).
 - `input.c:1213-1219` — on `ENODEV`/`EBADF`/`EIO`, `shell_input_drain_fd()` closes/reopens only
   the gamepad fd; reserved (home/vendor/volume) and touch fds are never reopened after udev
@@ -211,7 +211,7 @@ canonical validation when moving settings state. **Status:** placeholder — not
 - [ ] Reserved nodes are opened once per device path.
 - [ ] An invalid profile id can never reach `s->profile_id` or `PLAYOS_PROFILE_ID`; the
       canonical `default` is used (host-tested).
-- [ ] `ctest` 32/32, wiring green, zero new warnings.
+- [ ] `ctest` 33/33, wiring green, zero new warnings.
 
 **Test strategy:** host tests for the profile-id canonicalisation path and any extracted
 reserved-fd table helper; grep/review confirms no logging in signal handlers; optional device
@@ -281,7 +281,7 @@ the failure path.
       Appearance preview matches the rendered UI (host test + screenshot evidence).
 - [ ] Gradient shader cannot divide by zero; missing uniforms fall back to solid rendering.
 - [ ] SDF shader is released on the failed-uniform path.
-- [ ] `ctest` 32/32, zero warnings.
+- [ ] `ctest` 33/33, zero warnings.
 
 **Test strategy:** extend `tests/test_theme.c` for accent/focus/high-contrast equality; add a pure
 test for the gradient-range clamp helper; shader missing-uniform path checked by a unit seam or
@@ -310,12 +310,12 @@ tokenizes the surviving metrics. **Status:** placeholder — not scheduled.
   (`shell_screen_state.c:13,20,99,106,113`) have no production caller: the first three are
   referenced only by `tests/test_shell_state.c`, and `shell_media_state_reset` /
   `shell_profile_state_reset` have no caller at all. Screens reset inline:
-  `screen_home.c:349-388`, `screen_library_view.c:47-54`, `screen_time.c:123-132`,
+  `screen_home.c:349-388`, `screen_library_view.c:48-57`, `screen_time.c:123-132`,
   `screen_media.c:419-428`, `screen_profile.c:102-114`.
 - Dead `hud_model_build` (`hud_model.c:70`, `hud_model.h:68`): only `tests/test_hud_model.c`
   calls it; `hud_perf_name()` is the real caller-facing helper (`shell_bar.c:136`).
 - Hint no-ops: `ui_hint_bar_draw` / `ui_hint_row_draw` (`ui_chrome.c:109-125`) draw nothing yet
-  are called from `screen_installer.c` (6), `screen_gallery.c` (5), `screen_recovery.c` (4),
+  are called from `screen_installer.c` (7), `screen_gallery.c` (5), `screen_recovery.c` (4),
   `screen_time.c` (3), `screen_storage.c` (1), `screen_game_detail.c` (1),
   `screen_about.c` (1). `xmb_draw_hint_row`/`xmb_draw_home_footer` (`xmb_ui.c:459-478`) are
   also no-ops. `docs/stitch-screen-contract.md:15` still lists an unused reset hook.
@@ -358,7 +358,7 @@ close-out).
 - [ ] `docs/stitch-screen-contract.md` matches the code's reset mechanism.
 - [ ] The hint decision is applied at all listed call sites; no screen builds hint arrays that
       never render.
-- [ ] `ctest` 32/32 (or the updated suite count), wiring green, zero warnings.
+- [ ] `ctest` 33/33 (or the updated suite count), wiring green, zero warnings.
 
 **Test strategy:** `rg` audit shows removed symbols absent from `src/` and `tests/`; `ctest`
 passes after the test trims; `check-screen-wiring.sh` green; screenshot pass on the affected
@@ -382,14 +382,14 @@ documented rule (hold duration per action); gallery and users emit toasts throug
 gauge renderer. **Status:** placeholder — not scheduled.
 
 **Evidence:**
-- Hold-confirm duplication: installer `INSTALLER_HOLD_SECONDS 3.0` (`screen_installer.c:34`,
-  logic `:301-358`); recovery 1.5 s hold (`screen_recovery.c:384-408`); power reboot/power-off
-  confirms on a single A press (`screen_system.c:412-428`); gallery delete confirms on tap A
-  (`screen_gallery.c:783-785`).
-- Two local toast systems duplicate the shared one: `screen_gallery.c:59-64` (`show_message`
-  writing `gallery.message`/`message_until`, drawn `:980-994`) and `screen_users.c:134-139`
+- Hold-confirm duplication: installer `INSTALLER_HOLD_SECONDS 3.0` (`screen_installer.c:31`,
+  logic `:130-194`); recovery 1.5 s hold (`screen_recovery.c:359-388`); power reboot/power-off
+  confirms on a single A press (`screen_system.c:420-438`); gallery delete confirms on tap A
+  (`screen_gallery.c:775-787`).
+- Two local toast systems duplicate the shared one: `screen_gallery.c:60-64` (`show_message`
+  writing `gallery.message`/`message_until`, drawn `:980-994`) and `screen_users.c:134-138`
   (`show_message` writing `users.message`/`message_until`), alongside `shell_toast_push`/
-  `shell_set_toast` (`main.c:842-853`).
+  `shell_set_toast` (`main.c:828-842`).
 
 **Decisions locked:**
 1. **Confirm policy:** every destructive/irreversible action uses hold-to-confirm via
@@ -419,7 +419,7 @@ gauge renderer. **Status:** placeholder — not scheduled.
       table recorded in the sprint result; no tap-confirm remains for destructive actions.
 - [ ] Gallery and Users use the shared toast; no duplicate message rendering paths remain.
 - [ ] Host test covers confirm progress/fire/cancel.
-- [ ] `ctest` 32/32, wiring green, zero warnings.
+- [ ] `ctest` 33/33, wiring green, zero warnings.
 
 **Test strategy:** new `tests/test_hold_confirm.c` (progress 0/half/full, fire at threshold,
 cancel on release, re-arm after cancel); updated state tests; session/device screenshots of the
@@ -445,16 +445,16 @@ and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
 **Evidence:**
 - No `.github/` in `playos-shell`; `CONTRIBUTING.md` claims `-Werror` in CI and "all CI layers
   1–5 must pass before merge".
-- `CMakeLists.txt:331-333` — flags are `-Wall -Wextra -Wno-unused-parameter`; no `-Werror`, no
+- `CMakeLists.txt:334-336` — flags are `-Wall -Wextra -Wno-unused-parameter`; no `-Werror`, no
   sanitizer option.
-- Test registration repeats source lists per test (`CMakeLists.txt:353-673`, 32 `add_test()`
+- Test registration repeats source lists per test (`CMakeLists.txt:356-687`, 33 `add_test()`
   entries; e.g. `test_theme` enumerates `src/settings.c src/gallery_scan.c src/screen_gallery.c
   …`).
-- `CMakeLists.txt:677-681` — the `-UNDEBUG` loop hardcodes 26 of the 32 test names, so the
-  other registered tests (`test_downloads`, `test_screen_wiring`, `test_shell_paths`,
-  `test_store_icons`, `test_store_model`, `test_transition`) silently skip the assert-enabled
-  rebuild.
-- `screen_wiring` test (`CMakeLists.txt:584`) runs `tools/check-screen-wiring.sh`.
+- `CMakeLists.txt:691-695` — the `-UNDEBUG` loop hardcodes 27 of the 33 test names (it
+  already includes `test_shell_probe` from P1-S1), so the other six
+  (`test_downloads`, `test_screen_wiring`, `test_shell_paths`, `test_store_icons`,
+  `test_store_model`, `test_transition`) silently skip the assert-enabled rebuild.
+- `screen_wiring` test (`CMakeLists.txt:586`) runs `tools/check-screen-wiring.sh`.
 
 **Decisions locked:**
 1. **CI workflow:** add `.github/workflows/shell-verify.yml` on push/pull_request: one blocking
@@ -464,7 +464,7 @@ and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
    follow-up note. Update `CONTRIBUTING.md` to state exactly what runs.
 2. **CMake helper:** one `add_shell_test(name sources...)` owning executable, include dirs,
    `_POSIX_C_SOURCE`/`_DEFAULT_SOURCE` where needed, `-Wall -Wextra -UNDEBUG` (plus
-   `-Werror` when `PLAYOS_WERROR=ON`) and `add_test`; migrate all 32 tests and delete the
+   `-Werror` when `PLAYOS_WERROR=ON`) and `add_test`; migrate all 33 tests and delete the
    hardcoded `foreach`.
 3. **Assert-guard verification:** `tools/check-test-flags.sh` asserts every `test_*` target
    carries `-UNDEBUG` (via `compile_commands.json` or CMake target properties) and runs in CI.
@@ -481,7 +481,7 @@ close-out).
 | Task ID | Task | Primary repo | Status |
 |---|---|---|---|
 | P1-S6-T1 | `.github/workflows/shell-verify.yml` (build + ctest + wiring guard) | `playos-shell` | not started |
-| P1-S6-T2 | `add_shell_test()` helper; migrate all 32 tests; delete hardcoded loop | `playos-shell` | not started |
+| P1-S6-T2 | `add_shell_test()` helper; migrate all 33 tests; delete hardcoded loop | `playos-shell` | not started |
 | P1-S6-T3 | `tools/check-test-flags.sh` and CI step verifying `-UNDEBUG` | `playos-shell` | not started |
 | P1-S6-T4 | `PLAYOS_WERROR`/`PLAYOS_SANITIZE` options + `CONTRIBUTING.md` truth pass | `playos-shell` | not started |
 | P1-S6-T5 | Close-out: evidence, docs/status | `playos-memorymap` | not started |
@@ -491,9 +491,9 @@ close-out).
 - [ ] `-Werror` job exists or `CONTRIBUTING.md` no longer claims it.
 - [ ] Adding a host test = one `add_shell_test()` call; `-UNDEBUG` applies automatically to all
       registered tests (verified by the check script).
-- [ ] `ctest` 32/32 passes locally and in CI.
+- [ ] `ctest` 33/33 passes locally and in CI.
 
-**Test strategy:** local `ctest` 32/32 and `tools/check-test-flags.sh`; the CI run on the PR is
+**Test strategy:** local `ctest` 33/33 and `tools/check-test-flags.sh`; the CI run on the PR is
 the acceptance evidence; verify a deliberately failing assert is caught (add a temporary probe
 test under the helper, confirm failure, remove it).
 
@@ -518,14 +518,18 @@ P1-S6 (final suite count/helper) so counts are written once. **Status:** placeho
 scheduled.
 
 **Evidence:**
-- `README.md` lists 5 screens (Library default, Launching, System Update…) and "Start opens
-  settings"; the shell has 24 enum screens. Its spec link points at
-  `playos-spec/playos-shell-spec.md`, not `playos-spec/src/playos-shell-spec.md`.
-- `AGENTS.md:6` says "ctest 31/31"; `:207` says "30 suites"; actual registration is 32
-  `add_test()` / 32 suites.
-- `playos-memorymap/MODULES/shell/index.md` says "28 host suites"; `devquality.md` says "21
-  suites" / "28" — actual 32.
-- `AGENTS.md:354`: "Do not read from the filesystem for game metadata at runtime…" contradicts
+- `README.md` still lists 5 screens (`README.md:20-26`: Library default, Launching, System
+  Update…) and "Start opens settings", and points its spec link at
+  `playos-spec/playos-shell-spec.md` (`:48`), not `playos-spec/src/playos-shell-spec.md`; the
+  shell has 24 enum screens.
+- After P1-S1 the shell `AGENTS.md` counts are already current: `AGENTS.md:6` says
+  `ctest 33/33` and `:208` says "33 suites" (actual 33 `add_test()`); verify the suite list
+  still contains `shell_probe`.
+- `playos-memorymap/MODULES/shell/index.md:24` says "122 C/header files, ~38.4k lines …, 28
+  host test suites" (actual 139 files, ~41.5k lines, 33 suites) and `:96` says "23-screen
+  wiring guard" (the guard reports 24); `devquality.md:20,21,32` says "28 host suites" /
+  "21 suites" — actual 33.
+- `AGENTS.md:356`: "Do not read from the filesystem for game metadata at runtime…" contradicts
   `playos-spec/src/playos-shell-spec.md:167-180` (Game Discovery mandates scanning
   `playos_storage_get_games_root()` for `manifest.json`) and the code (`screen_library.c:313`,
   `library_live.c`).
@@ -539,9 +543,10 @@ scheduled.
 2. **Metadata rule:** the shell spec's Game Discovery is authoritative — the shell scans
    `playos_storage_get_games_root()` for `/data/games/<id>/manifest.json` on startup/refresh.
    Rewrite the AGENTS "What NOT to Do" bullet to state that allowed path; no spec change.
-3. **Counts:** derive at edit time (`ctest --test-dir build -N`; `tools/check-screen-wiring.sh`
-   output), update `AGENTS.md` (both places), `MODULES/shell/index.md`, `devquality.md`, and
-   refresh their `last-verified`.
+3. **Counts:** derive at edit time (`ctest --test-dir build -N` = 33;
+   `tools/check-screen-wiring.sh` = 24). AGENTS counts were already corrected to 33 by P1-S1
+   (verify); update `MODULES/shell/index.md`, `devquality.md` (suite/file/line counts and the
+   23→24 wiring note), and refresh their `last-verified`.
 4. **Scope:** docs-only; no code change.
 
 **Required repositories:** `playos-shell` (`README.md`, `AGENTS.md`); `playos-memorymap`
@@ -553,7 +558,7 @@ wording clarified (not expected).
 | Task ID | Task | Primary repo | Status |
 |---|---|---|---|
 | P1-S7-T1 | Rewrite README screen/navigation + spec URL + build/test section | `playos-shell` | not started |
-| P1-S7-T2 | Fix AGENTS counts + rewrite the metadata-read bullet | `playos-shell` | not started |
+| P1-S7-T2 | Rewrite the AGENTS metadata-read bullet (counts already 33 from P1-S1) | `playos-shell` | not started |
 | P1-S7-T3 | Refresh memory-map shell counts and `last-verified` | `playos-memorymap` | not started |
 | P1-S7-T4 | Cross-check stitch contract + wiring script counts + `check-map.sh` | `playos-memorymap` | not started |
 | P1-S7-T5 | Close-out: evidence, docs/status | `playos-memorymap` | not started |
