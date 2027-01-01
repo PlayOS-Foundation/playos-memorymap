@@ -89,8 +89,8 @@ pin `a6931c9`; tasks P1-S1-T1..T6 done. Evidence below.
 4. **Policy:** `*_draw()` performs no file/device I/O; `*_enter()` may start a probe but only do
    bounded `stat`-class calls. Allowed exceptions are listed in [`index.md`](index.md).
 
-**Required repositories:** `playos-shell` (code + host tests); `playos-refdistro`
-(`versions.lock` pin at close-out); `playos-memorymap` (module page/status at close-out).
+**Required repositories:** `playos-shell` (code+tests); `playos-refdistro` (pin);
+`playos-memorymap` (docs).
 
 **Agent task breakdown:**
 
@@ -253,41 +253,50 @@ the virtual pad leaves the shell fd hung-up.
 
 ## P1-S3 — Theme and shader correctness
 
-**Goal:** make the accent/palette preview match what is rendered, and remove shader edge-case
-faults and leaks.
+**Goal:** make the accent preview match the rendered UI and fix shader edge-case faults.
 
-**Primary outcome:** for every palette×accent pair, `shell_accent_rgb(slot)` equals the token
-colour and the focus ring follows the documented accent rule; the gradient shader cannot divide
-by zero and falls back to solid text when uniform lookup fails; the SDF shader is released on
-the failure path.
+**Primary outcome:** one effective-accent calculation feeds `shell_accent_rgb()`, XMB accent
+tokens and Settings swatches; fixed accents drive the focus ring; the high-contrast lift applies
+once; the gradient shader never divides by zero and falls back to solid on a missing uniform;
+the SDF shader is released on its missing-uniform path.
 
 **Covers:** A6–A7 · **Sequencing:** independent; P2-S3-T4's contrast review builds on it.
-**Status:** placeholder — not scheduled.
+**Status:** placeholder — **implementation-ready (reviewed 2027-01-01)**; not scheduled.
 
 **Evidence:**
-- `shell_theme.c:177-196` — `xmb_refresh_colors()` applies the high-contrast accent lift
-  (`*0.60+0.40`) to accent tokens; `shell_accent_rgb()` (`:326-330`) reapplies the same lift on
-  its own path, so the two colour sources can disagree.
-- `shell_theme.c:212-214` — `focus_r/g/b` come from the palette's `focus_*` and ignore the
-  chosen accent.
-- `render_util.c:646` — gradient shader divides by `(gradientRange.y - gradientRange.x)`, which
-  can be zero/near-zero at small font sizes; `:663-666` sets `s_gradient_ready = true` without
-  validating that the uniform locations resolved (`-1`).
-- `render_util.c:166-202` — SDF init sets `s_sdf_shader.id = 0` on the missing-uniform path
-  without calling `UnloadShader`.
+- `shell_theme.c:177-196,326-330` — the high-contrast lift (`:182-186`, `*0.60+0.40`) is
+  applied separately in `xmb_refresh_colors()` and `shell_accent_rgb()`; `:212-214` also makes
+  `focus_r/g/b` come from the palette (`g_classic_active.focus_*` copies them), ignoring the
+  accent.
+- `screen_settings.c:2150-2166` — Appearance swatches call `shell_accent_rgb()` only for
+  `auto` (`:2155-2156`); fixed accents draw raw `a->r/g/b` so high-contrast previews differ.
+- `render_util.c:646,663-666` — gradient shader divides by `range.y - range.x` (can be ~0);
+  `s_gradient_ready` set without validating uniform locations (`-1`).
+- `render_util.c:167-201` — SDF init zeroes `id` on the missing-uniform path (`:192-199`)
+  without `UnloadShader` (`:175-178` = compile-failure path).
+- `tests/test_theme.c:126-137` — fixed-accent equality only checked under blue; high-contrast +
+  fixed accent and focus-vs-accent untested.
 
 **Decisions locked:**
-1. **One accent helper:** factor the high-contrast lift into one helper (or precompute in
-   `xmb_refresh_colors()`) used by both the token rebuild and `shell_accent_rgb()`; the lift is
-   applied exactly once.
-2. **Focus rule:** with a fixed accent, `focus_r/g/b` derives from the effective accent (same
-   lifted accent used for `primary_*`); with `auto`, focus keeps the palette focus colour.
-   Document the rule in `shell_theme.c/.h` and assert it for every palette×accent in `test_theme`.
-3. **Gradient guard:** the shader uses `max(gradientRange.y - gradientRange.x, 1.0)`; the CPU
-   requires all three gradient uniform locations ≥ 0 before `s_gradient_ready = true`,
-   otherwise the solid fallback is used.
-4. **SDF cleanup:** call `UnloadShader(s_sdf_shader)` before zeroing `id` on both failure
-   branches; `s_sdf_ready` stays false.
+1. **One effective-accent function.** Static `theme_accent_effective(palette_idx, accent_idx,
+   slot, &r,&g,&b)` in `shell_theme.c`: fixed ignores slot; `auto` uses the per-slot table
+   (+default); high-contrast then applies `c = c*0.60 + 0.40` once. `shell_accent_rgb()` and
+   `xmb_refresh_colors()` call it; no other lift.
+2. **Token mapping.** Fixed accent: `glow_cyan_* = wave_* = focus_* = effective`;
+   `primary_* = effective*0.65 + 0.35`; classic `accent_* = XMB primary_*`, `focus_* = XMB
+   focus_*`. `auto`: palette glow/wave/primary/focus untouched.
+3. **Focus rule.** Fixed → `XMB_FOCUS_*`/classic focus = effective accent; `auto` → palette XMB
+   focus (`shell_theme.c/.h` documented).
+4. **Settings swatches.** Use `shell_accent_rgb(SHELL_THEME_SLOT_SETTINGS, …)` for every
+   accent (drop raw `a->r/g/b`); palette cards keep `d->colors.accent_*`.
+5. **Gradient guard.** New pure `src/render_math.[ch]`: `render_gradient_range_span(lo,hi)` =
+   `max(hi-lo,1.0f)`; `render_uniforms_valid(locs,count)` = all ≥ 0 (count>0). Shader divides by
+   `max(gradientRange.y - gradientRange.x, 1.0)`; `gradient_shader_init()` validates the three
+   locations before `s_gradient_ready = true`, else logs + `UnloadShader()` + zero id (solid
+   fallback); CPU sends `range[1] = gl_bottom + render_gradient_range_span(gl_bottom,gl_top)`.
+6. **SDF cleanup.** Missing-uniform branch only: `UnloadShader(s_sdf_shader)` before `id = 0`;
+   compile-failure branch unchanged and never unloads `rlGetShaderIdDefault()`; `s_sdf_ready`
+   stays false.
 
 **Required repositories:** `playos-shell` (code + host tests); `playos-refdistro`
 (`versions.lock` pin at close-out); `playos-memorymap` (module page/status at close-out).
@@ -296,27 +305,34 @@ the failure path.
 
 | Task ID | Task | Primary repo | Status |
 |---|---|---|---|
-| P1-S3-T1 | Single high-contrast accent helper used by tokens + slots | `playos-shell` | not started |
-| P1-S3-T2 | Accent-aware focus rule + palette×accent `test_theme` assertions | `playos-shell` | not started |
-| P1-S3-T3 | Gradient range/uniform guards + pure clamp test | `playos-shell` | not started |
-| P1-S3-T4 | `UnloadShader` on SDF failure path | `playos-shell` | not started |
+| P1-S3-T1 | `theme_accent_effective()` + token mapping (lift once) | `playos-shell` | not started |
+| P1-S3-T2 | Focus rule, Settings swatches, palette×accent `test_theme` matrix | `playos-shell` | not started |
+| P1-S3-T3 | `render_math.[ch]`, gradient guards, `test_render_math` | `playos-shell` | not started |
+| P1-S3-T4 | `UnloadShader` on SDF/gradient invalid-uniform paths | `playos-shell` | not started |
 | P1-S3-T5 | Close-out: evidence, pin bump, docs/status | `playos-refdistro` | not started |
 
 **Acceptance criteria:**
-- [ ] `shell_accent_rgb(slot)` equals the corresponding token colour for every palette×accent
-      (host-tested).
-- [ ] Focus ring colour follows the documented rule for every palette×accent; Settings
-      Appearance preview matches the rendered UI (host test + screenshot evidence).
-- [ ] Gradient shader cannot divide by zero; missing uniforms fall back to solid rendering.
-- [ ] SDF shader is released on the failed-uniform path.
-- [ ] `ctest` 34/34, zero warnings.
+- [ ] Every palette×fixed accent×valid slot: `shell_accent_rgb(slot)` == `XMB_GLOW_CYAN_*` ==
+      `XMB_WAVE_*` == `XMB_FOCUS_*`; every palette×accent: `accent_* == XMB_PRIMARY_*`; under
+      `auto`, palette glow/wave/primary/focus are accent-independent (host-tested).
+- [ ] Lift exactly once: high-contrast + fixed accent → `descriptor*0.60+0.40`; auto slots
+      likewise (host-tested).
+- [ ] Focus rule holds for every palette×accent; Settings swatches use `shell_accent_rgb()`
+      (host test + session/device screenshot evidence).
+- [ ] Gradient helpers unit-tested; missing uniforms → solid fallback + shader released;
+      SDF released on its missing-uniform path (owned shader only, `s_sdf_ready` false).
+- [ ] `ctest` 35/35 (34 + `render_math`), `check-screen-wiring.sh` green, zero new warnings.
 
-**Test strategy:** extend `tests/test_theme.c` for accent/focus/high-contrast equality; add a pure
-test for the gradient-range clamp helper; shader missing-uniform path checked by a unit seam or
-code review + log check; Appearance accent-switch screenshot in session/device run.
+**Test strategy:** extend `tests/test_theme.c` with a palette×accent loop using descriptor ids
+and `near()`, asserting the per-slot rules, lift arithmetic and `auto` token stability; reset to
+`blue`/`auto` afterwards. New `tests/test_render_math.c`: span zero/negative/<1px clamps to 1,
+normal span returns the difference; `render_uniforms_valid` rejects any `-1`, accepts all ≥0,
+rejects 0/NULL. Shader failures: review + logs + session smoke; Settings → Appearance
+screenshots (high-contrast fixed accent; blue + teal).
 
-**Gotchas:** host ctest has no GL context — keep the testable logic in pure helpers; GLES vs
-desktop shader behaviour differs; do not change `shell_tokens.h` geometry constants here.
+**Gotchas:** host ctest has no GL; keep logic in pure helpers; never `UnloadShader()` the
+default shader; classic focus copies `XMB_FOCUS_*` (fix in `xmb_refresh_colors()`); keep the
+blue fixed-accent assertion valid; `SHELL_THEME_SLOT_*` = 5 slots + default.
 
 ---
 
