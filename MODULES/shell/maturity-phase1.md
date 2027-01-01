@@ -1,7 +1,7 @@
 # playos-shell — Phase 1 sprint write-ups
 
 > **scope** implementation-ready write-ups for the seven Phase 1 (Wave 1) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-01 (implementation-readiness review) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **last-verified** 2027-01-01 (P1-S5..S7 realigned after P1-S4) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
 > **cost** ~10k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan). Every sprint below is a
@@ -55,19 +55,14 @@ P3-S1-T1 (installer model feeds the probe) and P3-S1-T3 (recovery tail pure func
 pin `a6931c9`; tasks P1-S1-T1..T6 done. Evidence below.
 
 **Evidence:**
-- `screen_recovery.c:237-278` — `recovery_draw_log_content()` opens, seeks and reads up to 8 KB
-  of the log on **every drawn frame**; the equivalent tail-reader `recovery_log_tail()`
-  (`:82-145`) exists but is never called.
-- `screen_library_view.c:156-168,330` — `library_storage_text()` runs `statvfs(shell_data_dir())`
-  inside `draw`; on failure it fabricates `"428 GB Free"` (`:166`).
-- `screen_settings.c:333-354,378-410` — `settings_payload_on_device()` performs `mount()` and
-  `umount()`; reached from `screen_system.c:309` on the Install PlayOS action.
-- `screen_settings.c:243` — `settings_scan_update_bundle()` scans `/data/updates`; called from
-  `screen_system.c:59` and `main.c:1897`.
-- `screen_installer.c:137-175,259` — `installer_scan_disks()` scans `/sys/block` during
-  `screen_installer_enter()`.
-- Related (SHELL-05): `screen_storage.c:53-67` trusted query + `statvfs` on enter and 1 Hz poll;
-  `screen_library.c:405-438` recursive size walk per installed game.
+- `screen_recovery.c:237-278` — `recovery_draw_log_content()` reads up to 8 KB every drawn
+  frame; `recovery_log_tail()` (`:82-145`) is never called.
+- `screen_library_view.c:156-168,330` — `library_storage_text()` runs `statvfs` in `draw`;
+  failure fabricates `"428 GB Free"` (`:166`).
+- `screen_settings.c:333-354,378-410` `mount()`/`umount()`, `:243` `/data/updates` scan;
+  `screen_installer.c:137-175,259` `/sys/block` scan on installer enter.
+- Related (SHELL-05): `screen_storage.c:53-67` 1 Hz enter/poll query; `screen_library.c:405-438`
+  recursive size walk per game.
 
 **Decisions locked:**
 1. **Recovery log:** load the tail once when the content view opens (fix `recovery_log_tail()` or
@@ -150,17 +145,13 @@ canonical validation when moving settings state. **Status:** **implemented 2027-
 done. Evidence below.
 
 **Evidence:**
-- `main.c:389-396` — `handle_signal()` calls `PLAYOS_LOG_I()` inside the signal handler
-  (not async-signal-safe).
-- `input.c:1213-1219` — on `ENODEV`/`EBADF`/`EIO`, `shell_input_drain_fd()` closes/reopens only
-  the gamepad fd; reserved (home/vendor/volume) and touch fds are never reopened after udev
-  recreates the node (s2idle).
-- `input.c:389` — `shell_input_open_reserved_nodes()` resets `reserved_fd_count = 0` without
-  closing previously opened fds (leak on re-init).
-- `input.c:375-383` — the comment claims each node is opened "exactly once"; the code only
-  excludes the gamepad and opens every other match.
-- `screen_users.c:209-218` — `settings_set_profile(id)` validates and falls back to `default`
-  (`settings.c:70,1026`), yet `s->profile_id` and `PLAYOS_PROFILE_ID` are set from raw `id`.
+- `main.c:389-396` — `handle_signal()` logs inside the handler (not async-signal-safe).
+- `input.c:1213-1219` — `shell_input_drain_fd()` reopens only the gamepad on `ENODEV`/`EBADF`/
+  `EIO`; reserved and touch fds never reopen after udev recreation (s2idle).
+- `input.c:389,375-383` — reserved re-init resets `reserved_fd_count = 0` without closing
+  prior fds; comment says "exactly once" but code opens every non-gamepad match.
+- `screen_users.c:209-218` — `settings_set_profile(id)` falls back to `default`
+  (`settings.c:70,1026`), yet `s->profile_id`/`PLAYOS_PROFILE_ID` use raw `id`.
 
 **Decisions locked:**
 1. **Signal safety:** `handle_signal()` sets only `volatile sig_atomic_t` state (exit flag +
@@ -229,18 +220,15 @@ the SDF shader is released on its missing-uniform path.
 `7c6fb37`; tasks P1-S3-T1..T5 done. Evidence below.
 
 **Evidence:**
-- `shell_theme.c:177-196,326-330` — the high-contrast lift (`:182-186`, `*0.60+0.40`) is
-  applied separately in `xmb_refresh_colors()` and `shell_accent_rgb()`; `:212-214` also makes
-  `focus_r/g/b` come from the palette (`g_classic_active.focus_*` copies them), ignoring the
-  accent.
+- `shell_theme.c:177-196,326-330` — high-contrast lift (`*0.60+0.40`) duplicated in
+  `xmb_refresh_colors()` and `shell_accent_rgb()`; `:212-214` feeds focus from the palette,
+  ignoring the accent.
 - `screen_settings.c:2150-2166` — Appearance swatches call `shell_accent_rgb()` only for
-  `auto` (`:2155-2156`); fixed accents draw raw `a->r/g/b` so high-contrast previews differ.
-- `render_util.c:646,663-666` — gradient shader divides by `range.y - range.x` (can be ~0);
-  `s_gradient_ready` set without validating uniform locations (`-1`).
-- `render_util.c:167-201` — SDF init zeroes `id` on the missing-uniform path (`:192-199`)
-  without `UnloadShader` (`:175-178` = compile-failure path).
-- `tests/test_theme.c:126-137` — fixed-accent equality only checked under blue; high-contrast +
-  fixed accent and focus-vs-accent untested.
+  `auto`; fixed accents draw raw `a->r/g/b`.
+- `render_util.c:646,663-666` — gradient shader divides by `range.y - range.x` (~0) and
+  `s_gradient_ready` ignores invalid (`-1`) uniforms.
+- `render_util.c:167-201` — SDF missing-uniform path zeroes `id` without `UnloadShader`.
+- `tests/test_theme.c:126-137` — fixed-accent only checked under blue.
 
 **Decisions locked:**
 1. **One effective-accent function.** Static `theme_accent_effective(palette_idx, accent_idx,
@@ -426,23 +414,25 @@ gauge renderer. **Status:** placeholder — not scheduled.
 
 **Evidence:**
 - Hold-confirm duplication: installer `INSTALLER_HOLD_SECONDS 3.0` (`screen_installer.c:31`,
-  logic `:130-194`); recovery 1.5 s hold (`screen_recovery.c:359-385`); power reboot/power-off
-  confirms on a single A press (`screen_system.c:420-436`); gallery delete confirms on tap A
-  (`screen_gallery.c:775-787`).
-- Two local toast systems duplicate the shared one: `screen_gallery.c:60-64` (`show_message`
-  writing `gallery.message`/`message_until`, drawn `:980-994`) and `screen_users.c:134-138`
-  (`show_message` writing `users.message`/`message_until`), alongside `shell_toast_push`/
-  `shell_set_toast` (`main.c:829-841`).
+  logic `:130-194`, gauge `:391-396`); recovery 1.5 s hold (`screen_recovery.c:356-374`, gauge
+  `:464-468`); power reboot/power-off single-A confirm (`screen_system.c:420-436`); gallery
+  screenshot/album delete tap-A confirm (`screen_gallery.c:429-455`, modal `:743-776`).
+- Two local toast systems duplicate the shared one: `screen_gallery.c:59-64` (`show_message`
+  writing `gallery.message`/`message_until`, drawn `:955-969`) and `screen_users.c:133-138`
+  (`show_message` writing `users.message`/`message_until`, drawn `:1312-1325`, busy `:1238`),
+  alongside `shell_toast_push`/`shell_set_toast`/`shell_toast_draw` (`main.c:828-844`).
 
 **Decisions locked:**
 1. **Confirm policy:** every destructive/irreversible action uses hold-to-confirm via
    `shell_hold_confirm`; default hold 1.5 s, installer disk erase 3.0 s; no tap-confirm
    exceptions. Applies to installer start, recovery rollback/factory reset, power
    reboot/power-off, gallery delete.
-2. **Model API:** `shell_hold_confirm` (state + begin/update/progress/fired/cancel), pure C,
-   unit-tested.
+2. **Model API:** new pure `src/hold_confirm.[ch]` (`shell_hold_confirm`: state +
+   begin/update/progress/fired/cancel) replacing `installer_hold_start`/`recovery_hold_start`
+   (`include/shell.h:285-286,410-411`); unit-tested.
 3. **One toast:** switch gallery/users `show_message` callers to `shell_toast_push`/
-   `shell_set_toast`; remove `gallery.message*` / `users.message*` fields and draw code.
+   `shell_set_toast` (keep their 3.0/3.5 s durations); remove `gallery.message*`/
+   `users.message*` fields, draw code and `test_shell_state.c:104,108` assertions.
 
 **Required repositories:** `playos-shell` (code + tests); `playos-refdistro` (pin);
 `playos-memorymap` (module page).
@@ -454,7 +444,7 @@ gauge renderer. **Status:** placeholder — not scheduled.
 | P1-S5-T1 | `shell_hold_confirm` pure model + `test_hold_confirm` suite | `playos-shell` | not started |
 | P1-S5-T2 | Adopt the model in installer + recovery (keep 3.0 / 1.5 s durations) | `playos-shell` | not started |
 | P1-S5-T3 | Convert power reboot/off + gallery delete to shared hold confirm | `playos-shell` | not started |
-| P1-S5-T4 | Migrate gallery/users `show_message` to shared toast; delete local fields | `playos-shell` | not started |
+| P1-S5-T4 | Migrate gallery/users `show_message` to shared toast; delete local fields + state-test asserts | `playos-shell` | not started |
 | P1-S5-T5 | Close-out: evidence, pin bump, docs/status | `playos-refdistro` | not started |
 
 **Acceptance criteria:**
@@ -462,15 +452,15 @@ gauge renderer. **Status:** placeholder — not scheduled.
       table recorded in the sprint result; no tap-confirm remains for destructive actions.
 - [ ] Gallery and Users use the shared toast; no duplicate message rendering paths remain.
 - [ ] Host test covers confirm progress/fire/cancel.
-- [ ] `ctest` 34/34, wiring green, zero warnings.
+- [ ] `ctest` 35/35 (34 + `hold_confirm`), wiring green, zero warnings.
 
 **Test strategy:** new `tests/test_hold_confirm.c` (progress 0/half/full, fire at threshold,
 cancel on release, re-arm after cancel); updated state tests; session/device screenshots of the
 power confirm, gallery delete modal and installer confirm.
 
 **Gotchas:** the installer must ignore a button already held across the card transition
-(`INSTALL_CARD_HOLD_OFF` pattern); power reboot/shutdown call trusted IPC and are human-only;
-the system confirm modal is shared with settings.
+(`INSTALL_CARD_HOLD_OFF`, `include/shell.h:405`); power reboot/shutdown call trusted IPC and
+are human-only; the system confirm modal is shared with settings.
 
 ---
 
@@ -490,7 +480,7 @@ and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
   1–5 must pass before merge".
 - `CMakeLists.txt:335-337` — flags are `-Wall -Wextra -Wno-unused-parameter`; no `-Werror`, no
   sanitizer option.
-- Test registration repeats source lists per test (`CMakeLists.txt:357-706`, 34 `add_test()`
+- Test registration repeats source lists per test (`CMakeLists.txt:357-707`, 34 `add_test()`
   entries; e.g. `test_theme` enumerates `src/settings.c src/gallery_scan.c src/screen_gallery.c
   …`).
 - `CMakeLists.txt:702-706` — the `-UNDEBUG` loop hardcodes 28 of the 34 test names (it
@@ -498,6 +488,10 @@ and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
   six (`test_downloads`, `test_screen_wiring`, `test_shell_paths`, `test_store_icons`,
   `test_store_model`, `test_transition`) silently skip the assert-enabled rebuild.
 - `screen_wiring` test (`CMakeLists.txt:579`) runs `tools/check-screen-wiring.sh`.
+- CI prerequisites (`CMakeLists.txt:13-56`): pkg-config `wayland-client`/`wayland-egl`/`egl`/
+  `glesv2` + `wayland-scanner`, `libplayos` (`playos-platform-api`, stub build needs ALSA
+  headers) and `../playos-runtime` (`libplayos-trusted`/`libplayos-store`, or
+  `PLAYOS_RUNTIME_DIR`).
 
 **Decisions locked:**
 1. **CI workflow:** add `.github/workflows/shell-verify.yml` on push/pull_request: one blocking
@@ -507,8 +501,8 @@ and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
    to state exactly what runs.
 2. **CMake helper:** one `add_shell_test(name sources...)` owning executable, include dirs,
    `_POSIX_C_SOURCE`/`_DEFAULT_SOURCE` where needed, `-Wall -Wextra -UNDEBUG` (plus
-   `-Werror` when `PLAYOS_WERROR=ON`) and `add_test`; migrate all 34 tests and delete the
-   hardcoded `foreach`.
+   `-Werror` when `PLAYOS_WERROR=ON`) and `add_test`; migrate all registered tests (34 after
+   P1-S4; + `hold_confirm` if P1-S5 landed) and delete the hardcoded `foreach`.
 3. **Assert-guard verification:** `tools/check-test-flags.sh` asserts every `test_*` target
    carries `-UNDEBUG` (via `compile_commands.json` or CMake target properties) and runs in CI.
 4. **Dependencies in CI:** the workflow provides the `libplayos`/trusted-IPC headers
@@ -523,7 +517,7 @@ and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
 | Task ID | Task | Primary repo | Status |
 |---|---|---|---|
 | P1-S6-T1 | `.github/workflows/shell-verify.yml` (build + ctest + wiring guard) | `playos-shell` | not started |
-| P1-S6-T2 | `add_shell_test()` helper; migrate all 34 tests; delete hardcoded loop | `playos-shell` | not started |
+| P1-S6-T2 | `add_shell_test()` helper; migrate all tests (34+); delete hardcoded loop | `playos-shell` | not started |
 | P1-S6-T3 | `tools/check-test-flags.sh` and CI step verifying `-UNDEBUG` | `playos-shell` | not started |
 | P1-S6-T4 | `PLAYOS_WERROR`/`PLAYOS_SANITIZE` options + `CONTRIBUTING.md` truth pass | `playos-shell` | not started |
 | P1-S6-T5 | Close-out: evidence, docs/status | `playos-memorymap` | not started |
@@ -533,9 +527,10 @@ and P3-S2-T4 (harness wired into CI). **Status:** placeholder — not scheduled.
 - [ ] `-Werror` job exists or `CONTRIBUTING.md` no longer claims it.
 - [ ] Adding a host test = one `add_shell_test()` call; `-UNDEBUG` applies automatically to all
       registered tests (verified by the check script).
-- [ ] `ctest` 34/34 passes locally and in CI.
+- [ ] `ctest` passes locally and in CI for the current suite count (34/34 after P1-S4; 35/35
+      once P1-S5's `hold_confirm` suite exists).
 
-**Test strategy:** local `ctest` 34/34 and `tools/check-test-flags.sh`; the CI run on the PR is
+**Test strategy:** local `ctest` (current count) and `tools/check-test-flags.sh`; the CI run on the PR is
 the acceptance evidence; verify a deliberately failing assert is caught (add a temporary probe
 test under the helper, confirm failure, remove it).
 
@@ -560,44 +555,46 @@ P1-S6 (final suite count/helper) so counts are written once. **Status:** placeho
 scheduled.
 
 **Evidence:**
-- `README.md` still lists 5 screens (`README.md:20-26`) and "Start opens settings", and links
-  `playos-spec/playos-shell-spec.md` (`:48`) instead of `.../src/playos-shell-spec.md`; there
-  are 24 enum screens.
-- After P1-S4 the shell `AGENTS.md` counts are already current: `AGENTS.md:6` says
-  `ctest 34/34` and `:213` says "34 suites" (actual 34 `add_test()`; list contains
-  `shell_probe`, `fd_table`, `render_math`); verify at edit time.
-- `index.md:24` says "122 C/header files, ~38.4k lines …, 28 host test suites" (actual 141
-  files, ~41.2k lines, 34 suites) and `:98` says "23-screen wiring guard" (guard reports 24);
-  `devquality.md:20,21,32` says "28"/"21" suites — actual 34.
-- `AGENTS.md:367`: "Do not read from the filesystem for game metadata at runtime…" contradicts
-  `playos-spec/src/playos-shell-spec.md:167-180` (Game Discovery mandates scanning
-  `playos_storage_get_games_root()` for `manifest.json`) and the code (`screen_library.c:313`,
+- `README.md` still lists 5 screens (`README.md:20-26`), "Start opens settings" (`:35`) and
+  links `playos-spec/playos-shell-spec.md` (`:48`) instead of `.../src/playos-shell-spec.md`;
+  there are 24 enum screens.
+- After P1-S4 the shell `AGENTS.md` counts are current: `AGENTS.md:6` says `ctest 34/34` and
+  `:213` says "34 suites" (34 `add_test()`; re-derive after P1-S5/S6).
+- `index.md:24` says "122 C/header files, ~38.4k lines …, 28 host test suites" (post-P1-S4
+  actual 141 files, ~41.2k lines, 34 suites; re-derive after P1-S5/S6) and `:98` says
+  "23-screen wiring guard" (guard reports 24); `devquality.md:20,21,32` says "28"/"21" suites
+  — actual 34.
+- `AGENTS.md:363`: "Do not read from the filesystem for game metadata at runtime…" contradicts
+  `playos-spec/src/playos-shell-spec.md:167-180` (Game Discovery scans the games root for
+  `manifest.json`, pseudo-code calls it `playos_storage_get_games_root()`) and the code
+  (`screen_library.c:307,313` using the real API `playos_storage_get_games_path()`,
   `library_live.c`).
-- Stale references in `docs/stitch-screen-contract.md` are synced in P1-S4.
+- Stitch contract hint/footer drift was synced in P1-S4; re-check reset column after P1-S5/S6.
 
 **Decisions locked:**
 1. **README:** rewrite Screens/Navigation to the current map and point to
    `playos-shell/AGENTS.md` + `playos-memorymap/MODULES/shell/index.md` for detail; fix the spec
    URL to `https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/playos-shell-spec.md`;
    document `-DBUILD_TESTS=ON` build/test commands.
-2. **Metadata rule:** the shell spec's Game Discovery is authoritative — the shell scans
-   `playos_storage_get_games_root()` for `/data/games/<id>/manifest.json` on startup/refresh.
-   Rewrite the AGENTS "What NOT to Do" bullet to state that allowed path; no spec change.
-3. **Counts:** derive at edit time (`ctest --test-dir build -N` = 34;
-   `tools/check-screen-wiring.sh` = 24). AGENTS counts were already corrected to 34 by P1-S4
-   (verify); update `MODULES/shell/index.md`, `devquality.md` (suite/file/line counts and the
-   23→24 wiring note), and refresh their `last-verified`.
+2. **Metadata rule:** the shell spec's Game Discovery is authoritative — the shell scans the
+   games root (`playos_storage_get_games_path()`) for `manifest.json` on startup/refresh.
+   Rewrite the AGENTS "What NOT to Do" bullet to state that allowed path; optionally fix the
+   spec pseudo-code's `_root` name to `_path` (`playos_storage.h:114`).
+3. **Counts:** derive at edit time (`ctest --test-dir build -N` = 34 post-P1-S4, + P1-S5/S6;
+   `tools/check-screen-wiring.sh` = 24). AGENTS counts were corrected to 34 by P1-S4 (verify
+   after S5/S6); update `MODULES/shell/index.md`, `devquality.md` (suite/file/line counts and
+   the 23→24 wiring note), and refresh their `last-verified`.
 4. **Scope:** docs-only; no code change.
 
 **Required repositories:** `playos-shell` (`README.md`, `AGENTS.md`); `playos-memorymap`
-(`index.md`, `devquality.md`); `playos-spec` only if wording changes (not expected).
+(`index.md`, `devquality.md`); `playos-spec` only for the optional `_root`→`_path` fix.
 
 **Agent task breakdown:**
 
 | Task ID | Task | Primary repo | Status |
 |---|---|---|---|
 | P1-S7-T1 | Rewrite README screen/navigation + spec URL + build/test section | `playos-shell` | not started |
-| P1-S7-T2 | Rewrite the AGENTS metadata-read bullet (counts already 34 from P1-S4) | `playos-shell` | not started |
+| P1-S7-T2 | Rewrite the AGENTS metadata-read bullet (allow games-root scan) | `playos-shell` | not started |
 | P1-S7-T3 | Refresh memory-map shell counts and `last-verified` | `playos-memorymap` | not started |
 | P1-S7-T4 | Cross-check stitch contract + wiring script counts + `check-map.sh` | `playos-memorymap` | not started |
 | P1-S7-T5 | Close-out: evidence, docs/status | `playos-memorymap` | not started |
