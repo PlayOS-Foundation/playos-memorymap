@@ -331,7 +331,7 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   **parked:** Rust/Zig compile checks (cargo/zig absent) and device cross-builds, Ally/
   emulator runs for the new starters, full Buildroot image rebuild.
 
-**SDK developer-platform follow-up (updated 2027-01-01; S130 and S137 done; remaining S138 → S131 → S139)**
+**SDK developer-platform follow-up (updated 2027-01-01; S130, S137 and S138 done; remaining S131 → S139)**
 - Remaining sprints: optional S130 assets/localization and S131 crash diagnostics. S129
   Raylib/SDL starter expansion and S132 delta/patch-based app updates (signed `.gpd`, CDC
   copy/insert, publisher auto-delta, separate signed `deltas.json` index + marketplace
@@ -352,6 +352,18 @@ renders cached → installed Library → Lucide fallback (see `MODULES/shell/ind
   (`points`→0, `target`→1) + SDK validator/schema required fields (`min`/`max`,
   `points`/`target`), 10 s cloud timeouts, docs/runbooks, local-stack + live VPS
   verification.
+
+**Recipes and procedural content (S138, done 2027-01-01):** `game-recipe-v1` strict
+schema (`playos-spec/schemas/game-recipe-v1.json` + bundled pin `4b3767a6…`, hand-written
+`recipe.py`), `recipe.valid` 9th `playos check` ID (`skip` without `data/recipe.json`),
+`templates/raylib-recipe` C99 runtime (bounded JSON parser, virtual 1280×720, fixed
+behaviors/objectives, 3 packs `arcade-dodge`/`star-shooter`/`brick-breaker` + shared
+assets), `playos new --recipe` (`recipes` metadata, strips template packs, AGENTS section),
+`assetgen.py` + `playos asset generate` (palette/icon/sprite/sfx/music/level; LCG PRNG,
+stored-deflate PNG, 16-bit PCM WAV, golden sha256), `data/` staged in session/run payloads,
+agent surface 131 codes / 9 templates / 16 docs / 18 MCP tools; docs `docs/recipes.md` +
+`playos-spec/src/game-recipes.md`; evidence 207 SDK tests, 797 doc checks,
+`validate-templates.sh` all templates incl. session, 3-pack headless-Weston screenshots.
 
 **Agent-native surface (S137, done 2027-01-01):** `playos context --json` →
 `playos-sdk-context-v1` (deterministic ≤96 KiB: API/header symbols, profiles, templates,
@@ -416,14 +428,14 @@ sdk/bin/playos (stdlib Python) + sdk/py/playos_cli
 | [Sprint 129](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-129.md) | Raylib/SDL starter expansion (SDL3 desktop host framework/Meson profile, C++/Raylib, Rust/Zig FFI, 8-template matrix) — **done 2026-12-28** (`playos-tools` `04f3974`, `playos-samples` `b023712`, `playos-refdistro` `53b2218`/`c1b31ed`, `playos-skills` `e049fc9`) | `playos-tools`, `playos-samples`, `playos-refdistro`, `playos-skills`, `playos-spec` |
 | [Sprint 130](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-130.md) | Asset/audio/localization pipeline — **done 2027-01-01** (`playos-tools` `1da1fa8`, `playos-samples` `f703fd3`, `playos-skills` `1c07d46`, `playos-refdistro` `8ccf073`; `playos-asset-check-v1`, `docs/assets.md`) | `playos-tools`, `playos-samples`, `playos-spec` |
 | [Sprint 137](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-137.md) | Agent-native SDK surface (`context`, `explain`, project `AGENTS.md`, `playos mcp`, `session --screenshot`) — **done 2027-01-01** (`playos-tools` `244c8db`, `playos-skills` `5e36b1b`, spec `00d690b`; SDK tests 194/194, `check-sdk-docs.sh` 694/0; real Weston screenshot + MCP client interop parked) | `playos-tools`, `playos-spec`, `playos-skills` |
-| [Sprint 138](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-138.md) | Game recipes + procedural content kit — **specified 2027-01-01; implementation-ready reviewed 2027-01-01** (next; depends S130/S137, both done; locked schema/runtime/generators/PRNG/agent-surface/staging plan) | `playos-tools`, `playos-spec`, `playos-skills`, `playos-refdistro` |
+| [Sprint 138](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-138.md) | Game recipes + procedural content kit — **done 2027-01-01** (`playos-tools` `7c6746b`, `playos-skills` `b8a5140`, `playos-refdistro` `412fbd8`; `game-recipe-v1`/`recipe.valid`, `raylib-recipe` + 3 packs, `playos asset generate`, 9 templates/131 codes/18 MCP tools; 207 tests, 797 checks, 3-pack headless-Weston screenshots; SDL3 runtime/gamepad/Ally parked) | `playos-tools`, `playos-spec`, `playos-skills`, `playos-refdistro` |
 | [Sprint 131](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-131.md) | Crash reporting/diagnostics/support bundles — **specified 2026-12-28, updated 2027-01-01 (optional)** | `playos-tools`, `playos-refdistro`, `playos-cloud`, `playos-spec` |
 | [Sprint 139](https://github.com/PlayOS-Foundation/playos-spec/blob/main/src/sprints/Sprint-139.md) | Generated-game acceptance kit — **specified 2027-01-01** (depends S130/S137/S138/S131) | `playos-tools`, `playos-spec` |
 
 Dependency order: S90 → S91 → S92/S93 (may overlap) → S94 → S95 (done) → S122 (done) →
 S123 (done) → S128 (done) → S129 (done) → S125 (done) → S124 (done) → S126 (done) → S127
 (done) → S134/S136/S135 (done) → S130 (done 2027-01-01) → S137 (done 2027-01-01) →
-S138 → S131 (optional) → S139. S127 is
+S138 (done 2027-01-01) → S131 (optional) → S139. S127 is
 independent of the completed product/hardware lanes where noted in each sprint, with
 parallel waves in `roadmap.md`.
 
