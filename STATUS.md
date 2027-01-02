@@ -24,6 +24,7 @@
 | 178–181 | PlayOSUniverse public web front + playos.dev IA (Lane AA: public read APIs + privacy model, `/account` + `/u/<handle>` profiles, Store app-page Leaderboards/Trophies sections, playos.dev grouped nav + `universe.html`) | specified 2027-01-02 — implementation-ready; S178 operator-gated only for opening `PLAYOS_UNIVERSE_PUBLIC=1` | spec Sprint-178 … Sprint-181 |
 | 182 | Account link eligibility gate + shell account state on local sign-in (Early Bird blocked at `/activate` and by the `playos-account` daemon; `shell_account_refresh()` loads the profile link state at sign-in/System enter — fixes "Not linked although linked") | done 2027-01-02 (`playos-cloud` `d62fb26`, `playos-platform-api` `e1dd504`, `playos-shell` `0f6188d`; BFF live, shell hot-swapped + daemon/libplayos bind-mounted on Ally; permanent dev image pending) | spec Sprint-182 |
 | 183 | Account activation: Early Bird → active Player (admin Accounts tab at `auth.playos.dev/publisher`, accountd `/api/v1/admin/accounts` list/activate, publisher approval also clears `earlybird` → publisher + player, audit migration 0005, `activate-earlybird.sh` bulk script) | specified 2027-01-02 — implementation-ready; no operator gate | spec Sprint-183 |
+| 184 | PlayOSUniverse public launch readiness, moderation & privacy ops (admin Profiles tab hide/unhide/delete + audit, `0006_profile_moderation.sql`, `PLAYOS_UNIVERSE_PUBLIC` launch/rollback runbook, `public-universe-smoke.sh`) | specified 2027-01-02 — implementation-ready; live launch operator-gated | spec Sprint-184 |
 | 185 | Local profile ↔ PlayOSUniverse username match on device link (daemon reads the local name from `profiles.json` and rejects `name_mismatch`/`profile_name_unavailable` at link seal + refresh; shell pre-start validation, registration prefill, rename guard; libplayos `-EPERM` mapping; `login_hint`) | specified 2027-01-02 — implementation-ready; no operator gate | spec Sprint-185 |
 | — | Emulation & simulation support (Lane Y) | **roadmap only** 2027-01-02 — no sprint; integration model (D1) and policy decision pending | [emulation-roadmap.md](emulation-roadmap.md), spec `emulation-roadmap.md` |
 | — | **PlayOS Foundation consolidated roadmap** | all tracks/phases/gates 2027-01-02 | [foundation-roadmap.md](foundation-roadmap.md) — one view over spec lanes + device/glibc/emulation/ARM/OS-maturity roadmaps |
@@ -35,26 +36,30 @@ Parallel track: **P1–P4 shell maturity** (parallel session) — see `MODULES/s
 
 ## Next up
 
-**Remaining implementation order (reorganized 2027-01-02; authoritative: `playos-spec/src/sprints/roadmap.md` §"Unimplemented sprint review and reorganized order"):**
-all **31** unimplemented sprints reviewed — implementation-ready at spec level; ordered by
+**Remaining implementation order (reorganized 2027-01-02; authoritative: `playos-spec/src/sprints/roadmap.md` §"Lane start order" + §"Unimplemented sprint review and reorganized order"):**
+all **33** unimplemented sprints reviewed — implementation-ready at spec level; ordered by
 value/dependencies with parallel groups (**G0–G7**):
 
-- **G0 operator/legal background (start now, parallel with all code):** S155 legal entity/IP/
-  trademark/counsel (gates S156, S157 marks, S176 wording, S173 loan); operator steps of
-  S151 (AWS SES), S152 (Meta), S153 (Cloudflare), S172 handles, S173 GitHub/Discord,
-  S174-T1 (ADR-0028/signing/scope), S175-T8 (VPS), S178 flag.
-- **G1 reliability & QA (start now):** S131 (optional→pulled forward; prerequisite of S162)
-  ∥ S159 → S160; S161 alongside S159–S160; **S162** after S131+S161 completes Phase 1.
-- **G2 runtime + storefront:** S174 (T1 decision + T2–T6 code now; G3–G5 after G0–G2) → S175
-  code after S174-T2/T6 (T8 live rollout operator-gated); taxonomy decision + backfill tooling.
-- **G3 PlayOSUniverse public web:** S178 → S179 ∥ S180 → S181 (S180 coordinates portal pins
-  with S175; S179 extends S176 `/account`; S181 static site-only).
-- **G4 identity/social/legal code (parallel with G1–G3; shared site files serialize):**
-  S151 → S153; S152 → S172; S176 Part B code now (legal wording after S155; email T8 after
-  S151→S153); **S183** account activation (after S182; no operator gate); **S185** username-match link rule (after S182/S183; no operator gate); S155 → S156;
-  S172 after S152-T2..T5.
-- **G5 device programme:** S157 (code early; marks after S155/S153) → S173 (after S157-T3/T4/T6
-  + S172 + S156 + S155).
+- **START HERE — Lane AA (G3) + Lane S code co-start (G4):** **S178** → (parallel) **S176
+  Part B code** + **S183** → **S185**, then **S179 ∥ S180** → **S181** → **S184**
+  (launch/moderation/privacy ops). Start with **S178 now**; S176 Part B `/account` code, S183
+  (Early Bird→Player activation) and S185 (username-match link rule) run alongside; Lane V/
+  X/Z can start in parallel the same day. **First lane to start: Lane AA.**
+- **G0 operator/legal background (start day one, parallel with all code):** S155 legal
+  entity/IP/trademark/counsel (gates S156, S157 marks, S176 wording, S173 loan); operator
+  steps of S151 (AWS SES), S152 (Meta), S153 (Cloudflare), S172 handles, S173 GitHub/Discord,
+  S174-T1 (ADR-0028/signing/scope), S175-T8 (VPS), S178 flag, S184 launch flip.
+- **G1 reliability & QA (parallel from the start):** S131 (optional→pulled forward;
+  prerequisite of S162) ∥ S159 → S160; S161 alongside S159–S160; **S162** after S131+S161
+  completes Phase 1.
+- **G2 runtime + storefront (parallel):** S174 (T1 decision + T2–T6 code now; G0–G2 first)
+  → S175 code after S174-T2/T6 (T8 live rollout operator-gated); taxonomy decision + backfill
+  tooling.
+- **G4 remaining — identity/social/legal live segments (background; shared site files
+  serialize):** S151 → S153; S152 → S172; S176 legal/email T8 after S155 + S151→S153;
+  S155 → S156; S172 after S152-T2..T5.
+- **G5 device programme:** S157 (code early; marks after S155/S153) → S173 (after
+  S157-T3/T4/T6 + S172 + S156 + S155).
 - **G6 OS polish Phase 2–3:** S163 ∥ S164 (after S162/S161) → S165 ∥ S168 → S166 → S167
   (shell/i18n serialize; S166 after S160/S164/S165 strings) → optional S169 ∥ S170 last.
 - **G7 optional diagnostics:** S65 (profiling image) and S66 (on-device HUD, after S161) —
@@ -63,10 +68,11 @@ value/dependencies with parallel groups (**G0–G7**):
 **Serialization rules:** `S131→S162` · `S159→S160` · `S161→S164–S168` · `S152→S172` ·
 `S151→S153` · `S155→S156/S157-marks/S176-wording/S173` · `S153+S155→S156/S157` ·
 `S157+S172+S156→S173` · `S174-T2/T6→S175` · `S175 portal pins→S180` (or coordinate) ·
-`S176-PartB→S179` · `S178→S179/S180` · `S179→S181` · `S182→S183` · `S165→S166/S169` ·
+`S176-PartB→S179` · `S178→S179/S180` · `S179→S181` · `S178–S181+S176-PartB→S184` ·
+`S182→S183` · `S182/S183→S185` · `S165→S166/S169` ·
 `S166→S167` · `S160/S164/S165→S166`. Shared files: foundation site/i18n (S152/S153/S155/S156/S157/S172/
-S176/S181/S183 coordinate), marketplace/portal (S174→S175→S180; S176 before S179), cloud
-(S151/S153/S176/S178/S179), shell/i18n (S166→S167; S165/S168 coordinate).
+S176/S181/S183/S184 coordinate), marketplace/portal (S174→S175→S180; S176 before S179), cloud
+(S151/S153/S176/S178/S179/S183/S184; S185 daemon coordinate), shell/i18n (S166→S167; S165/S168 coordinate).
 
 Parked/not scheduled: S20 (media/browser), Lane Y emulation roadmap (G-E0 gate), optional
 S65/S66/S131/S169/S170; S177/S182 done 2027-01-02; S140 closed 2027-01-02; S154/S171 done.
@@ -83,7 +89,7 @@ extended, docs-health CI `map-check.yml` added; `tools/check-map.sh` passes 0 fa
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `a2a21a9` | `0cdbf31` | spec/doc-only: S175/S183/roadmap realign + sprint status/fact fixes (no image change) |
+| spec | `a2a21a9` | `890a40c` | spec/doc-only: S184/S178–S181 realign, lane start order, S185 alignment (no image change) |
 | init | `ecb1d4d` | `ecb1d4d` | — (ARP probe retry) |
 | compositor | `5e78dd5` | `5e78dd5` | — |
 | runtime | `9d596b2` | `9d596b2` | — |

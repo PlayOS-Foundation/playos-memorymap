@@ -2,7 +2,7 @@
 
 > **scope** one planning view for the PlayOS Foundation: every track, its state, the value-ordered execution strategy (what first, what last, what we refuse), owner gates, effort and open decisions — consolidating the spec roadmap plus the device, glibc-runtime, emulation, ARM and OS-maturity roadmaps ·
 > **last-verified** 2027-01-02 · **source of truth** `playos-spec/src/sprints/roadmap.md` (lanes/sprints) + the individual roadmaps linked in §9; this page is a map, not a new contract ·
-> **cost** ~6.6k tokens
+> **cost** ~6.8k tokens
 
 ## 1. How to use this page
 
@@ -23,7 +23,7 @@ puts them on **one timeline with one dependency and gate list** so the owner can
 | State | What is in it |
 |---|---|
 | **Done / shipped** | Platform MVP through S140 (S140 microSD closed 2027-01-02 incl. ext4/Ally evidence; boot, init, compositor, shell, Store client/worker, profiles, sandbox, A/B/rollback, installer/recovery, cloud saves, SDK, agent-native surface), Lane R public web S141–S150 + S158, licensing S154, memory-map health S171, S176 Part A (Early Bird `/welcome` + pre-launch Store gate), S177 store-hosted publisher media, S182 account link eligibility gate + shell account state; live web `playos.dev` / `store.playos.dev` / `auth.playos.dev` |
-| **Specified & implementation-ready (sprints exist)** | **Lane V** OS maturity S159–S168 (+ optional S169–S170; S162 needs S131); **Lane S** S151 (SES), S153 (addresses/contacts), S152 (FB/IG), S172 (multi-platform social + community channels); **Lane T** S155 (legal entity/IP/trademark), S156 (donations); **Lane U** S157 (device registry/porting/certification), S173 (community porting programme); **Lane X** S174 (sandboxed glibc guest runtime); **Lane Z** S175 (marketplace storefront maturity — live metadata rollout, app-kind taxonomy, extended metadata; specified 2027-01-02, live rollout operator-gated); **Lane S** S176 (account gating/terms consent/email preferences — Part A Early Bird + pre-launch gate shipped; Part B consent ledger/preferences specified 2027-01-02, operator/legal-gated on S155 wording + S151→S153 email); optional **S131** crash diagnostics (pulled forward as S162 prerequisite in the reorganized order); **Lane AA** S178–S181 (PlayOSUniverse public read API + privacy model, `/account` + `/u/<handle>` profiles, Store app-page Leaderboards/Trophies, playos.dev IA + Universe page — specified 2027-01-02, implementation-ready); **Lane S** S183 account activation (Early Bird → Player admin Accounts tab + bulk script, publisher approval clears `earlybird` — specified 2027-01-02, no operator gate, after S182 done) |
+| **Specified & implementation-ready (sprints exist)** | **Lane V** OS maturity S159–S168 (+ optional S169–S170; S162 needs S131); **Lane S** S151 (SES), S153 (addresses/contacts), S152 (FB/IG), S172 (multi-platform social + community channels); **Lane T** S155 (legal entity/IP/trademark), S156 (donations); **Lane U** S157 (device registry/porting/certification), S173 (community porting programme); **Lane X** S174 (sandboxed glibc guest runtime); **Lane Z** S175 (marketplace storefront maturity — live metadata rollout, app-kind taxonomy, extended metadata; specified 2027-01-02, live rollout operator-gated); **Lane S** S176 (account gating/terms consent/email preferences — Part A Early Bird + pre-launch gate shipped; Part B consent ledger/preferences specified 2027-01-02, operator/legal-gated on S155 wording + S151→S153 email); optional **S131** crash diagnostics (pulled forward as S162 prerequisite in the reorganized order); **Lane AA** S178–S181 + **S184** (PlayOSUniverse public read API + privacy model, `/account` + `/u/<handle>` profiles, Store app-page Leaderboards/Trophies, playos.dev IA + Universe page, public launch readiness/moderation/privacy ops — specified 2027-01-02, implementation-ready); **Lane S** S183 account activation (Early Bird → Player admin Accounts tab + bulk script, publisher approval clears `earlybird` — specified 2027-01-02, no operator gate, after S182 done) and **S185** local profile ↔ PlayOSUniverse username match on device link (specified 2027-01-02, no operator gate, after S182/S183) |
 | **Roadmap only — no sprint yet** | **Lane Y** emulation/simulation (E0–E3, decisions D1–D9); **device waves** W0–W5/W-P in `device-roadmap.md` (need per-wave sprints); **ARM64** (`arm-roadmap.md`, A0–A6, triggered) |
 | **Parked / watchlist** | S20 native media/browser (parked); S65→S66 profiling/HUD (optional); NVIDIA dGPU decision (W5); Steam/Proton (separate ADR); Switch/current-gen emulation (do-not-ship); Steam Deck 2, Legion Go Beam, 2027 refreshes (watchlist); ARM triggers |
 | **Operator / legal gates open** | S155 entity/IP/trademark + counsel; S151 AWS SES; S152 Meta; S153 Cloudflare; S172 handles/DNS/Discord/GitHub; S156 funding route; S157 tier/mark + agreement; S173 GitHub/Discord/budget; S174 ADR-0028/signing/scope; emulation E0 policy/counsel; device-lab budget |
@@ -44,8 +44,8 @@ puts them on **one timeline with one dependency and gate list** so the owner can
 | J | **Parked / optional** | S20, S65→S66, Steam/Proton, NVIDIA (S131 optional in title but pulled forward as S162 prerequisite) | parked/optional | Re-evaluate with Lane V/S174 context; no action by default (S140 closed 2027-01-02) |
 | K | **Marketplace storefront maturity** (live S149/S150/S158/S175 deploy + 24-app metadata backfill, app-kind taxonomy, `tags`/`age_rating`/`requirements`) | S175 (Lane Z) — spec working tree 2027-01-02 | specified, implementation-ready; live rollout S175-T8 operator-gated | S175 code after S174-T2/T6 (coordinate gpk/meta edits); operator authorises VPS deploy + backfill |
 | L | **Account consent, terms & email preferences** (versioned Terms/Privacy clickwrap, append-only consent ledger, `/account` preferences, double opt-in + one-click unsubscribe, terms/privacy pages) | S176 (Lane S) — Part A shipped (Early Bird/default group + `/welcome` + pre-launch Store gate); Part B specified 2027-01-02 | Part A done; Part B implementation-ready; operator/legal-gated (S155 wording/counsel, S151→S153 email for sending) | T2–T7 code now; T1 legal wording is the gate; T8 email flow after S151/S153 live |
-| M | **PlayOSUniverse public web front** (public read APIs + privacy model, account hub + public profile, Store app-page Leaderboards/Trophies, playos.dev IA + PlayOSUniverse page) | S178 → S179 ∥ S180 → S181 (Lane AA) — specified 2027-01-02 | specified, implementation-ready | S178 first (public read API + `PLAYOS_UNIVERSE_PUBLIC` flag); S179 + S180 after S178; S181 after S179 (static site-only) |
-| N | **Account link eligibility & Early Bird activation** | S182 (done 2027-01-02) → S183 (specified 2027-01-02) | S182 done; S183 implementation-ready, no operator gate | S183 admin Accounts tab (`auth.playos.dev/publisher`) + accountd `/api/v1/admin/accounts` + publisher approval clears `earlybird` + bulk `activate-earlybird.sh`; coordinate publisher console/i18n with S175/S176/S177/S181 |
+| M | **PlayOSUniverse public web front + launch ops — START FIRST** (public read APIs + privacy model, account hub + public profile, Store app-page Leaderboards/Trophies, playos.dev IA + PlayOSUniverse page, moderation/privacy ops/launch runbook) | S178 → S179 ∥ S180 → S181 → S184 (Lane AA) — specified 2027-01-02 | specified, implementation-ready | S178 first (public read API + `PLAYOS_UNIVERSE_PUBLIC` flag); S179 + S180 after S178; S181 after S179 (static site-only); S184 admin moderation/launch runbook/smoke after S178–S181/S176 Part B (live flip operator-gated) |
+| N | **Account link eligibility, activation & username-match rule — CO-START with Lane AA** | S182 (done 2027-01-02) → S183 ∥ S185 (specified 2027-01-02) | S182 done; S183/S185 implementation-ready, no operator gate | S183 admin Accounts tab (`auth.playos.dev/publisher`) + accountd `/api/v1/admin/accounts` + publisher approval clears `earlybird` + bulk `activate-earlybird.sh`; S185 daemon enforces username == local profile name at link seal/refresh, shell pre-check/registration prefill/rename guard; coordinate publisher console/i18n with S175/S176/S177/S181 and shell files with S166/S167 |
 
 ## 4. Execution strategy — revised value order (surprise-the-world plan)
 
@@ -77,23 +77,22 @@ S175-T8 live store deploy + 24-app metadata backfill; approve the W0/W1 device-l
 **Code critical path, in this order (parallel streams marked ∥; G0 operator stream runs
 throughout):**
 
-1. **G1 — reliability floor (start now):** **S131** (optional in name, prerequisite of S162)
-   ∥ **S159** → **S160**; **S161** runs alongside S159–S160; **S162** after S131+S161.
-   *Why:* the first thing a reviewer or a player judges is whether the OS is trustworthy;
-   S161’s automation makes every later device and runtime wave cheaper.
-2. **G2 — runtime + storefront (parallel with G1):** **S174** (T1 ADR-0028/signing/scope
-   decision + T2–T6 code now with dev keys; G0–G2 then G3–G5) → **S175** code after
-   S174-T2/T6 (T8 live rollout operator-gated; includes S149/S150/S158 deploy + 24-app
-   backfill). *Why now:* the single biggest library unlock and cheap visible storefront
-   quality; S174-T2/T6 gate S175.
-3. **G3 — PlayOSUniverse public web (parallel with G1/G2):** **S178** → **S179** ∥ **S180**
-   → **S181** (S180 coordinates portal pins with S175; S179 extends S176 `/account`; S181
-   static). *Why now:* cheap, high-visibility community web front once public read APIs land.
-4. **G4 — identity/social/legal code (background, parallel):** S151 → S153 code, S152 →
-   S172 code, **S176 Part B** code now (legal wording after S155; email after S151→S153),
-   **S183** account activation now (after S182 done; coordinate publisher console with
-   S175/S176/S177/S181); S156 after S155+S153. *Why now:* credentials/legal steps run in background; code and
-   local rehearsals land before live enablement.
+1. **START FIRST — G3 Lane AA + G4 Lane S code co-start:** **S178** → **S176 Part B
+   `/account` code** ∥ **S183** → **S185** → **S179 ∥ S180** → **S181** → **S184** (launch/
+   moderation/privacy ops). *Why first:* code-only, no operator gate, cheap visible public web
+   front; S176 Part B/S183/S185 are small code slices that unlock `/account`, account
+   activation and correct device linking. **First lane to start: Lane AA.**
+2. **G1 — reliability floor (parallel from day one):** **S131** (optional in name,
+   prerequisite of S162) ∥ **S159** → **S160**; **S161** runs alongside S159–S160; **S162**
+   after S131+S161. *Why:* the first thing a reviewer or a player judges is whether the OS is
+   trustworthy; S161’s automation makes every later device and runtime wave cheaper.
+3. **G2 — runtime + storefront (parallel):** **S174** (T1 ADR-0028/signing/scope decision +
+   T2–T6 code now with dev keys; G0–G2 then G3–G5) → **S175** code after S174-T2/T6 (T8 live
+   rollout operator-gated; includes S149/S150/S158 deploy + 24-app backfill). *Why now:* the
+   single biggest library unlock and cheap visible storefront quality; S174-T2/T6 gate S175.
+4. **G4 remaining — identity/social/legal live segments (background, parallel):** S151 → S153
+   code/live, S152 → S172 code/live, S176 legal wording/email T8 after S155 and S151→S153,
+   S156 after S155+S153; shared site files serialize; live enablement waits credentials/legal.
 5. **G5 — device programme (parallel):** S157 code → `PORTING.md`/`playos device check`/
    devices page; S173 after S157-T3/T4/T6 + S172 + S156. **Device W0 — ASUS family:**
    ROG Ally X → ROG Xbox Ally / Ally X → Xbox Ally X20. *Why now:* community + social proof
@@ -101,6 +100,7 @@ throughout):**
 
 **Milestone M1 — “It just works on the ROG/Xbox Ally”** (end of P0): Lane V Phase 1
 green; W0 devices Verified; S157 registry + devices page live; S175 storefront live;
+Lane AA public web front + S184 launch ops live (or flagged-ready);
 S152/S172 live where credentials exist; S174 compat root boots a glibc guest; S173
 programme open; S178–S181 public web front live where the public flag is enabled.
 
@@ -221,6 +221,14 @@ flowchart LR
   S179 --> S181["S181 playos.dev IA + universe page"]
   S175 --> S180
   S182["S182 link eligibility gate (done)"] --> S183["S183 Early Bird activation"]
+  S182 --> S185["S185 username-match link rule"]
+  S183 --> S185
+  S178 --> S184["S184 launch readiness, moderation, privacy ops"]
+  S179 --> S184
+  S180 --> S184
+  S181 --> S184
+  S176 --> S184
+  S183 --> S184
   E0 --> E1 --> E2 --> E3["Emulation E3 PS3/Vita"]
   V1["Lane V Phase 1: S131/S159–S162"] --> V2["Lane V Phase 2–3: S163 ∥ S164 → S165 ∥ S168 → S166 → S167"]
   W0["Device W0 ASUS"] --> W1["W1 Lenovo"] --> W2["W2 AMD + desktop"] --> W3["W3 Steam Deck"] --> W4["W4 Intel"] --> W5["W5 NVIDIA decision"]
