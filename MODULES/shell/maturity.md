@@ -227,3 +227,5 @@ close the remaining long-run/localization gaps.
 Detailed write-ups for each Phase 3 sprint: [`maturity-phase3.md`](maturity-phase3.md).
 **P3-S1 is implemented (2027-01-02, `b66e69f`, pin `407eb6a`)** and **P3-S2 is implemented
 (2027-01-02, `857926a`, pin `3830500`)** — evidence and parked checks in their write-ups.
+**P3-S3 is implementation-ready (reviewed 2027-01-02)** — decisions, verification and gotchas
+in its write-up.
