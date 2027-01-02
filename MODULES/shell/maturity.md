@@ -268,4 +268,4 @@ launch/terminate lifecycle), reduce-motion via shell UI (boot splash skipped), t
 recorded, device state restored. Real s2idle suspend/resume verified 2027-01-02 with human wake (audio-reopen fix in
 `playos-samples` `8085cb4`; shell restart-behind-game fix in `playos-shell` `1205462`). Finding: `playos-devd` `config`/`config_set` read/write the raw settings root while
 the shell uses the crc-wrapped `playos-store` payload, so `dev_config` profile keys are
-ignored — follow-up fix in `playos-devd`. **P4-S4/P4-S5 implementation-ready (reviewed 2027-01-02)**, not yet started.
+ignored — follow-up fix in `playos-devd`. **P4-S4/P4-S5 implementation-ready (readiness re-verified 2027-01-02)**, not yet started — P4-S4 input-injection hook/flow scripts, P4-S5 locale registry + Appearance Language row + 31-file allowlist burn-down.

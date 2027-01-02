@@ -2,7 +2,7 @@
 
 > **scope** closure of every parked verification, CI and follow-up item from Phases 1–3 ·
 > **last-verified** 2027-01-02 (P4-S1, P4-S2 and P4-S3 implemented — P4-S2 device validation
-> complete incl. real s2idle resume; P4-S4/S5 implementation-ready) ·
+> complete incl. real s2idle resume; P4-S4/S5 implementation-ready, readiness re-verified) ·
 > **source of truth** `playos-shell/` (P3-S5 tree `2b51adb`, P4-S1 `5001ebb`),
 > `playos-memorymap/MODULES/shell/maturity-phase{1,2,3}.md` parked lists ·
 > **cost** ~10k tokens
@@ -396,6 +396,23 @@ reports the image SHA, not the bind-mounted binary (`shell_sha256` is authoritat
 
 ---
 
+**Residual parked / follow-ups after close-out (2027-01-02):**
+- **ext4-mount variant on the Ally** — `unsupported` and `error` states are verified
+  (reversible header tests on the healthy 512 GB card); real ext4 mounting still needs a
+  healthy formattable card (the old 8 GB card formatted ext4 then failed to initialise on
+  dying media). Tracked in `playos-spec` Sprint-140.
+- **`playos-devd` `config`/`config_set` envelope mismatch** — devd reads/writes the raw
+  settings file root while the shell uses the crc-wrapped `playos-store` `data` payload, so
+  `dev_config` profile keys are ignored; follow-up fix in `playos-devd`.
+- **`installer_confirm` debug preset race** — the async disk probe overwrites the debug
+  preset's synthetic 1-disk confirm state (identical capture to `installer`); debug-only.
+- **S2idle Wi‑Fi L2 follow-up** — a second wake recovered DHCP in 10.6 s but the station was
+  TX-only until a manual reconnect; fixed in `playos-init` `8fca4c7` (gateway ARP probe after
+  resume, stack restart on failure, gotcha G-063).
+- **Non-device checks** — `/data` selection/live-USB/installer non-regression rests on
+  host/QEMU suites; production Ally image build run `53309387353` succeeded
+  (debug-free verify + QEMU boot-check).
+
 ---
 
 ## P4-S3 — Remote CI verification and green runs
@@ -477,9 +494,33 @@ P3-S4 and P3-S5.
 flows that debug-screen selection cannot reach.
 
 **Covers:** P3-S2 navigation, P2-S4 matrix, interaction flows · **Status:** implementation-ready
-(reviewed 2027-01-02); not scheduled. **Autonomous:** yes for headless development/tests; the
-device `dev_input` check needs the Ally (reachable) and OSK text-entry flows remain
-overlay-dependent.
+(reviewed and re-verified 2027-01-02 against the current tree); not started. **Autonomous:**
+yes for headless development/tests; the device `dev_input` non-OSK path was already exercised in
+P4-S2; OSK text-entry flows remain overlay-dependent.
+
+**Readiness facts (verified 2027-01-02):**
+- `src/input.c` owns `shell_input_init()` (`:783`) and `shell_input_poll()` (`:1315`);
+  `shell_input_button_pressed()` (`:1414`) consumes both `controller_prev`→`controller` edges
+  and `s->buttons_pressed` (`include/shell.h:179-180`), and `last_input_activity` is
+  `shell.h:230`. No scripted-input code exists yet.
+- `shell_switch_screen()` is `src/main.c:1116`; `shell_screen_scene()` is already used for the
+  PERF scene (`main.c:2075`) but `shell_switch_screen()` logs nothing today.
+- The idle-skip poll is `src/main.c:2014-2025` (`PLAYOS_IDLE_FRAME_INTERVAL` plus
+  `shell_wait_for_events()` at `:450`); the suspended-behind-game wait is `main.c:2127`
+  (1000 ms, untouched).
+- `tools/smoke-session.py` already has `--extended`, `--screens`, `--reduce-motion`,
+  `--seed-settings`, `--game`, `--resume-sim`, `--expect-log` and `--expect-compositor-log`
+  (`:601-635`); `_session_env()` (`:224`) sets `PLAYOS_DEBUG_SCREEN`/`PLAYOS_DEBUG_RESUME_S`.
+  `tools/session_harness.py` inherits `os.environ` into the session. There is no
+  `--input-script`, no `tools/input-scripts/`, and `.github/workflows/shell-verify.yml`'s
+  `smoke` job currently runs core smoke, resume-sim, extended, reduce-motion and game-lifecycle
+  steps only.
+- Baseline: `ctest` 42/42 and `check-test-flags.sh` 41 executable test targets; adding
+  `test_input_script` gives 43/43 and flags 42.
+- Device `dev_input` (uinput virtual pad + `input_seq`) already exercised non-OSK flows on the
+  Ally in P4-S2 (Library toast/sidebar, profile switch, recovery confirm/cancel, game
+  lifecycle); OSK text-entry (Users add/rename, Store source add, search) is not covered
+  headlessly.
 
 **Decisions locked:**
 1. **In-process scripted input (no uinput).** Env `PLAYOS_DEBUG_INPUT_SCRIPT=<file>` is parsed
@@ -488,45 +529,49 @@ overlay-dependent.
    milliseconds from the first `shell_input_poll()`. Tokens map to `PLAYOS_BUTTON_*`
    (`SOUTH/EAST/WEST/NORTH`, `DPAD_UP/DOWN/LEFT/RIGHT`, `L1/R1/L3/R3`, `START/SELECT`,
    `SYSTEM/QUICK_MENU`; `POWER` excluded). Unknown lines warn and skip; unset env is a no-op
-   (production unaffected).
+   (production unaffected). Clear the env when unset in the smoke driver.
 2. **Pure parser + suite.** Put parsing/due checks in `src/input_script.[ch]`
    (`shell_input_script_parse`, `shell_input_script_due`) with `tests/test_input_script.c` via
-   `add_shell_test()` → `ctest` 43/43, `check-test-flags` 42 (on top of P3-S4/S5's 42/41).
+   `add_shell_test()` → `ctest` 43/43, `check-test-flags` 42.
 3. **Injection point and wakeups.** In `shell_input_poll()` after evdev draining, apply due
-   events (set `controller.buttons`, edge `buttons_pressed`, `last_input_activity`; log
-   `input: script <press|release> <NAME>`); add `shell_input_script_wait_ms()` and cap the
-   idle-skip poll timeout in `main.c` so scheduled events fire on time. No change to the
-   suspended-behind-game wait.
+   events (set `controller.buttons` + `buttons_pressed` for presses, clear the bit on
+   release, update `last_input_activity`; log `input: script <press|release> <NAME>`); add
+   `shell_input_script_wait_ms()` and cap the idle-skip poll timeout (`main.c:2020-2025`) so
+   scheduled events fire on time. No change to the suspended-behind-game wait.
 4. **Transition visibility.** Log `shell: screen -> <scene>` in `shell_switch_screen()`
-   (`shell_screen_scene`), low-volume INFO, so scripts assert navigation via `--expect-log`.
-5. **Driver and fixtures.** Smoke driver adds `--input-script FILE` (sets the env + requires
-   the standard markers) and uses `--expect-log`; flow scripts live in
-   `tools/input-scripts/` (navigation: `home→library→detail→back`; toggles: Settings
-   appearance; hold-confirm cancel vs complete with 1.6 s vs 0.4 s `SOUTH` hold; gallery
-   non-OSK actions). CI adds one navigation capture + one hold-confirm capture.
-6. **OSK-dependent flows deferred.** Users add/rename, Store source add, and search text entry
-   need the overlay OSK; keep them out of the `--no-overlay` headless scope (device/overlay
-   follow-up).
+   (`shell_screen_scene`, low-volume INFO) so scripts assert navigation via `--expect-log`
+   (which already exists in `smoke-session.py`).
+5. **Driver and fixtures.** Add `--input-script FILE` to `smoke-session.py` (set
+   `PLAYOS_DEBUG_INPUT_SCRIPT` in `_session_env()`, drop it when unset; require the standard
+   markers) and use the existing `--expect-log`. Flow scripts live in `tools/input-scripts/`
+   (navigation: `home→library→detail→back`; toggles: Settings appearance/text-size;
+   hold-confirm cancel vs complete with 1.6 s vs 0.4 s `SOUTH` hold; gallery non-OSK actions).
+   CI adds one navigation capture + one hold-confirm capture step to
+   `.github/workflows/shell-verify.yml`'s `smoke` job.
+6. **OSK-dependent flows deferred.** Users add/rename, Store source add/remove, and search
+   text entry need the overlay OSK; keep them out of the `--no-overlay` headless scope
+   (device/overlay follow-up, not P4-S4).
 
 **Work packages:**
-- **P4-S4-T1 Input path decision.** Evaluate a dev-only scripted input source in the shell or
-  `playos-session` (e.g. `PLAYOS_DEBUG_INPUT_SCRIPT=<file>` translating timed button events
-  into `shell_input_poll()` state) versus a `uinput` virtual-pad helper; keep it gated to
-  session/dev builds. Prefer the in-process hook for headless CI (no `/dev/uinput`).
-- **P4-S4-T2 Scripted flows.** Cover Library→Game Detail→launch/exit (stub game), Settings
-  toggles/text-size, hold-confirm cancel/confirm, Gallery move/delete, Users add/rename, Store
-  sources add/remove, search/OSK open — assert screen transitions via logs and screenshots.
-- **P4-S4-T3 CI integration.** Add a bounded scripted-input smoke run to the `smoke` job (or a
-  second job) with artifact upload; keep the existing debug-screen matrix.
-- **P4-S4-T4 Device check.** Use `dev_input` on the Ally where the in-process hook cannot
-  apply; document any true device-only gaps (real controller hotplug/uinput).
+- **P4-S4-T1 Input path decision.** Implement the dev-only in-process timed-button hook in
+  `src/input_script.[ch]` + `shell_input_init()`/`shell_input_poll()`; keep it env-gated
+  (session/dev builds only).
+- **P4-S4-T2 Scripted flows.** Non-OSK flows only: Library→Game Detail→back; Settings
+  appearance toggles/text-size; hold-confirm cancel vs complete; Gallery non-OSK actions;
+  assert screen transitions via logs and screenshots. OSK-dependent flows stay deferred.
+- **P4-S4-T3 CI integration.** Add bounded scripted-input smoke run(s) to the
+  `shell-verify.yml` `smoke` job with artifact upload; keep the existing debug-screen matrix.
+- **P4-S4-T4 Device check.** `dev_input` non-OSK navigation/confirm flows were verified on
+  the Ally in P4-S2; document the remaining device-only gaps (real controller hotplug/uinput,
+  OSK text-entry flows) rather than duplicating P4-S2.
 
 **Acceptance criteria:**
 - [ ] Dev-only input injection works in a headless session capture (no uinput required) with
       parser/due unit tests (`ctest` 43/43, flags 42).
 - [ ] Scripted flows trigger the expected `screen ->`/action logs and screenshots.
 - [ ] CI covers at least one navigation + one hold-confirm flow; docs updated.
-- [ ] Device `dev_input` limitation (OSK text-entry flows) recorded or verified on Ally.
+- [ ] Device `dev_input` limitation (OSK text-entry flows) recorded/verified on Ally (non-OSK
+      device flows already covered in P4-S2).
 
 **Verification:** `ctest` 43/43 + flags 42; scripted `smoke-session.py --input-script
 tools/input-scripts/nav-home-library.txt --expect-log 'screen -> library'` passes; cancel
@@ -537,7 +582,8 @@ process start; the idle loop must cap `poll()` at the next event or a 1 s idle t
 input; `POWER` is reserved/destructive and stays out of scripts; `shell_input_button_pressed`
 consumes both edge forms (`controller_prev` vs `buttons_pressed`), so injected presses must
 set both; keep scripts deterministic (avoid startup-dependent screens without
-`PLAYOS_DEBUG_SCREEN`).
+`PLAYOS_DEBUG_SCREEN`); `PLAYOS_DEBUG_INPUT_SCRIPT` must be stripped when unset so default
+captures stay unaffected; `--expect-log` and `--seed-settings` already exist in the driver.
 
 ---
 
@@ -545,62 +591,80 @@ set both; keep scripts deterministic (avoid startup-dependent screens without
 
 **Goal:** finish the P3-S5 localization tail: remaining literals, language UI, locale tables.
 
-**Covers:** P3-S5 parked items · **Status:** implementation-ready (reviewed 2027-01-02); not
-scheduled. **Autonomous:** yes for code, tests and headless captures; translation wording QA
-benefits from a human pass.
+**Covers:** P3-S5 parked items · **Status:** implementation-ready (reviewed and re-verified
+2027-01-02 against the current tree); not started. **Autonomous:** yes for code, tests and
+headless captures; translation wording QA benefits from a human pass.
+
+**Readiness facts (verified 2027-01-02):**
+- `tools/check-strings.sh` currently reports `OK (9 audited, 31 allowlisted)`;
+  `tools/check-strings.allowlist` lists exactly 31 files (see batches below).
+- `src/shell_strings.[ch]` has `SHELL_STR_COUNT` 115 ids, `shell_str_en()`,
+  `shell_str_for_locale()` (already declared/defined but ignores the locale and returns
+  English), `shell_strings_lang_valid()` (only `"en"`), `shell_strings_set_locale()`,
+  `shell_strings_locale()`, and the pseudo-locale (`PLAYOS_PSEUDO_LOCALE`). `shell_str()` only
+  applies pseudo today, so wiring the active locale into it is required.
+- Settings already persist `"language"` (`src/settings.c:258-261`, `build_profile_json`) and
+  `apply_to_shell()` calls `shell_strings_set_locale(st->language)` (`:593`); `fr` becomes
+  usable once `shell_strings_lang_valid()` accepts it. There is no Appearance UI row yet.
+- Appearance rows today (`screen_settings.c`): Palette 0, Accent 1, Status bar 2, Time 3,
+  Wi-Fi 4, Battery 5, Profile 6, Hz 7, Reduce motion 8, UI sounds 9, Waves & stars 10,
+  Text size 11, Font 12, Icon pack 13; max cursor is 13 (`screen_settings.c:122`).
+  `settings_font_open`/`settings_font_cursor` live at `include/shell.h:303-304`.
+- `tools/font-codepoints.txt` has 291 codepoints; `tools/subset-fonts.sh --check` exists.
+- `tests/test_strings.c` currently asserts `"fr"` is invalid (`:79`, `:82`) and
+  `shell_str_for_locale("fr", …)` falls back (`:89`); these need updating for a real `fr`
+  partial locale (invalid case becomes `"xx"`, `"EN"` stays invalid).
 
 **Decisions locked:**
-1. **Locale registry + lookup.** Extend `shell_strings` with a locale registry
-   (`shell_strings_lang_count/lang_at`, descriptor `{id,label}`; ids `en` and partial `fr`),
-   `shell_strings_lang_valid` backed by the registry, and `shell_str_for_locale()` using a
-   per-locale override table with English fallback for missing ids; `shell_str()` resolves the
-   active locale (then applies pseudo expansion when enabled). Cover `shell_common`/About/
-   Storage/font labels/Home in `fr` (≤20 well-known strings; all glyphs already in the 291
-   codepoints); remaining ids fall back to English. Existing `test_strings` swaps its invalid
-   `"fr"` case to `"xx"` and adds partial-fallback assertions.
-2. **Appearance `Language` row.** Insert Language at Appearance cursor 13 (between Font 12 and
-   Icon pack), move Icon pack to 14, max cursor 14; add `settings_lang_open`/
-   `settings_lang_cursor` in `shell.h` and `settings_update_lang()` mirroring
-   `settings_update_font()` (dropdown with `shell_strings_lang_at(i)->label`, apply
-   `shell_strings_set_locale`, `settings_mark_dirty`); reset `settings_lang_open` with the
-   font overlay; draw the row/dropdown like Font and verify the panel fits via the appearance
-   capture (adjust layout if needed).
-3. **Allowlist burn-down batches.** Batch A (small screens/helpers ≤~19 literals):
-   `downloads_ui`, `screen_account_register`, `screen_developer`, `screen_gallery`,
-   `screen_game_detail`, `screen_installer`, `screen_leaderboard`, `screen_library`,
-   `screen_profile`, `screen_recovery`, `screen_splash`, `screen_store_detail`,
-   `screen_store_downloads`, `screen_system_view`, `shell_bar`, `shell_probes`; Batch B:
-   `screen_account`, `screen_media`, `screen_store_sources`, `screen_system`, `screen_time`,
-   `screen_trophies`, `screen_users`, `store_runtime`, `main`; Batch C: `screen_settings`,
-   `screen_network_view` (append strings to `SHELL_STRINGS` and remove from the allowlist
-   per batch; `check-strings.sh` stays green).
-4. **No new suite.** Extend `strings` assertions (registry, partial fallback, `%` safety on
-   `fr` strings; `shell_font_codepoints` table unchanged unless a new glyph is added) —
-   counts stay `ctest` 43/43, flags 42 after P4-S4.
-5. **Verification path.** Seed `{"language":"fr"}` through the smoke driver's
-   `--seed-settings` and capture `about,storage,home,appearance` (OCR shows French strings +
-   English fallback); `tools/subset-fonts.sh --check` remains green (no font regeneration
-   expected).
+1. **Locale registry + lookup.** Add `shell_strings_lang_count()`/`shell_strings_lang_at()`
+   with descriptors `{id,label}` (`en` + partial `fr`), make `shell_strings_lang_valid()`
+   registry-backed, implement `shell_str_for_locale()` over a per-locale override table with
+   English fallback for missing ids, and make `shell_str()` resolve the active locale before
+   pseudo expansion. Cover `shell_common`/About/Storage/font labels/Home in `fr` (≤20
+   well-known strings; all glyphs already in the 291-codepoint table).
+2. **Appearance `Language` row.** Insert Language at Appearance cursor 13 (between Font 12
+   and Icon pack), move Icon pack to 14, raise the down-navigation bound at
+   `screen_settings.c:122` to 14; add `settings_lang_open`/`settings_lang_cursor` in
+   `shell.h` and `settings_update_lang()` mirroring `settings_update_font()` (dropdown over
+   `shell_strings_lang_at(i)->label`, apply `shell_strings_set_locale`, `settings_mark_dirty`);
+   reset `settings_lang_open` wherever `settings_font_open` is reset (`:413`, `:779` etc.);
+   draw the row/dropdown like Font and verify the panel fits via an appearance capture.
+3. **Allowlist burn-down batches (exact current 31 files).**
+   - Batch A (16): `downloads_ui`, `screen_account_register`, `screen_developer`,
+     `screen_gallery`, `screen_game_detail`, `screen_installer`, `screen_leaderboard`,
+     `screen_library`, `screen_profile`, `screen_recovery`, `screen_splash`,
+     `screen_store_detail`, `screen_store_downloads`, `screen_system_view`, `shell_bar`,
+     `shell_probes`.
+   - Batch B (10): `screen_account`, `screen_media`, `screen_network_view`,
+     `screen_store_sources`, `screen_system`, `screen_time`, `screen_trophies`,
+     `screen_users`, `store_runtime`, `main`.
+   - Batch C (5): `render_util`, `screen_settings`, `store_ui`, `ui_chrome`, `xmb_ui`.
+   Append strings to `SHELL_STRINGS` (new ids) and remove each file from the allowlist per
+   batch; `check-strings.sh` stays green.
+4. **No new suite.** Extend `tests/test_strings.c` (`strings` suite: registry, partial `fr`
+   fallback, placeholder safety; update the invalid-`fr` cases) — counts become/remain
+   `ctest` 43/43, flags 42 after P4-S4.
+5. **Verification path.** Seed `{"language":"fr"}` through the existing smoke driver
+   `--seed-settings` (`_seed_settings()` in `smoke-session.py`; schema is the profile
+   `settings.json` payload) and capture `about,storage,home,appearance` (OCR shows French
+   strings + English fallback); `tools/subset-fonts.sh --check` remains green.
 
 **Work packages:**
-- **P4-S5-T1 Allowlist burn-down.** Extract the remaining 31 files in
-  `tools/check-strings.allowlist` through `shell_str()` in batches (Users, Settings, Network,
-  Account, Account Register, Profile, Media, Gallery, Game Detail, Installer, Recovery,
-  Store detail/sources/downloads, System view, Time, Trophies, Leaderboard, Developer, Splash,
-  `shell_bar`/`shell_hud`/`xmb_ui`/`ui_chrome`/`store_ui`/`downloads_ui`/`shell_probes`/
-  `store_runtime`/`main`); shrink the allowlist and extend `SHELL_STRINGS`.
+- **P4-S5-T1 Allowlist burn-down.** Extract the 31 allowlisted files through `shell_str()`
+  in the Batch A/B/C order above, shrinking `tools/check-strings.allowlist` and extending
+  `SHELL_STRINGS`.
 - **P4-S5-T2 Language UI row.** Add the `language` row to Settings → Appearance next to Font
-  and Text size (validated ids, English default, fallback on unknown); update
-  `test_settings`/`shell_fonts`-style validation.
-- **P4-S5-T3 Locale tables.** Add at least one partial and one full non-English locale table
-  (or a generated pseudo-language table) with English fallback per missing id, exercising
-  the extended Latin glyph set; keep `%` format placeholders safe.
-- **P4-S5-T4 Tests/docs.** Extend `strings` suite (partial locale fallback, new ids),
-  `check-strings.sh` stays green with an empty/short allowlist; update AGENTS/README.
+  and Text size (registry-validated ids, English default, invalid falls back to `en`);
+  update `test_settings`/`test_strings`.
+- **P4-S5-T3 Locale tables.** Add the partial `fr` table with English fallback per missing
+  id (plus an optional full/pseudo table), exercising the extended Latin glyph set and
+  keeping `%s`/`%llu` placeholders identical.
+- **P4-S5-T4 Tests/docs.** Extend `strings` suite, keep `check-strings.sh` green with an
+  empty allowlist, update AGENTS/README and the `--seed-settings` capture docs.
 
 **Acceptance criteria:**
-- [ ] `tools/check-strings.allowlist` empty (or reduced to a short documented set) and
-      `check-strings.sh` green.
+- [ ] `tools/check-strings.allowlist` empty (or a short documented set) and
+      `check-strings.sh` green (expected `OK (40 audited, 0 allowlisted)`).
 - [ ] Appearance exposes the `language` selector; English remains the default and unchanged.
 - [ ] A non-English locale (`fr` partial) renders sample screens (seeded session captures)
       with English fallback for missing ids; `ctest` 43/43 / flags 42 stay green with new
@@ -610,9 +674,13 @@ benefits from a human pass.
 Language row/dropdown and fits; seeded `language:fr` captures show translated strings with
 English fallback; `subset-fonts.sh --check` green; default English smoke 10/10 unchanged.
 
-**Gotchas:** all 31 allowlisted files must be removed from `tools/check-strings.allowlist`
-as they are migrated (script fails on unknown/missing entries); `screen_settings.c` resets
-both dropdown flags in several places; `shell_strings_lang_valid("fr")` becomes valid (update
-the existing negative test); `shell_str` pseudo expansion wraps the localized string; keep
-`%s`/`%llu` placeholders identical between `en` and `fr`; avoid glyphs outside the 291
-codepoint table or run `tools/subset-fonts.sh --update`.
+**Gotchas:** all 31 allowlisted files (the exact list above — `shell_hud` is not in the
+allowlist and `render_util`/`store_ui`/`ui_chrome`/`xmb_ui` are) must be removed from
+`tools/check-strings.allowlist` as they are migrated (script fails on unknown/missing
+entries); `screen_settings.c` resets the font dropdown in several places — reset
+`settings_lang_open` in the same spots; `shell_strings_lang_valid("fr")` becomes valid
+(update the existing negative tests at `test_strings.c`); `shell_str_for_locale()` already
+exists as an English-only stub and must be replaced, not duplicated; `shell_str` pseudo
+expansion wraps the localized string; keep `%s`/`%llu` placeholders identical between `en`
+and `fr`; avoid glyphs outside the 291-codepoint table or run `tools/subset-fonts.sh
+--update`.
