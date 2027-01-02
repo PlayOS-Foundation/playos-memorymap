@@ -1,8 +1,8 @@
 # playos-shell — Phase 3 sprint write-ups
 
 > **scope** detailed write-ups for the five Phase 3 (Wave 3) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P3-S1..S3 implemented; P3-S4..S5 realigned after P3-S2) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
-> **cost** ~10.5k tokens
+> **last-verified** 2027-01-02 (P3-S1..S3 implemented; P3-S4..S5 realigned after P3-S3) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
+> **cost** ~11k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
 [`maturity-phase1.md`](maturity-phase1.md) and [`maturity-phase2.md`](maturity-phase2.md).
@@ -16,7 +16,9 @@ deliverables — `shell-verify` CI + `add_shell_test()` helper (P1-S6), `shell_t
 (P1-S1), docs truth (P1-S7) — and Phase 2's refactors. P3-S2 adds the headless Weston smoke
 harness (`playos-shell/tools/smoke-session.py` + the `smoke` CI job): the 10-screen capture
 matrix is the shared entry point for P3-S3's render check, P3-S4's session soak/resume
-runs and P3-S5's pseudo-locale captures.
+runs and P3-S5's pseudo-locale captures. P3-S3 adds the glyph baseline — deterministic
+96-codepoint subset TTFs (`tools/subset-fonts.sh` + `tools/font-codepoints.txt`, checked in
+`license.yml`) — that P3-S5 extends.
 
 ---
 
@@ -463,7 +465,7 @@ texts; do not commit `smoke-artifacts/`.
 **Goal:** make timer behaviour across suspend explicit and correct, and establish soak/perf-budget
 evidence for long-running sessions.
 
-**Evidence (2027-01-02, after P3-S2):**
+**Evidence (2027-01-02, after P3-S2/P3-S3):**
 - Backend timing uses `CLOCK_MONOTONIC`: `external/raylib/src/platforms/rcore_playos.c:586-589`
   `platform_now_s()` and `:735-739` `GetTime()`; MONOTONIC freezes during s2idle, so
   `elapsed_time`-driven timers pause while suspended. `s->elapsed_time` comes from MONOTONIC
@@ -483,6 +485,10 @@ evidence for long-running sessions.
 - P3-S2 (2027-01-02, `857926a`) provides the headless Weston + isolated `PLAYOS_SESSION_ROOT`
   lifecycle in `tools/smoke-session.py`; reuse/extract its helpers for session-based soak and
   simulated-resume runs instead of adding a second launcher.
+- P3-S3 (2027-01-02, `806db3e`) confirmed that P3-S2 screenshots differ run-to-run in animated
+  screens (background waves/particles; e.g. `storage` 2,192 vs 28,947 diff pixels between
+  identical-payload runs), so soak/resume evidence must use metrics (CPU/RSS/fps/PERF, logs)
+  rather than screenshot hashes.
 
 **Work packages:**
 - **P3-S4-T1 Timer inventory.** List every `elapsed_time`/`CLOCK_MONOTONIC`-driven timer above
@@ -501,7 +507,8 @@ evidence for long-running sessions.
   `smoke-session.py` or a sibling script) running representative screens/one game for an
   extended window, sampling CPU/RSS from `/proc` and (optionally) PERF records; since session
   mode lacks `/etc/playos/devd.enable`, either gate PERF on a session-only env
-  (`PLAYOS_SESSION=1` + explicit force, never production) or rely on external CPU/RSS. Document
+  (`PLAYOS_SESSION=1` + explicit force, never production) or rely on external CPU/RSS. Record
+  metrics/logs only (screenshot hashes are non-deterministic run-to-run — see P3-S3). Document
   thresholds (no crash, no leak trend, idle ~1 fps, active p50/p95 budget) and record a run; the
   Ally devd `shell-scenes` suite stays device evidence.
 - **P3-S4-T5 Evidence/gotcha.** Record results in the sprint result; if a trap surfaces, add a
@@ -523,7 +530,7 @@ evidence for long-running sessions.
 **Goal:** route user-facing strings through a resource seam with English defaults, aligned with
 the glyph pipeline.
 
-**Evidence (2027-01-02, after P3-S2):**
+**Evidence (2027-01-02, after P3-S2/P3-S3):**
 - User-facing text is hardcoded English in draw/action code throughout the screens (e.g.
   `"Library sorting"` `screen_library_view.c:596`, `"Profile editing"` `screen_profile.c:180`,
   Network/Media/Account strings passim; ~364 `render_draw_text*` references across
@@ -542,38 +549,58 @@ the glyph pipeline.
   252-254,289-292,423-432,607-609`), the natural neighbour of a `language` setting.
 - P3-S2 (2027-01-02, `857926a`) provides the headless screenshot matrix
   (`tools/smoke-session.py` + `PLAYOS_DEBUG_SCREEN`): a pseudo-locale run can reuse the same
-  driver/env to capture the 10 screens without input injection.
+  driver/env to capture the 10 screens without input injection. Screenshots vary run-to-run in
+  animated screens (P3-S3 finding), so pseudo-locale evidence relies on distinct captures plus
+  clipped/OCR checks, not cross-run hash equality.
+- P3-S3 (2027-01-02, `806db3e`) added the glyph baseline: `tools/font-codepoints.txt` (96
+  codepoints), `tools/subset-fonts.sh` (13 subset TTFs from `tools/fonts/full/`,
+  `--layout-features=`, hinting retained, `--check` in `license.yml`), `assets/fonts/README`;
+  IBM Plex/Ubuntu faces ship renamed (`PlayOS Sans`/`PlayOS Mono`, `Ubuntu derivative PlayOS`)
+  while the settings ids stay `"plex"`/`"ubuntu"`. The loader still hard-codes
+  `static int codepoints[96]` (`render_util.c:757-771`), matching the list by hand, and
+  raylib/stb_truetype does no complex-script shaping (GSUB/GPOS are stripped). `shell_fonts.c`
+  labels (`PlayOS Default`, `Inter`, `Ubuntu derivative PlayOS`, `PlayOS Sans`) are
+  user-facing strings for the seam.
 
 **Work packages:**
 - **P3-S5-T1 String seam.** Add a string-id/module seam (e.g. `shell_strings.c/.h` with
   `SHELL_STR_*` + `shell_str(id)`) backed by an English table; extract the highest-traffic
   screens first (Users/Home/Library/Store/Settings/System/Network/Account) plus the P3-S1 pure
-  models (`system_model.c`, `installer_model.c`) and any user-facing strings P3-S4 adds; record
-  progress and an allowlist for remaining sites. P2-S2 has settled placeholder wording; extract
-  strings once.
+  models (`system_model.c`, `installer_model.c`), the `shell_fonts.c` family labels and any
+  user-facing strings P3-S4 adds; record progress and an allowlist for remaining sites. P2-S2
+  has settled placeholder wording; extract strings once.
 - **P3-S5-T2 Locale setting + lookup.** Add a `language` setting (default `en`) next to
   `font`/`text_scale`; lookup falls back to English for missing locale/id; keep `%` format
   placeholders safe; validate the id on load like `shell_font_valid()`.
-- **P3-S5-T3 Glyph plan.** Choose supported charsets/locales and extend the font loading
-  (`load_first_font` codepoint list at `render_util.c:757-771` or dynamic glyph loading) in
-  coordination with P3-S3 font subsetting; share the codepoint list (`tools/font-codepoints.txt`)
-  and include pseudo-locale Latin accents.
+- **P3-S5-T3 Glyph plan.** Choose supported charsets/locales (precomposed, left-to-right
+  single-glyph characters — raylib/stb_truetype does no shaping and P3-S3 drops GSUB/GPOS) and
+  include pseudo-locale Latin accents (e.g. U+00C0–U+017F subset + `€`, `£`, `©`, `…`). Extend
+  `tools/font-codepoints.txt` and replace the hard-coded `static int codepoints[96]` table in
+  `load_first_font()` (`render_util.c:757-771`) with the same list (add a host/CI check that the
+  C table and the txt file agree); run `tools/subset-fonts.sh --update`, commit the regenerated
+  subsets, and keep `license.yml`'s `subset-fonts.sh --check` green; update
+  `assets/fonts/README` and record the chosen codepoint count. Keep the derived family names
+  unchanged (P3-S5 adds no fonts).
 - **P3-S5-T4 Pseudo-locale/overflow check.** Add a dev-only pseudo-locale (env
-  `PLAYOS_PSEUDO_LOCALE=1`, expanded strings) and make the `_clipped` helpers
-  (`render_util.c:502-598`) record/log truncation while it is active; use the P3-S2
-  `tools/smoke-session.py` matrix to capture pseudo-locale screenshots and compare hashes vs
-  English (evidence, not golden pixels).
-- **P3-S5-T5 Tests.** Host test for lookup/fallback and format safety (new `strings` suite via
-  `add_shell_test()`); a coverage check (grep/allowlist, e.g. `tools/check-strings.sh` run in
-  the `verify` CI job) that audited screens use the seam rather than literal strings.
+  `PLAYOS_PSEUDO_LOCALE=1`, expanded strings using the T3 accent glyphs) and make the `_clipped`
+  helpers (`render_util.c:502-598`) record/log truncation while it is active; use the P3-S2
+  `tools/smoke-session.py` matrix to capture pseudo-locale screenshots (after T3 so the glyphs
+  exist) as evidence — compare visually/OCR or log counts, not cross-run hashes (animated
+  screens differ every run).
+- **P3-S5-T5 Tests.** Host test for lookup/fallback, format safety and the codepoint-table
+  consistency (new `strings` suite via `add_shell_test()`); a coverage check (grep/allowlist,
+  e.g. `tools/check-strings.sh` run in the `verify` CI job) that audited screens use the seam
+  rather than literal strings; `license.yml` keeps `tools/subset-fonts.sh --check` green with
+  the extended codepoints.
 
 **Acceptance criteria:**
 - [ ] String seam exists and is documented; audited screens fetch text via `shell_str()` with a
       recorded allowlist for remaining sites.
 - [ ] Missing/partial locale falls back to English without errors; English UI unchanged.
-- [ ] Glyph pipeline renders the chosen charset (sample evidence); P3-S3 subsetting includes
-      those codepoints.
-- [ ] Pseudo-locale/overflow check exists (dev-only), with P3-S2 harness captures as evidence;
-      host test covers lookup and formatting.
+- [ ] Glyph pipeline renders the chosen charset (sample evidence): the loader table and
+      `tools/font-codepoints.txt` agree, regenerated P3-S3 subsets include those codepoints,
+      and `tools/subset-fonts.sh --check` stays green in `license.yml`.
+- [ ] Pseudo-locale/overflow check exists (dev-only), with P3-S2 harness captures as evidence
+      (not cross-run hash equality); host test covers lookup, formatting and list agreement.
 - [ ] `ctest` 41/41 (new `strings` suite via `add_shell_test()`), `check-test-flags` 40
       executable targets, wiring green (24), zero warnings, `smoke` job green.
