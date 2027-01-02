@@ -1,8 +1,8 @@
 # playos-shell — Phase 3 sprint write-ups
 
 > **scope** detailed write-ups for the five Phase 3 (Wave 3) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (realigned after P2) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
-> **cost** ~3.9k tokens
+> **last-verified** 2027-01-02 (realigned after P2 + S154 licensing) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
+> **cost** ~4.0k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
 [`maturity-phase1.md`](maturity-phase1.md) and [`maturity-phase2.md`](maturity-phase2.md).
@@ -34,7 +34,7 @@ beyond the 37 existing model suites.
 - Recovery: **done in P1-S1** — the tail parser is now pure `shell_tail_parse()` in
   `src/io_util.c` (used by `recovery_log_tail()` and the cached content view) and covered by
   `tests/test_shell_probe.c`; no remaining extraction work here.
-- Users: `screen_users.c:261` `users_name_trim()`, `:281` `users_name_ok()` (length 1–32,
+- Users: `screen_users.c:262` `users_name_trim()`, `:282` `users_name_ok()` (length 1–32,
   non-control) untested.
 - System: `screen_system.c:158-288` (System `:158-262`, Power `:264-288`) item count/label/value
   tables.
@@ -87,7 +87,7 @@ part of today's Ally-only verification burden.
   `playos-tools/docs/session.md`, `playos-spec/src/desktop-session.md`; headless Weston
   (`--backend=headless-backend.so`) is already used by S137/S139 verification.
 - `PLAYOS_DEBUG_SCREEN=<name>` selects a start screen for screenshots without controller input
-  (dev only, `shell_debug_screen_override()` `main.c:1203-1394`).
+  (dev only, `shell_debug_screen_override()` `main.c:1145-1257`).
 - Today: `.github/workflows/shell-verify.yml` (P1-S6) has `verify`/`werror`/`sanitize` jobs
   (host build + ctest + wiring/flags checks), but no host run of the shell screens in CI.
 
@@ -125,45 +125,43 @@ part of today's Ally-only verification burden.
 **Goal:** ship only licensed art and fonts, and cut asset payload with deterministic font
 subsetting.
 
-**Evidence:**
-- `assets/xmb/library/*.png` — 12 covers named after commercial games (`armored-core`,
-  `balatro`, `cyberpunk`, `dead-cells`, `demons-souls`, `elden-ring`, `ghost-of-tsushima`,
-  `god-of-war`, `hades`, `hollow-knight`, `returnal`, `sekiro`), ~2.7 MB, with **no** license or
-  attribution file in the directory (licenses exist only under `assets/fonts/`,
-  `assets/xmb/icons/`, `assets/media_bar/icons/`).
-- Root fonts `assets/PressStart2P-Regular.ttf` (118 KB) and `assets/VT323-Regular.ttf`
-  (153 KB) have no matching license file; Silkscreen is covered by
-  `assets/fonts/LICENSE-Silkscreen.txt`.
-- Full TTFs ship while only 96 codepoints load (`render_util.c:756-766`: ASCII 32–126 +
+**Evidence (2027-01-02, after S154 licensing):**
+- `assets/xmb/library/*.png` — 12 original 384×384 PlayOS placeholder covers (~47 KB total)
+  with `LICENSE` + `README.md`; they contain no third-party game art. `assets/bg-concept.png`,
+  `assets/PressStart2P-Regular.ttf` and `assets/VT323-Regular.ttf` were removed (S154);
+  `assets/Silkscreen-{Regular,Bold}.ttf` remain and are covered by
+  `assets/fonts/LICENSE-Silkscreen.txt`. `assets/xmb/icons/LICENSE` and
+  `assets/media_bar/icons/LICENSE` exist.
+- Full TTFs ship while only 96 codepoints load (`render_util.c:759-770`: ASCII 32–126 +
   U+2022 bullet): Inter 412/420 KB, Ubuntu 352/339 KB, IBM Plex 173–210 KB, Space Grotesk
-  69 KB ×2, Space Mono 99 KB.
-- CMake installs assets matching `*.bmp *.ttf *.png *.svg LICENSE LICENSE-*.txt`
-  (`CMakeLists.txt:353-356`) — new license files must follow those patterns.
-- `assets/bg-concept.png` (87 KB) and the retained `assets/media_bar/` look like candidates for
-  an unused-asset audit.
+  69 KB ×2, Space Mono 99 KB (+ Silkscreen 31/32 KB).
+- CMake installs assets matching `*.bmp *.ttf *.png *.svg LICENSE LICENSE-*.txt README`
+  (`CMakeLists.txt:355-360`); root `LICENSE`/`NOTICE`/`THIRD_PARTY_NOTICES.md` are installed.
+  Repository licensing is gated by `tools/check-license.sh` + `.github/workflows/license.yml`
+  (SPDX headers and root license files), not yet by per-asset-directory checks.
+- `assets/media_bar/icons/` remains as the last-resort icon fallback (LICENSE present).
 
 **Work packages:**
-- **P3-S3-T1 Cover art disposition.** Replace `assets/xmb/library/*.png` with original PlayOS
-  artwork (or generated placeholders) or remove them and rely on the Lucide/generated fallback;
-  no unlicensed third-party game art ships. Record the decision.
-- **P3-S3-T2 Missing licenses.** Add OFL/appropriate license files for PressStart2P and VT323
-  (and any other root font), verify every shipped font/icon directory has a license; name files
-  so the CMake install globs pick them up.
+- **P3-S3-T1 Cover art disposition.** Keep the S154 original placeholder covers (LICENSE +
+  README) or replace with final original artwork; record the decision; no third-party game art.
+- **P3-S3-T2 License completeness.** Confirm every shipped font/icon/art directory has a license
+  (Silkscreen covered under `assets/fonts/LICENSE-Silkscreen.txt`; PressStart2P/VT323 removed);
+  keep names matching the CMake install globs.
 - **P3-S3-T3 Font subsetting.** Add a deterministic tool (e.g. `tools/subset-fonts.sh` using
   `pyftsubset`) generating subset TTFs for the used codepoints (extensible for P3-S5 locales),
   committed or reproducible in CI; record before/after size; keep license texts.
-- **P3-S3-T4 Unused-asset audit.** Identify assets unreferenced by code (e.g. `bg-concept.png`,
-  legacy media_bar icons/SVGs) and remove or justify; document any retained fallbacks.
-- **P3-S3-T5 License gate.** Add a check (script + step in the P1-S6 `shell-verify` workflow)
-  asserting every shipped font/icon/art directory has a license file and no unlicensed cover
-  art remains.
+- **P3-S3-T4 Unused-asset audit.** Confirm the removed legacy files stay gone; audit retained
+  `assets/media_bar/icons/` and root Silkscreen fonts for references and justify fallbacks.
+- **P3-S3-T5 License gate.** Extend `tools/check-license.sh` (already run by `license.yml`) with
+  asset-directory assertions (`assets/xmb/library/LICENSE`+README, `assets/xmb/icons/LICENSE`,
+  `assets/media_bar/icons/LICENSE`, `assets/fonts/LICENSE-*`); keep it in CI.
 
 **Acceptance criteria:**
-- [ ] No third-party copyrighted art ships without a license; every shipped font is licensed and
-      the license files are installed by CMake.
+- [ ] Original placeholder covers retained/finalised with LICENSE+README; every shipped font is
+      licensed and license files are installed by CMake.
 - [ ] Font subsetting reduces asset payload measurably (record numbers); the shell renders
       identically (screenshots/fallback check).
-- [ ] Unused assets removed or documented; the license check runs in CI.
+- [ ] Retained fallback assets justified; the extended license gate runs in CI.
 - [ ] `ctest` 37/37, wiring green; build/install unaffected.
 
 ---
@@ -179,8 +177,10 @@ evidence for long-running sessions.
   `elapsed_time`-driven timers (toasts `toast_until`, `screen_change_until`, `audio_next_retry`,
   `bg_anim_time`, retry backoffs) pause while suspended.
 - The shell already detects suspend via `CLOCK_BOOTTIME` advancing while `CLOCK_MONOTONIC`
-  stays frozen (`main.c:258` `shell_audio_resume_check()`, S97 audio/evdev reinit) — so resume
-  detection and `elapsed_time` use different clocks (verified current).
+  stays frozen (`main.c:214` `shell_audio_resume_check()`, S97 audio/evdev reinit) — so resume
+  detection and `elapsed_time` use different clocks (verified current; P2-S5 moved the retry/
+  boot-delta timers to `s->ui_audio->next_retry`/`boot_delta`). `bg_anim_time` advances in
+  `main.c:1918`.
 - Perf/soak tooling exists: PERF records (`perf_stats.c`, scene tags), devd
   `profile`/`monitor`/`bench`, `playos-tools/tools/playos-dev/suites/shell-scenes.json` + Ally
   baselines; no soak script in the shell repo.
@@ -223,7 +223,7 @@ the glyph pipeline.
   Network/Media/Account strings passim; dozens of literal `render_draw_text*` strings plus
   `snprintf`-built messages).
 - No i18n module, locale files or string-id table exist in the shell.
-- `render_util.c:756-766` loads only codepoints 32–126 plus U+2022 (bullet); non-ASCII glyphs
+- `render_util.c:759-770` loads only codepoints 32–126 plus U+2022 (bullet); non-ASCII glyphs
   would not render even if translated strings existed.
 - Existing precedent: `playos-tools` S130 `playos asset check` locale rules
   (`assets/locales/<locale>.json`, `en.json` baseline/parity) apply to *games*, not the shell.
