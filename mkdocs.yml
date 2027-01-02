@@ -81,9 +81,20 @@ validation:
 
 nav:
   - Home: README.md
+  - Contributing: CONTRIBUTING.md
   - Architecture: ARCHITECTURE.md
   - Agent router: AGENTS.md
-  - Status: STATUS.md
+  - Status:
+      - Dashboard: STATUS.md
+      - Sprint evidence archive:
+          - Part 1: STATUS-ARCHIVE-1.md
+          - Part 2: STATUS-ARCHIVE-2.md
+          - Part 3: STATUS-ARCHIVE-3.md
+          - Part 4: STATUS-ARCHIVE-4.md
+          - Part 5: STATUS-ARCHIVE-5.md
+      - Parked checks (full): STATUS-ARCHIVE-PARKED.md
+      - Pins vs HEAD (full): STATUS-ARCHIVE-PINS.md
+      - Historical track notes: STATUS-ARCHIVE-NOTES.md
   - Intents — symptom to answer: INTENTS.md
   - ADRs — decisions: ADRS.md
   - Code review — quality: CODE-REVIEW.md
@@ -136,6 +147,12 @@ nav:
           - Architecture: MODULES/tools/architecture.md
           - Dev quality: MODULES/tools/devquality.md
           - Issues: MODULES/tools/issues.md
+      - Cross-cutting:
+          - Device profiles: MODULES/device-profiles.md
+          - SDK overview: MODULES/sdk/index.md
+          - SDK current state: MODULES/sdk/current-state.md
+          - SDK target design: MODULES/sdk/target-design.md
+          - SDL3 porting: MODULES/sdl3-porting.md
   - Recipes:
       - Index: RECIPES/README.md
       - 01 Run host tests: RECIPES/01-run-host-tests.md
@@ -149,6 +166,26 @@ nav:
       - 09 Debug a black screen: RECIPES/09-debug-black-screen.md
       - 10 Add a gotcha: RECIPES/10-add-gotcha.md
       - 11 Write a sprint: RECIPES/11-write-a-sprint.md
+      - 12 Run a tag-driven release build: RECIPES/12-tag-driven-release.md
+      - 13 Use the dev companion: RECIPES/13-dev-companion.md
+      - 14 Run the device farm: RECIPES/14-device-farm.md
+      - 15 Check and set the system clock: RECIPES/15-system-time.md
+      - 16 Verify remote update, tamper and rollback: RECIPES/16-device-internet-update.md
+      - 17 Export and use the PlayOS SDK: RECIPES/17-sdk-build.md
+      - 18 Implement a Stitch screen in the shell: RECIPES/18-stitch-to-shell.md
+      - 19 Benchmark workloads and regression compare: RECIPES/19-benchmark-regression.md
+      - 20 Build and validate an SDL3 game: RECIPES/20-sdl3-game-validation.md
+      - 21 Build the Taisei SDK port: RECIPES/21-taisei-sdk-port.md
+      - 22 Port an SDL3 game with the SDK: RECIPES/22-sdl3-porting.md
+      - 23 Port a PSP/Vita raylib sample: RECIPES/23-port-psp-sample-to-playos.md
+  - Gotchas:
+      - Index: 08-gotchas.md
+      - G-001 – G-010: GOTCHAS/01-g001-g010.md
+      - G-011 – G-020: GOTCHAS/11-g011-g020.md
+      - G-021 – G-030: GOTCHAS/21-g021-g030.md
+      - G-031 – G-040: GOTCHAS/31-g031-g040.md
+      - G-041 – G-050: GOTCHAS/41-g041-g050.md
+      - G-051 – G-060: GOTCHAS/51-g051-g060.md
   - Reference:
       - Overview: 01-overview.md
       - Architecture: 02-architecture.md
@@ -157,7 +194,6 @@ nav:
       - Sprint log: 05-sprint-status.md
       - Conventions: 06-conventions.md
       - Security model: 07-security.md
-      - Gotchas: 08-gotchas.md
       - Next steps: 09-next-steps.md
       - Build system: 10-build-system.md
   - Onboarding: ONBOARDING.md

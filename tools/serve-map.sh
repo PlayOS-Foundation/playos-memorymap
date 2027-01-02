@@ -30,7 +30,7 @@ sync_stage() {
     done
     while IFS= read -r f; do
         sync_one "$f"
-    done < <(find RECIPES MODULES -type f -name '*.md')
+    done < <(find RECIPES MODULES GOTCHAS -type f -name '*.md' 2>/dev/null)
     if [ -d assets ]; then
         while IFS= read -r f; do
             sync_one "$f"

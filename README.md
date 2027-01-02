@@ -56,4 +56,4 @@ see `06-conventions.md`; this repo's router is [`AGENTS.md`](AGENTS.md)).
 
 ## License
 
-Licensed under **CC BY 4.0** — see [`LICENSE`](LICENSE): for docs; scripts/tools and CSS are MIT (`LICENSE-CODE`).
+Licensed under **CC BY 4.0** — see [`LICENSE`](https://github.com/PlayOS-Foundation/playos-memorymap/blob/main/LICENSE): for docs; scripts/tools and CSS are MIT (`LICENSE-CODE`).

@@ -6,7 +6,7 @@
 
 **Preconditions** — the Stitch MCP server is configured (`~/.kimi-code/mcp.json`, project
 `projects/7127596099266794835`), `playos-shell` builds on the host, and you have read
-[`../../playos-shell/docs/stitch-screen-contract.md`](../../playos-shell/docs/stitch-screen-contract.md)
+`playos-shell/docs/stitch-screen-contract.md` ([GitHub](https://github.com/PlayOS-Foundation/playos-shell/blob/main/docs/stitch-screen-contract.md))
 plus `playos-shell/AGENTS.md`. For device verification the Ally dev image is reachable via
 `playos-dev`.
 

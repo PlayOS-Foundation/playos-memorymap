@@ -7,8 +7,9 @@ cd "$(dirname "$0")/.." || exit 1
 
 printf '%-26s %8s %8s %6s\n' FILE BYTES '~TOKENS' LINES
 total=0
-for f in AGENTS.md README.md STATUS.md INTENTS.md ADRS.md ONBOARDING.md \
+for f in AGENTS.md README.md CONTRIBUTING.md STATUS.md STATUS-ARCHIVE*.md INTENTS.md ADRS.md ONBOARDING.md \
          RECIPES/README.md RECIPES/[0-9]*.md \
+         GOTCHAS/*.md MODULES/sdk/*.md \
          0*-*.md 10-build-system.md; do
   [ -e "$f" ] || continue
   bytes=$(wc -c < "$f")

@@ -4,7 +4,7 @@
 
 > **scope** entry point and routing rules for the PlayOS memory map ·
 > **last-verified** 2027-01-02 · **source of truth** `playos-spec/` (what), `versions.lock` (which commits), this repo (where + state + how) ·
-> **cost** ~2k tokens
+> **cost** ~2.4k tokens
 
 This file exists so that a question costs **two reads** (this file + one target) and under
 ~3k tokens; a symptom question costs three — router → `INTENTS.md` → entry — and ~3.7k. If you
@@ -26,54 +26,60 @@ annotate the wrong claim.
 
 | You are asked to… | Read | Then |
 |---|---|---|
-| learn what is done / what is next / what is parked | [`STATUS.md`](STATUS.md) ~2.6k | [`05-sprint-status.md`](05-sprint-status.md) for one sprint's evidence |
-| find "why is it like this" for an architecture decision | [`ADRS.md`](ADRS.md) ~1k | the ADR in `playos-spec/src/adr/` |
+| learn what is done / what is next / what is parked | [`STATUS.md`](STATUS.md) ~3.4k | [`05-sprint-status.md`](05-sprint-status.md) for one sprint's evidence |
+| find "why is it like this" for an architecture decision | [`ADRS.md`](ADRS.md) ~1.8k | the ADR in `playos-spec/src/adr/` |
 | run tests / build an image / flash a device / bump pins | [`RECIPES/`](RECIPES/README.md) | the one recipe |
-| work out why something is broken or behaves oddly | [`INTENTS.md`](INTENTS.md) ~1k | the `G-###` entry in [`08-gotchas.md`](08-gotchas.md) |
+| work out why something is broken or behaves oddly | [`INTENTS.md`](INTENTS.md) ~2.4k | the `G-###` entry in [`08-gotchas.md`](08-gotchas.md) index (~3.4k), then its `GOTCHAS/` page |
 | find which repo/path owns a feature | [`03-repositories.md`](03-repositories.md) ~1k | the repo's own `AGENTS.md` |
-| understand how the pieces fit, or one module in depth | [`ARCHITECTURE.md`](ARCHITECTURE.md) ~3k | [`MODULES/`](MODULES/README.md) — one page per code repo |
-| assess code quality, or decide what to fix first | [`CODE-REVIEW.md`](CODE-REVIEW.md) ~4k | the module page for the repo |
-| decide what to polish/mature next on the OS | [`playos-maturity.md`](playos-maturity.md) ~4k | [`playos-roadmap.md`](playos-roadmap.md) ~1k |
+| understand how the pieces fit, or one module in depth | [`ARCHITECTURE.md`](ARCHITECTURE.md) ~2.6k | [`MODULES/`](MODULES/README.md) — one page per code repo |
+| assess code quality, or decide what to fix first | [`CODE-REVIEW.md`](CODE-REVIEW.md) ~3.3k | the module page for the repo |
+| decide what to polish/mature next on the OS | [`playos-maturity.md`](playos-maturity.md) ~3k | [`playos-roadmap.md`](playos-roadmap.md) ~1.5k |
 | change boot, mounts, IPC, supervision, sandbox | [`02-architecture.md`](02-architecture.md) ~1.5k | `playos-init/src/`, `playos-spec/src/security-model.md` |
 | change rendering, input intercept, OSK | [`02-architecture.md`](02-architecture.md) | `playos-compositor/src/`, ADR-0004/0013 |
 | change the game-facing API | [`RECIPES/08-add-public-api-symbol.md`](RECIPES/08-add-public-api-symbol.md) | `playos-platform-api/include/playos/` |
-| understand or change hardware device profiles / portability | [`MODULES/device-profiles.md`](MODULES/device-profiles.md) ~1.6k | `playos-reference-devices/AGENTS.md`; sprints 86–89 in `playos-spec` |
-| work on SDK tooling/docs/templates, packaging, or AI-agent game developer experience | [`MODULES/sdk.md`](MODULES/sdk.md) ~1.8k | `playos-tools/AGENTS.md`; sprints 90–95 in `playos-spec` |
+| understand or change hardware device profiles / portability | [`MODULES/device-profiles.md`](MODULES/device-profiles.md) ~2.5k | `playos-reference-devices/AGENTS.md`; sprints 86–89 in `playos-spec` |
+| work on SDK tooling/docs/templates, packaging, or AI-agent game developer experience | [`MODULES/sdk/index.md`](MODULES/sdk/index.md) ~2.7k | `playos-tools/AGENTS.md`; sprints 90–95 in `playos-spec` |
 | enable or tune ROG Ally-specific Linux 7.4 features (ASUS WMI/Armoury, suspend/S0i3, battery/TDP, Bluetooth, DRM panic) | `playos-spec/src/sprints/Sprint-96.md`–`Sprint-100.md` | `playos-refdistro/br2-external/board/ally/linux.config`; roadmap Lane N |
-| change the OS image, packages, kernel, defconfigs | [`10-build-system.md`](10-build-system.md) ~3k | `playos-refdistro/br2-external/` |
+| change the OS image, packages, kernel, defconfigs | [`10-build-system.md`](10-build-system.md) ~2.7k | `playos-refdistro/br2-external/` |
 | spec a new sprint, or change what should be built | `playos-spec/src/sprints/_TEMPLATE.md` | [`RECIPES/11-write-a-sprint.md`](RECIPES/11-write-a-sprint.md) |
 | onboard a human, or get the 10-minute version | [`README.md`](README.md) | [`ONBOARDING.md`](ONBOARDING.md) |
 | resume autonomous work after a break | [`STATUS.md`](STATUS.md) §Next | [`09-next-steps.md`](09-next-steps.md) |
 
-Never read `05-sprint-status.md` or `08-gotchas.md` end to end (9.6k and 11.3k tokens). Grep
+Never read `05-sprint-status.md` end to end (9.6k tokens); read the `08-gotchas.md` index (3.4k) and only the `GOTCHAS/` page you need. Grep
 for the sprint number or the `G-###` from `INTENTS.md`.
 
 ## 3. What is in here
 
 | File | Holds | Cost | Last verified |
 |---|---|---|---|
-| `AGENTS.md` | routing, rules, freshness contract | ~2k | 2026-11-12 |
-| `README.md` | human door: what PlayOS is, how to use this map | ~1k | 2026-11-12 |
-| `STATUS.md` | **the only status**: sprints, pins drifts, parked checks, next | ~10k | 2026-12-24 |
-| `INTENTS.md` | symptom / question → destination | ~1.5k | 2026-12-24 |
-| `ADRS.md` | 22 decisions, what each one forbids you | ~1.5k | 2026-12-24 |
-| `ARCHITECTURE.md` | system context, boot, game lifecycle, IPC, storage, updates, build — mermaid | ~3k | 2026-12-24 |
-| `MODULES/` | one page per code repo: boundaries, entry points, interfaces, invariants, gaps; plus cross-cutting `device-profiles.md` | ~1.5k each | 2026-12-24 |
-| `CODE-REVIEW.md` | quality grades, cross-cutting defects, ranked fixes | ~4k | 2026-12-24 (counts; snapshot body 2026-11-12) |
-| `playos-maturity.md` | OS maturity review, evidence and proposed polish sprints S159+ | ~4k | 2027-01-02 |
-| `playos-roadmap.md` | Proposed PlayOS maturity/polish roadmap split into three phases | ~1k | 2027-01-02 |
-| `RECIPES/` | trigger-driven procedures, six fixed fields each | ~0.5k each | 2026-12-24 |
-| `01-overview.md` | what PlayOS is, hardware, glossary | ~1k | 2026-12-24 |
-| `02-architecture.md` | boot, process tree, IPC, storage, sandbox | ~1.5k | 2026-12-24 |
-| `03-repositories.md` | the 14 repos and which one owns what | ~1k | 2026-12-24 |
+| `AGENTS.md` | routing, rules, freshness contract | ~2.4k | 2027-01-02 |
+| `README.md` | human door: what PlayOS is, how to use this map | ~0.7k | 2026-12-24 |
+| `CONTRIBUTING.md` | licensing, contribution terms, PR expectations | ~0.2k | 2027-01-02 |
+| `STATUS.md` | **the only status**: tracks at a glance, pins vs HEAD, parked-check index, next | ~3.4k | 2027-01-02 |
+| `STATUS-ARCHIVE-1.md` … `-5.md` | archived per-sprint evidence table (5 parts, ≤9.1k each) | ~9k each | 2027-01-02 |
+| `STATUS-ARCHIVE-PARKED.md` | full text of every parked check | ~4.8k | 2027-01-02 |
+| `STATUS-ARCHIVE-PINS.md` | full per-sprint pin/HEAD notes | ~2.9k | 2027-01-02 |
+| `STATUS-ARCHIVE-NOTES.md` | historical completed-track and best-order notes | ~3.6k | 2027-01-02 |
+| `INTENTS.md` | symptom / question → destination | ~2.4k | 2027-01-02 |
+| `ADRS.md` | 22 decisions, what each one forbids you | ~1.8k | 2026-12-25 |
+| `ARCHITECTURE.md` | system context, boot, game lifecycle, IPC, storage, updates, build — mermaid | ~2.6k | 2026-12-24 |
+| `MODULES/` | one page per code repo: boundaries, entry points, interfaces, invariants, gaps; cross-cutting pages include `device-profiles.md`, `sdl3-porting.md` and `sdk/{index,current-state,target-design}.md` | ~1.5k each | 2026-12-24 (sdk 2026-12-28) |
+| `CODE-REVIEW.md` | quality grades, cross-cutting defects, ranked fixes | ~3.3k | 2026-12-24 (counts; snapshot body 2026-11-12) |
+| `playos-maturity.md` | OS maturity review, evidence and proposed polish sprints S159+ | ~3k | 2027-01-02 |
+| `playos-roadmap.md` | Proposed PlayOS maturity/polish roadmap split into three phases | ~1.5k | 2027-01-02 |
+| `RECIPES/` | trigger-driven procedures, six fixed fields each | ~0.5k each | 2026-12-25 |
+| `01-overview.md` | what PlayOS is, hardware, glossary | ~0.7k | 2026-12-24 |
+| `02-architecture.md` | boot, process tree, IPC, storage, sandbox | ~1.3k | 2026-12-24 |
+| `03-repositories.md` | the 14 repos and which one owns what | ~1.2k | 2026-12-24 |
 | `04-build-and-test.md` | command quick reference (detail lives in recipes) | ~1k | 2026-12-24 |
-| `05-sprint-status.md` | **chronological sprint log** — evidence, not current state (entries cover Sprints 0–16; later evidence is in `STATUS.md`) | ~10k | 2026-12-24 |
-| `06-conventions.md` | C99, naming, state, commits | ~1k | 2026-12-24 |
-| `07-security.md` | trust zones, sandbox, Landlock/seccomp, IPC boundary | ~1.5k | 2026-12-24 |
-| `08-gotchas.md` | `G-001`… traps, indexed by symptom | ~14k | 2026-11-12 |
-| `09-next-steps.md` | parked checks, open follow-ups, validation loop | ~1.5k | 2026-12-24 |
-| `10-build-system.md` | Stage A/B/C image build internals | ~2.3k | 2026-12-24 |
-| `tools/check-map.sh` | acceptance harness for this repo | — | 2026-11-12 |
+| `05-sprint-status.md` | **chronological sprint log** — evidence, not current state (entries cover Sprints 0–16; later evidence is in `STATUS-ARCHIVE-*.md`) | ~9.8k | 2026-12-24 |
+| `06-conventions.md` | C99, naming, state, commits | ~0.9k | 2026-12-24 |
+| `07-security.md` | trust zones, sandbox, Landlock/seccomp, IPC boundary | ~2.4k | 2026-12-27 |
+| `08-gotchas.md` | `G-001`…`G-060` symptom index; full entries in `GOTCHAS/` | ~3.4k | 2027-01-02 |
+| `GOTCHAS/*.md` | full `G-###` write-ups, ten entries per page (01–51 ranges) | ~3.4k each | 2027-01-02 |
+| `09-next-steps.md` | parked checks, open follow-ups, validation loop | ~1.2k | 2026-12-24 |
+| `10-build-system.md` | Stage A/B/C image build internals | ~2.7k | 2026-12-24 |
+| `tools/check-map.sh` | acceptance harness for this repo | — | 2027-01-02 |
 
 ## 4. The freshness contract
 

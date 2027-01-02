@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+name: map-check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  map-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install mkdocs-material
+        run: pip install --quiet mkdocs-material
+      - name: Map checks (headers, links, STATUS shape, G-IDs, budgets)
+        run: bash tools/check-map.sh
+      - name: Token audit
+        run: bash tools/token-audit.sh
+      - name: MkDocs build (warning-free)
+        env:
+          NO_MKDOCS_2_WARNING: '1'
+        run: bash tools/serve-map.sh build

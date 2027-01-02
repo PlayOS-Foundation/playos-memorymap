@@ -15,7 +15,14 @@ ok()   { printf '  ok  %s\n' "$*"; }
 
 echo "== headers (scope + last-verified) =="
 shopt -s nullglob
-docs=(*.md RECIPES/*.md MODULES/*.md MODULES/*/index.md MODULES/*/*.md)
+docs_raw=(*.md RECIPES/*.md MODULES/*.md MODULES/*/index.md MODULES/*/*.md GOTCHAS/*.md)
+# dedupe (MODULES/*/index.md is also matched by MODULES/*/*.md)
+declare -A _seen=(); docs=()
+for _f in "${docs_raw[@]}"; do
+  [ -n "${_seen[$_f]:-}" ] && continue
+  _seen[$_f]=1; docs+=("$_f")
+done
+unset _seen
 for f in "${docs[@]}"; do
   case "$f" in
     PLAN.md) continue ;;   # work-in-progress file, removed when the restructure closes
@@ -59,17 +66,35 @@ ok "$(ls RECIPES/[0-9]*.md | wc -l) recipes checked"
 
 echo "== gotcha IDs =="
 gfile=08-gotchas.md
-ids=$(grep -oE '^## G-[0-9]{3}' "$gfile" 2>/dev/null | sed 's/^## //' | sort)
+shopt -s nullglob
+gfiles=(GOTCHAS/*.md)
+if [ "${#gfiles[@]}" -eq 0 ]; then
+  gfiles=("$gfile")   # legacy single-file layout
+fi
+ids=$(grep -hoE '^## G-[0-9]{3}' "${gfiles[@]}" 2>/dev/null | sed 's/^## //' | sort)
 count=$(printf '%s\n' "$ids" | grep -c '^G-' || true)
 if [ "$count" -eq 0 ]; then
   wrn "08-gotchas.md: no G-### headings yet"
 else
   dupes=$(printf '%s\n' "$ids" | uniq -d)
-  [ -z "$dupes" ] || err "08-gotchas.md: duplicate IDs: $dupes"
+  [ -z "$dupes" ] || err "gotchas: duplicate IDs: $dupes"
   expected=$(printf 'G-%03d\n' $(seq 1 "$count"))
-  [ "$ids" = "$expected" ] || err "08-gotchas.md: IDs not contiguous from G-001 (found $count entries)"
+  [ "$ids" = "$expected" ] || err "gotchas: IDs not contiguous from G-001 (found $count entries)"
   indexed=$(grep -cE '^\| G-[0-9]{3} ' "$gfile" || true)
   [ "$indexed" -eq "$count" ] || err "08-gotchas.md: $count entries but $indexed index rows"
+  # every index row must point at a page that actually holds that entry
+  while IFS= read -r row; do
+    id=$(printf '%s' "$row" | grep -oE '^\| G-[0-9]{3}' | sed 's/^| //')
+    link=$(printf '%s' "$row" | grep -oE '\]\([^)]+' | sed 's/^](//' | head -1)
+    [ -z "$link" ] && continue
+    target=${link%%#*}
+    case "$target" in http*|'') continue ;; esac
+    if [ -e "$target" ] && [ "$target" != "$gfile" ]; then
+      grep -qE "^## $id( |$)" "$target" || err "08-gotchas.md: $id links to $target but no entry there"
+    elif [ "$target" = "$gfile" ]; then
+      grep -qE "^## $id( |$)" "$gfile" || err "08-gotchas.md: $id links to $gfile but no entry there"
+    fi
+  done < <(grep -E '^\| G-[0-9]{3} ' "$gfile")
   ok "$count gotcha entries, all indexed"
 fi
 
@@ -79,7 +104,11 @@ for f in "${docs[@]}"; do
   tok=$((bytes / 4))
   if [ "$tok" -gt 14000 ]; then
     err "$f: ~${tok} tokens exceeds the 14k cap"
-  elif [ "$tok" -gt 10000 ] && [ "$f" != "08-gotchas.md" ] && [ "$f" != "05-sprint-status.md" ]; then
+  elif [ "$tok" -gt 10000 ] && [ "$f" != "08-gotchas.md" ] && [ "$f" != "05-sprint-status.md" ] \
+       && ! printf '%s' "$f" | grep -qE '^MODULES/shell/maturity-phase[0-9]+\.md$'; then
+    # 08-gotchas/05-sprint-status and the parallel-owned shell maturity write-ups are
+    # detailed reference/log pages that are never on the default agent path; the 14k
+    # hard cap above still applies to them.
     wrn "$f: ~${tok} tokens (heavy; is it on a default path?)"
   fi
   # declared cost must be within 2x of the real one
