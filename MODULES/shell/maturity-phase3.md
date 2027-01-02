@@ -1,7 +1,7 @@
 # playos-shell — Phase 3 sprint write-ups
 
 > **scope** detailed write-ups for the five Phase 3 (Wave 3) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (realigned after P2 + S154; P3-S1 implemented) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
+> **last-verified** 2027-01-02 (P3-S1 implemented; P3-S2..S5 realigned after P3-S1) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
 > **cost** ~5.3k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
@@ -199,7 +199,7 @@ subsetting.
   U+2022 bullet): Inter 412/420 KB, Ubuntu 352/339 KB, IBM Plex 173–210 KB, Space Grotesk
   69 KB ×2, Space Mono 99 KB (+ Silkscreen 31/32 KB).
 - CMake installs assets matching `*.bmp *.ttf *.png *.svg LICENSE LICENSE-*.txt README`
-  (`CMakeLists.txt:355-360`); root `LICENSE`/`NOTICE`/`THIRD_PARTY_NOTICES.md` are installed.
+  (`CMakeLists.txt:360-363`); root `LICENSE`/`NOTICE`/`THIRD_PARTY_NOTICES.md` are installed.
   Repository licensing is gated by `tools/check-license.sh` + `.github/workflows/license.yml`
   (SPDX headers and root license files), not yet by per-asset-directory checks.
 - `assets/media_bar/icons/` remains as the last-resort icon fallback (LICENSE present).
@@ -285,6 +285,9 @@ the glyph pipeline.
   `"Library sorting"` `screen_library_view.c:596`, `"Profile editing"` `screen_profile.c:180`,
   Network/Media/Account strings passim; dozens of literal `render_draw_text*` strings plus
   `snprintf`-built messages).
+- P3-S1 moved installer disk labels into `installer_model.c` and System/Power item labels/values
+  into `system_model.c`; the seam/audit must include those pure models (their English strings
+  no longer live in `screen_system.c`).
 - No i18n module, locale files or string-id table exist in the shell.
 - `render_util.c:759-770` loads only codepoints 32–126 plus U+2022 (bullet); non-ASCII glyphs
   would not render even if translated strings existed.
@@ -296,8 +299,9 @@ the glyph pipeline.
 **Work packages:**
 - **P3-S5-T1 String seam.** Add a string-id/module seam (e.g. `shell_strings.c/.h` with
   `SHELL_STR_*` + `shell_str(id)`) backed by an English table; extract the highest-traffic
-  screens first (Users/Home/Library/Store/Settings/System/Network/Account) and record progress.
-  P2-S2 has settled placeholder wording; extract strings once.
+  screens first (Users/Home/Library/Store/Settings/System/Network/Account) plus the P3-S1 pure
+  models (`system_model.c`, `installer_model.c`) and record progress. P2-S2 has settled
+  placeholder wording; extract strings once.
 - **P3-S5-T2 Locale setting + lookup.** Add a `language` setting (default `en`) next to
   `font`/`text_scale`; lookup falls back to English for missing locale/id; keep `%` format
   placeholders safe.
