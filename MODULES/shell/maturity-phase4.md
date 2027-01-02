@@ -592,7 +592,8 @@ overlay-dependent.
   flow, library-detail, hold-confirm complete + cancel captures (artifacts uploaded with the
   rest of `smoke-artifacts/`).
 - Verified 2027-01-02: `ctest` 43/43, flags 42, wiring 24, strings OK; all five flow scripts
-  PASS headlessly with expected logs/screenshots; default subset PASS without a script. OSK
+  PASS headlessly with expected logs/screenshots; default subset PASS without a script;
+  `Shell verify` run `53326402114` green on `5e612e2` (verify/werror/sanitize/smoke). OSK
   text-entry flows stay out of headless scope (decision 6).
 
 **Work packages:**
