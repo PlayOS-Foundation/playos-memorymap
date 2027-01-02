@@ -23,7 +23,7 @@ puts them on **one timeline with one dependency and gate list** so the owner can
 | State | What is in it |
 |---|---|
 | **Done / shipped** | Platform MVP through S140 (boot, init, compositor, shell, Store client/worker, profiles, sandbox, A/B/rollback, installer/recovery, cloud saves, SDK, agent-native surface), Lane R public web S141–S150 + S158, licensing S154, memory-map health S171; live web `playos.dev` / `store.playos.dev` / `auth.playos.dev` |
-| **Specified & implementation-ready (sprints exist)** | **Lane V** OS maturity S159–S168 (+ optional S169–S170; S162 needs S131); **Lane S** S151 (SES), S153 (addresses/contacts), S152 (FB/IG), S172 (multi-platform social + community channels); **Lane T** S155 (legal entity/IP/trademark), S156 (donations); **Lane U** S157 (device registry/porting/certification), S173 (community porting programme); **Lane X** S174 (sandboxed glibc guest runtime); optional **S131** crash diagnostics |
+| **Specified & implementation-ready (sprints exist)** | **Lane V** OS maturity S159–S168 (+ optional S169–S170; S162 needs S131); **Lane S** S151 (SES), S153 (addresses/contacts), S152 (FB/IG), S172 (multi-platform social + community channels); **Lane T** S155 (legal entity/IP/trademark), S156 (donations); **Lane U** S157 (device registry/porting/certification), S173 (community porting programme); **Lane X** S174 (sandboxed glibc guest runtime); **Lane Z** S175 (marketplace storefront maturity — live metadata rollout, app-kind taxonomy, extended metadata; specified 2027-01-02, live rollout operator-gated); optional **S131** crash diagnostics |
 | **Roadmap only — no sprint yet** | **Lane Y** emulation/simulation (E0–E3, decisions D1–D9); **device waves** W0–W5/W-P in `device-roadmap.md` (need per-wave sprints); **ARM64** (`arm-roadmap.md`, A0–A6, triggered) |
 | **Parked / watchlist** | S20 native media/browser (parked); S65→S66 profiling/HUD (optional); S140 microSD Ally HW evidence (parked); NVIDIA dGPU decision (W5); Steam/Proton (separate ADR); Switch/current-gen emulation (do-not-ship); Steam Deck 2, Legion Go Beam, 2027 refreshes (watchlist); ARM triggers |
 | **Operator / legal gates open** | S155 entity/IP/trademark + counsel; S151 AWS SES; S152 Meta; S153 Cloudflare; S172 handles/DNS/Discord/GitHub; S156 funding route; S157 tier/mark + agreement; S173 GitHub/Discord/budget; S174 ADR-0028/signing/scope; emulation E0 policy/counsel; device-lab budget |
@@ -42,6 +42,7 @@ puts them on **one timeline with one dependency and gate list** so the owner can
 | H | **Emulation & simulation** (retro/PS1/PSP → PS2/GC/Wii/NDS/computers → PS3/Vita) | Lane Y + [`emulation-roadmap.md`](emulation-roadmap.md) | roadmap only; D1 (dedicated UI vs Shell-launched) open | Close **G-E0** (policy + counsel + spike + D1/D2); needs S174 (+ G6 Qt/GTK) for E2/E3 |
 | I | **ARM64 support** | [`arm-roadmap.md`](arm-roadmap.md) A0–A6 | watchlist — not 2027 | Re-open only on a trigger (open-boot ARM handheld / SteamOS-on-Arm maturity / OEM case) + A0 budget |
 | J | **Parked / optional** | S20, S65→S66, S140 Ally HW, S131 optional, Steam/Proton, NVIDIA | parked/optional | Re-evaluate with Lane V/S174 context; no action by default |
+| K | **Marketplace storefront maturity** (live S149/S150/S158/S175 deploy + 24-app metadata backfill, app-kind taxonomy, `tags`/`age_rating`/`requirements`) | S175 (Lane Z) — spec working tree 2027-01-02 | specified, implementation-ready; live rollout S175-T8 operator-gated | S175 code after S174-T2/T6 (coordinate gpk/meta edits); operator authorises VPS deploy + backfill |
 
 ## 4. Recommended consolidated phases
 
@@ -57,7 +58,8 @@ inside a phase runs in parallel across agents/streams; operator gates can start 
 - **Agent code:** **Lane V Phase 1** (S131 → S159 → S160 → S161 → S162); **S174 G0–G2**
   (ADR/contract, glibc runtime build/package, init compat root); **S157 code** (registry,
   `PORTING.md`, `playos device check`, devices page, honest initial entries); **S151 /
-  S152 / S172 / S173** code; **S153 code**; **W0 device work** (Ally X, Xbox Ally/X, X20).
+  S152 / S172 / S173** code; **S153 code**; **W0 device work** (Ally X, Xbox Ally/X, X20);
+  **S175 (Lane Z)** storefront code after S174-T2/T6.
 - **Exit:** first OS maturity phase green; S174 compat root launches a glibc guest;
   S157 registry live; social/email live where credentials exist; W0 devices Verified.
 
@@ -114,6 +116,7 @@ flowchart LR
   S174["S174 glibc guest runtime"] --> G6["S174 G6 Qt/GTK + Xwayland"]
   G6 --> E2["Emulation E2 Qt emulators"]
   S174 --> E1["Emulation E1 (musl-native or runtime)"]
+  S174 --> S175["S175 storefront maturity (live deploy + backfill, Lane Z)"]
   E0 --> E1 --> E2 --> E3["Emulation E3 PS3/Vita"]
   V1["Lane V Phase 1 S131→S162"] --> V2["Lane V Phase 2–3 S163–S168"]
   W0["Device W0 ASUS"] --> W1["W1 Lenovo"] --> W2["W2 AMD + desktop"] --> W3["W3 Steam Deck"] --> W4["W4 Intel"] --> W5["W5 NVIDIA decision"]
@@ -129,6 +132,7 @@ flowchart LR
 | **G-Contacts (S153)** | Cloudflare DNS move, Email Routing aliases, SES Send-as | official addresses, `security.txt`, website contacts (S155/S156/S157/S172/S173) |
 | **G-Meta (S152)** | Meta Business portfolio, FB Page, IG Professional, app/App Review, token | S152 live posts |
 | **G-Handles (S172-T1 / S173-T1)** | Claim handles (`@playosdev` YT/TikTok, X/IG/Mastodon, Bluesky `playos.dev` via `_atproto` TXT), Discord server + webhook + roles, GitHub labels/Discussions, launch approval | S172 live, S173 programme |
+| **G-StoreDeploy (S175-T8)** | Authorise live VPS deploy + backup, run the reproducible 24-app publisher/category backfill (dry-run → apply), extended smoke/rehearsal | live `store.playos.dev` metadata/storefront (S149/S150/S158/S175) |
 | **G-Funds (S156)** | Funding route (GitHub Sponsors/company/fiscal host), KYC, accountant wording, device-fund caps | S156 live, S173 loans/micro-grants |
 | **G-Device (S157-T1)** | Approve tier names/marks, agreement/fees/SLA, trademark filing | Verified/Certified marks, OEM conversations |
 | **G-Runtime (S174-T1)** | Approve ADR-0028, runtime signing-key policy, Wayland-only V1 scope (no Xwayland/Qt/GTK/Steam/32-bit), Store-package delivery | S174 implementation + G6 later |
@@ -146,6 +150,7 @@ flowchart LR
 | Device waves W0–W5 (+ W-P continuous) | W0 4–5 · W1 5–6 · W2 5–6 · W3 2–3 · W4 6–9 · W5 3–5+ · W-P 0.5–1/profile |
 | Emulation Lane Y (E0+E1 · E2 · E3) | 8–12 · +8–12 · +4–8 (after S174/G6) |
 | Lane S/T/U sprints (S151–S153, S152, S155–S157, S172–S173) | code days–1–2 weeks each; heavily operator/legal-gated |
+| Lane Z S175 marketplace storefront (code T1–T7, live rollout T8, close-out T9) | ≈ 1–2 weeks code + operator-gated live rollout |
 | ARM A0–A6 (if triggered) | 15–25 |
 | **Full specified + roadmap scope (excluding ARM/optional)** | **≈ 70–120 sprints across 2027** (4–6 phases; parallel streams) |
 
