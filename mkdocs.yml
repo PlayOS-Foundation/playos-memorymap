@@ -84,6 +84,7 @@ nav:
   - Contributing: CONTRIBUTING.md
   - Architecture: ARCHITECTURE.md
   - ARM support roadmap: arm-roadmap.md
+  - glibc guest runtime roadmap: glibc-guest-runtime-roadmap.md
   - Agent router: AGENTS.md
   - Status:
       - Dashboard: STATUS.md
