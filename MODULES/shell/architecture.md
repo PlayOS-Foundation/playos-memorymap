@@ -122,7 +122,9 @@ graph TD
 
 Every non-initial transition goes through `shell_switch_screen()` (sets
 `previous_screen`/`current_screen`, owns the 0.7 s full-rate window, runs target `_enter`);
-only early startup defaults write `previous/current` directly.
+only early startup defaults write `previous/current` directly. Per-screen
+enter/update/draw/hud_owns/busy/scene/topbar lookup lives in the P2-S4 registry
+(`src/shell_screens.def` + `shell_screens.c`); `main.c` has no per-screen switch lists.
 
 ```mermaid
 stateDiagram-v2

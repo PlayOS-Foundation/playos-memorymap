@@ -8,9 +8,9 @@
 > A3–A5 in P1-S2 (`a2c092e`), A6–A7 in P1-S3 (`13d8755`), A8/B1 in P1-S4 (`561752e`,
 > pin `b57b136`), B2–B3 in P1-S5 (`2280a2f`, pin `9e7a0b3`), D1–D2 in P1-S6 (`afe3a8f`,
 > pin `896fd39`), D4 in P1-S7 (`f32a7e7`/`555bca2`, pin `1b184b6`), P2-S1 (`a3d7827`,
-> pin `b3bc278`), P2-S2 (`2036817`, pin `9e813e4`) and P2-S3 (`1efc668`, pin `8a06367`);
-> **Phase 1 is complete**, Phase 2 S1–S3 are implemented; line references in the original
-> finding text describe the pre-fix tree.
+> pin `b3bc278`), P2-S2 (`2036817`, pin `9e813e4`), P2-S3 (`1efc668`, pin `8a06367`) and
+> P2-S4 (`309937d`, pin `fb798a4`); **Phase 1 is complete**, Phase 2 S1–S4 are implemented;
+> line references in the original finding text describe the pre-fix tree.
 
 A read-only review of the whole shell tree on 2027-01-01: 24 enum screens, 28 `screen_*.c`,
 ~41k lines in `src/` + `include/`, 32 host suites (all green), zero compiler warnings on
@@ -96,6 +96,8 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    `hud_owns` `:2112-2144`, busy predicates `:2028-2055`, topbar section `:1010-1021`, debug routes
    `:1243-1404`). A `struct shell_screen` descriptor table with function pointers and metadata
    removes the drift risk; `tools/check-screen-wiring.sh` can keep guarding the table invariants.
+   Resolved in P2-S4 (2027-01-02): `src/shell_screens.def` + `shell_screens.c` registry and
+   lookup dispatch; `main.c` has no per-screen switches left.
 2. **State ownership reality.** `main.c` has ~12 file-scope mutable globals (four tones,
    `g_audio_ready`, thumbnail, `g_game_foreground`, retry timers), plus `settings.c:43-50` keeps an
    entire 8-variable global store outside `struct playos_shell`. Either fold these into the struct

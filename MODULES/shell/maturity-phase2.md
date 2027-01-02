@@ -1,7 +1,7 @@
 # playos-shell — Phase 2 sprint write-ups
 
 > **scope** detailed write-ups for the six Phase 2 (Wave 2) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P2-S1/P2-S2/P2-S3 implemented; P2-S4 implementation-ready; P2-S5..S6 realigned after P2-S3) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **last-verified** 2027-01-02 (P2-S1..P2-S4 implemented; P2-S5..S6 realigned after P2-S4) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
 > **cost** ~10.0k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
@@ -411,7 +411,7 @@ session/device screenshots of Home, Media, Users and Splash with reduce-motion o
 
 **Goal:** one descriptor registry (`src/shell_screens.[ch]` + `.def`) replaces `main.c`'s eight
 per-screen lists; lookups drive dispatch; guard + metadata test.
-**Status:** placeholder — **implementation-ready (reviewed 2027-01-02)**; not scheduled.
+**Status:** implemented 2027-01-02 (`playos-shell` `309937d`, pin `playos-refdistro` `fb798a4`).
 **Sequencing:** after P2-S3; before P2-S5.
 
 **Evidence (2027-01-02):**
@@ -455,40 +455,35 @@ per-screen lists; lookups drive dispatch; guard + metadata test.
    (`add_shell_test(screen_registry ...)`, `shell.h` + `.def`, no raylib): `count ==
    SCREEN_COUNT`, ids 0..n-1, unique names/aliases, alias/name disjoint, topbar in {-1,0..4}, hud/busy NULLs.
 
-**Work packages (not started):** T1 registry + `.def` + `SCREEN_COUNT`; T2 rewire dispatch in
-`main.c`; T3 update `check-screen-wiring.sh`; T4 `screen_registry` suite + AGENTS/memory-map
-counts.
+**Work packages (done):** T1-4 complete (registry, dispatch, guard, tests/counts).
 
-**Acceptance criteria:** one `.def` row per enum (new screen = enum + row + module; guard
-catches missing/dups); no per-screen switch left for scene/topbar/enter/update/draw/plain-debug/
-hud/busy; all debug names resolve as before; `test_screen_registry` passes; `ctest` 37/37,
-wiring OK (24), flag audit OK (36), zero warnings.
+**Implementation (2027-01-02):** `playos-shell` `309937d`, pin `playos-refdistro` `fb798a4`:
+`src/shell_screens.def` has 24 `SHELL_SCREEN` rows + 10 plain aliases; `shell_screens.[ch]`
+builds the descriptor/alias tables and lookup dispatch; `main.c` drops
+`shell_perf_scene()`/`topbar_section_for_screen()` and the per-screen enter/update/draw/hud/busy
+switches; stateful debug presets stay before lookup; `SCREEN_COUNT` added.
+`check-screen-wiring.sh` validates `.def` rows/aliases/handlers/calls/resets;
+`test_screen_registry` checks metadata. Verification: clean + `PLAYOS_WERROR=ON` build, `ctest`
+37/37, wiring OK (24), flag audit OK (36), zero warnings. **Parked:** debug-screen smoke matrix.
 
-**Verification:** clean + `PLAYOS_WERROR=ON` build; `ctest` 37/37; wiring/flag guards; debug
-smoke (home/detail/settings/recovery/users/unknown) + PERF scene check.
-
-**Gotchas:** keep switch state writes before enter; splash stays outside the
-table; keep `shell_store_busy` global (per-screen wrappers differ); preset canonical names
-(`users`/`settings`/`recovery`/`game_detail`/`store_detail`/`store_downloads`) precede lookup;
-test needs only `shell.h` + `.def`.
-
-**Risk:** mechanical swap — land with guard+tests; debug smoke. **Required repositories:**
-`playos-shell`, `playos-refdistro` (pin), `playos-memorymap`.
+**Gotchas:** keep switch state writes before enter; splash stays outside the table; keep
+`shell_store_busy` global (per-screen wrappers differ); preset canonical names
+(`users`/`settings`/`recovery`/`game_detail`/`store_detail`/`store_downloads`) precede lookup.
 ## P2-S5 — State ownership and `main.c` decomposition
 
 **Goal:** restore the "one mutable state struct" invariant where practical and split the
 oversized `main()` and update/draw functions.
 
 **Evidence:**
-- `main.c` file-scope mutable globals: audio sounds/state `:128-132`; capture thumbnail
-  `:136-137`; `g_game_foreground`/`g_audio_next_retry` `:144-145`;
-  `g_audio_defaults_applied` `:219`; `g_audio_boot_delta` `:250`. (Signal-handler state
-  `g_shell` `:115`, `g_screenshot_request` `:118` and `g_exit_signal` `:122` from P1-S2 is
+- `main.c` file-scope mutable globals: audio sounds/state `:96-100`; capture thumbnail
+  `:104-105`; `g_game_foreground`/`g_audio_next_retry` `:112-113`;
+  `g_audio_defaults_applied` `:187`; `g_audio_boot_delta` `:218`. (Signal-handler state
+  `g_shell` `:83`, `g_screenshot_request` `:86` and `g_exit_signal` `:90` from P1-S2 is
   justified.)
 - `settings.c:43-50` eight module globals (`g_dir`, `g_sys_path`, `g_profiles_root`,
   `g_profile_id`, `g_profile_dir`, `g_profile_path`, `g_dirty`, `g_next_flush`) — a second
   global store outside `struct playos_shell`.
-- `main()` spans `main.c:1399-2286` (~888 lines).
+- `main()` spans `main.c:1250-2045` (~796 lines; P2-S4 moved dispatch to `shell_screens.c`).
 - Oversized functions: `screen_settings_update` `screen_settings.c:430-762` (~333 lines),
   `screen_network_view_draw` `:1677-1901` (~225), `screen_gallery_update` `:416-625` (~210),
   `screen_users_update` `:495-667` (~173), `network_draw_download_row` `:1378-1527` (~150).
@@ -519,7 +514,7 @@ oversized `main()` and update/draw functions.
 - [ ] Only signal-handler state remains as mutable file-scope globals in `main.c`, documented;
       or the invariant text matches reality.
 - [ ] `main()` is under ~200 lines; the five named functions are split into named helpers.
-- [ ] All 36 host suites and wiring pass; debug-screen smoke shows no behavioural change.
+- [ ] All 37 host suites and wiring pass; debug-screen smoke shows no behavioural change.
 - [ ] Zero warnings.
 
 **Risk:** broad mechanical refactor — land in small commits (globals first, then `main` split,
@@ -548,11 +543,12 @@ token, route logging through the API and tighten compiler flags where feasible.
   (`UI_CARD_RADIUS_FRAC * 1.8f`) and bar track/fill alphas (0.10/0.30/0.35); these constants
   and the new `ui_chrome` metrics are tokenization candidates now that they occur once (P2-S2's
   `ui_unavailable_toast` adds no geometry).
-- Compile flags: `-Wall -Wextra -Wno-unused-parameter` (`CMakeLists.txt:340`; `PLAYOS_WERROR`/
+- Compile flags: `-Wall -Wextra -Wno-unused-parameter` (`CMakeLists.txt:341`; `PLAYOS_WERROR`/
   `PLAYOS_SANITIZE` exist since P1-S6); hardcoded pixel bits remain in `render_util.c:255,310`
   (2 px AA margin) and `layout_math.c:17` (24 px HUD floor).
 - P2-S3 added `motion.c/.h` (pure easing, no `* u`/design-unit constants) and the `motion`
-  suite; it adds no token candidates beyond P2-S1's helpers.
+  suite; P2-S4 adds `shell_screens.*` (also no `* u`/design-unit constants); neither adds token
+  candidates beyond P2-S1's helpers.
 
 **Work packages:**
 - **P2-S6-T1 Tokens for recurring metrics.** Add named tokens in `shell_tokens.h` for common
@@ -573,4 +569,4 @@ token, route logging through the API and tighten compiler flags where feasible.
 - [ ] Duplicate focus-scale token resolved.
 - [ ] No direct `fprintf`/`stderr` logging outside the logging API in shell sources (audited).
 - [ ] Compile-flag decision recorded; build remains zero warnings.
-- [ ] `ctest` 36/36, wiring green.
+- [ ] `ctest` 37/37, wiring green.
