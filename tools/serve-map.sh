@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Stage the memory map for MkDocs and serve it.
 #
 #   tools/serve-map.sh                 serve at 127.0.0.1:8765 (default)

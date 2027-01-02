@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Acceptance harness for the PlayOS memory map.
 # Fails (non-zero) on a broken invariant; warns on something worth a look.
 # Run from anywhere: paths are resolved relative to this script.

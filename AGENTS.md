@@ -1,3 +1,5 @@
+> **License:** see [`README.md`](README.md) `## License`, `LICENSE` and `NOTICE`/`THIRD_PARTY_NOTICES.md`.
+
 # AGENTS.md — playos-memorymap
 
 > **scope** entry point and routing rules for the PlayOS memory map ·

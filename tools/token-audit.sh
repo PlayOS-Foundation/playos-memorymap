@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Per-file cost of the memory map, measured in bytes and estimated tokens (bytes / 4).
 # Copy the numbers into AGENTS.md §3 when they move; check-map.sh warns on drift.
 set -uo pipefail

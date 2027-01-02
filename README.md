@@ -53,3 +53,7 @@ tools/           check-map.sh (acceptance), token-audit.sh (cost)
 
 Repo-specific build and editing rules live in each repo's `AGENTS.md` (`playos-init` has none —
 see `06-conventions.md`; this repo's router is [`AGENTS.md`](AGENTS.md)).
+
+## License
+
+Licensed under **CC BY 4.0** — see [`LICENSE`](LICENSE): for docs; scripts/tools and CSS are MIT (`LICENSE-CODE`).
