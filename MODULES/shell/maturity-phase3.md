@@ -1,8 +1,8 @@
 # playos-shell — Phase 3 sprint write-ups
 
 > **scope** detailed write-ups for the five Phase 3 (Wave 3) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (realigned after P2 + S154 licensing) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
-> **cost** ~4.0k tokens
+> **last-verified** 2027-01-02 (realigned after P2 + S154; P3-S1 implementation-ready) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
+> **cost** ~5.3k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
 [`maturity-phase1.md`](maturity-phase1.md) and [`maturity-phase2.md`](maturity-phase2.md).
@@ -22,54 +22,119 @@ deliverables — `shell-verify` CI + `add_shell_test()` helper (P1-S6), `shell_t
 **Goal:** move screen-trapped logic into pure, host-testable models so regression coverage grows
 beyond the 37 existing model suites.
 
-**Evidence:**
-- Installer: P1-S1 moved the scan into `src/shell_probes.c` — `installer_is_virtual()`
-  (`:208`), `installer_read_text()` (`:223`), `installer_boot_disk()` (`:268`) and
-  `installer_disks_run()` (`:297`) mix `/sys/block` I/O with selection rules (virtual names,
-  boot-disk skip, removable skip, `sectors*512`, `"model - N GB"` label via decimal GB) — none
-  host-tested.
-- Gallery: `screen_gallery.c:66` `entry_path()`, `:166` `name_trim()`, `:186` `move_entry_to()`,
-  `:318` `delete_album()` — album/target path logic untested (only `gallery_scan` is covered by
-  `test_gallery`).
-- Recovery: **done in P1-S1** — the tail parser is now pure `shell_tail_parse()` in
-  `src/io_util.c` (used by `recovery_log_tail()` and the cached content view) and covered by
-  `tests/test_shell_probe.c`; no remaining extraction work here.
-- Users: `screen_users.c:262` `users_name_trim()`, `:282` `users_name_ok()` (length 1–32,
-  non-control) untested.
-- System: `screen_system.c:158-288` (System `:158-262`, Power `:264-288`) item count/label/value
-  tables.
+**Covers:** D3 (models) · **Status:** placeholder — **implementation-ready (reviewed
+2027-01-02)**; not scheduled. **Sequencing:** after Phase 2; independent of P3-S2..S5.
 
-**Work packages:**
-- **P3-S1-T1 Installer model.** Extract the name/boot-disk/removable filters and label
-  formatting into a pure module (e.g. `installer_model.c/.h`); the probe job
-  `installer_disks_run()` in `src/shell_probes.c` (P1-S1) feeds it sysfs values. Tests: virtual
-  names, boot-disk skip, removable skip, GB label formatting, bounds.
-- **P3-S1-T2 Gallery path ops.** Extract `entry_path`, `name_trim`, target-path construction and
-  album-name validation into a pure module. Tests: traversal rejection (`..`, `/`), empty/trimmed
-  names, album vs root paths, truncation/buffer bounds.
-- **P3-S1-T3 Recovery log tail — done in P1-S1.** `shell_tail_parse()` (`src/io_util.c`) is the
-  pure tail→lines ring buffer used by `recovery_log_tail()` and the cached content view;
-  `tests/test_shell_probe.c` covers >8 KB tail handling, 16-line ordering, blank-line skipping,
-  long lines and empty input. No remaining task; keep the coverage when the screen changes.
-- **P3-S1-T4 Users name validation.** Extract `users_name_trim`/`users_name_ok` (or
-  `shell_profile_name_valid`) to a pure module with tests (empty, 33 chars, control chars,
-  whitespace trimming, byte policy).
-- **P3-S1-T5 System item tables.** Extract pure label/value rows/actions where feasible; tests
-  for counts and strings; keep IPC calls in the screen.
-- **P3-S1-T6 Suite registration.** Register the new suites through the `add_shell_test()` helper
-  from P1-S6 (it exists now and applies `-UNDEBUG`/`-Werror`/sanitizers automatically); the tree
-  currently has 37 suites — `shell_probe` (P1-S1), `fd_table` (P1-S2), `render_math` (P1-S3),
-  `hold_confirm` (P1-S5), `motion` (P2-S3) and `screen_registry` (P2-S4) were added and
-  `xmb_layout` was removed in P1-S4.
+**Evidence (2027-01-02):**
+- Installer (`src/shell_probes.c`): `installer_is_virtual()` (`:208`), `installer_read_text()`
+  (`:223`), `installer_base_name()` (`:242`), `installer_boot_disk()` (`:268`) and
+  `installer_disks_run()` (`:297`) mix `/sys/block`+`/proc/mounts` I/O with selection rules
+  (virtual prefixes, boot-disk skip, removable skip, `sectors*512`, `"model - N GB"` decimal GB)
+  — none host-tested.
+- Gallery (`src/screen_gallery.c`): `entry_path()` (`:66`), `name_trim()` (`:166`),
+  `move_entry_to()` (`:186`) and `delete_album()` (`:318`) hold album/root path and album-name
+  logic; more `s->gallery.dir` paths are open-coded at `:101,127,195-200,251,261,272,302-304,
+  334-335,342,430`; only `gallery_scan` is covered by `test_gallery`.
+- Recovery: **done in P1-S1** — `shell_tail_parse()` in `src/io_util.c` (used by
+  `recovery_log_tail()` and the cached content view) is covered by `tests/test_shell_probe.c`
+  (>8 KB tail, 16-line ordering, blank skipping, long lines, empty input); no remaining work.
+- Users (`src/screen_users.c:262,282`): `users_name_trim()`/`users_name_ok()` (1–32 bytes,
+  rejects control chars) are untested.
+- System (`src/screen_system.c:145-288`): static `k_system_labels[11]`/`k_power_labels[3]`,
+  `screen_system_item_{count,label,value}()` (count calls `screen_developer_available()` at
+  `screen_developer.c:31`, which uses `access()`; values switch on `s->update_flow`,
+  `session_mode`, install/screenshot/account/profile fields) and `screen_power_item_*()`.
+
+**Decisions locked:**
+1. **Installer model (`src/installer_model.[ch]`, pure).** Extract:
+   - `int installer_model_is_virtual(const char *name);` (same prefixes; NULL/empty → 1)
+   - `void installer_model_base_name(const char *dev, char *out, size_t out_sz);` (strip path,
+     trailing partition digits and the `p` separator: `nvme0n1p2`→`nvme0n1`, `sda3`→`sda`,
+     `mmcblk0p1`→`mmcblk0`; preserve current behaviour)
+   - `int installer_model_boot_disk(const char *mounts_text, char *out, size_t out_sz);`
+     (two passes in order `/data` then `/` over `/proc/mounts` text, only `/dev/*` devices,
+     base-name; returns 1 when found)
+   - `int installer_model_disk_eligible(const char *name, const char *boot_disk,
+     const char *removable_text);` (rejects hidden `.`, virtual, boot disk, removable `"1"`)
+   - `void installer_model_label(const char *model, unsigned long long sectors, char *out,
+     size_t out_sz);` (empty model → `"disk"`, `sectors*512` / 1e9 decimal GB, `"%s - %llu GB"`)
+   `installer_read_text()` and the `/sys/block` walk stay in `shell_probes.c`;
+   `installer_boot_disk()` reads `/proc/mounts` into a bounded buffer and calls the pure parser;
+   `installer_disks_run()` uses eligibility + label (paths/labels identical).
+2. **Gallery paths (extend `src/gallery_scan.[ch]`; no new suite).** Add
+   `void gallery_trim_name(const char *in, char *out, size_t out_sz);`,
+   `int gallery_album_name_normalize(const char *raw, char *out, size_t out_sz);` (trim +
+   `gallery_album_name_valid`), `void gallery_entry_path(const char *root, const char *album,
+   const char *name, char *out, size_t out_sz);` (`root/album/name` or `root/name`) and
+   `void gallery_album_path(const char *root, const char *album, char *out, size_t out_sz);`;
+   include `<stddef.h>` for `size_t`. Replace `entry_path`/`name_trim` and every open-coded
+   path above; `move_entry_to`/`delete_album` keep `stat`/`rename`/`rmdir`/`rescan`.
+   Extend `tests/test_gallery.c`: trim, album-name normalize/traversal (`..`, `/`, empty,
+   reserved), album vs root paths, truncation/buffer bounds.
+3. **User name (`src/user_name.[ch]`, pure).** Add `void user_name_trim(const char *in, char
+   *out, size_t out_sz);` and `bool user_name_valid(const char *name);` (1..32 bytes, rejects
+   `<0x20` and `0x7f`, UTF-8 high bytes allowed, NULL invalid); `screen_users.c` calls them and
+   deletes the statics; `tests/test_user_name.c` covers empty/1/32/33/control/NUL/whitespace/
+   UTF-8/buffer truncation.
+4. **System model (`src/system_model.[ch]`, pure).** Add `struct system_item_inputs` snapshot
+   (`session_mode`; update phase/version/percent/error/applied/bundle scanning+found; install
+   checking/present; screenshot_enabled; account linked/reauth/name; profile signed_in/name;
+   battery_percent for power) and pure functions `system_item_count(bool developer_available)`,
+   `system_item_label(int item, bool developer_available)`,
+   `system_item_value(const struct system_item_inputs *, int item, char *out, size_t outsz)`,
+   `system_power_item_count(void)`, `system_power_item_label(int item)`,
+   `system_power_item_value(int battery_percent, int item, char *out, size_t outsz)`.
+   `system_model.h` includes `update_flow.h` for phase constants only. `screen_system.c` keeps
+   `screen_*` wrappers (build snapshot from `s`/`s->update_flow`/`s->account_ui`/
+   `s->power_info`, `screen_developer_available()` for count/label) and all actions/IPC/toasts/
+   modals; `tests/test_system_model.c` covers counts 11/12, labels/out-of-range, each update
+   phase, session `unavailable`, items 4/8/9/10, account linked/reauth/unlinked, profile names,
+   power count/labels/battery values.
+5. **Recovery tail:** no new work; keep `shell_tail_parse()`/`test_shell_probe` coverage.
+6. **Suites/registration.** New suites `installer_model`, `user_name`, `system_model` via
+   `add_shell_test()`; `gallery` and `shell_probe` extend in place. Add the three pure `.c`
+   files to `SHELL_SOURCES`. `ctest` 37 → 40/40; `check-test-flags` 36 → 39 executable targets;
+   update `AGENTS.md` suite list/count and memorymap counts.
+
+**Work packages (not started):**
+- **P3-S1-T1 Installer model.** `installer_model.[ch]` + `shell_probes.c` adoption +
+  `test_installer_model.c`.
+- **P3-S1-T2 Gallery paths.** Extend `gallery_scan.[ch]`, migrate `screen_gallery.c` path/
+  name sites, extend `test_gallery.c`.
+- **P3-S1-T3 Recovery tail.** Done in P1-S1; retain coverage.
+- **P3-S1-T4 Users name.** `user_name.[ch]` + `screen_users.c` adoption + `test_user_name.c`.
+- **P3-S1-T5 System model.** `system_model.[ch]` + `screen_system.c` wrappers +
+  `test_system_model.c`.
+- **P3-S1-T6 Registration/docs.** CMake sources/tests, counts, `AGENTS.md`, memorymap.
 
 **Acceptance criteria:**
-- [ ] Each named function lives in a pure host-testable module and the screen calls it (no
-      duplicated inline logic).
-- [ ] New suites cover normal/boundary/negative cases for installer filters+labels, gallery
-      paths/names, users names and system row tables (recovery tail order is already covered by
-      P1-S1's `shell_probe` suite).
-- [ ] No behavioural change (labels/paths identical); `ctest` green with the new suites;
-      `check-screen-wiring.sh` passes.
+- [ ] Named functions live in pure modules (`installer_model`, `gallery_scan`, `user_name`,
+  `system_model`); screens call them with no duplicated inline logic.
+- [ ] No behavioural change: installer paths/labels/filtering and gallery paths/names are
+  byte-identical for existing inputs; system labels/values match all current branches; IPC/
+  actions stay in screens.
+- [ ] New/extended suites cover normal/boundary/negative cases for all four areas; recovery tail
+  stays covered by `shell_probe`.
+- [ ] `ctest` 40/40, wiring OK (24), `check-test-flags` OK (39), `PLAYOS_WERROR=ON` clean.
+
+**Verification:** clean + `PLAYOS_WERROR=ON` build; `ctest` 40/40; `check-screen-wiring.sh`;
+`check-test-flags.sh build/compile_commands.json`; grep audit confirms no
+`installer_is_virtual`/`users_name_*`/`name_trim` duplicates in screens and no `snprintf`
+gallery paths outside `gallery_scan.c`; debug/session smoke of Installer disk list, Gallery
+albums/move/delete, Users add/rename and System/Power screens.
+
+**Gotchas:** keep `installer_model` free of `shell.h`/I/O; preserve `/proc/mounts` `/data`-before-
+`/` order and current `installer_base_name` behaviour; gallery paths keep 512-byte buffers intact
+and reject traversal through `gallery_album_name_valid`; `system_item_value` snapshot must copy
+`update_flow.version`/`error` strings before calling; `screen_developer_available()` stays in
+the screen wrapper; test targets compile without `-Wno-unused-parameter`; update counted suite
+lists in `AGENTS.md` and memory-map docs when adding the three suites.
+
+**Risk:** low–medium — mechanical extraction; compare labels/paths against current outputs in
+tests before deleting inline code.
+
+**Required repositories:** `playos-shell` (code, tests, `AGENTS.md`), `playos-refdistro`
+(pin), `playos-memorymap` (status).
 
 ---
 
