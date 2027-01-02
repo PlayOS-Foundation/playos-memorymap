@@ -21,7 +21,7 @@ game transition — init spawns it once and restarts it only if it crashes.
 Rendering is Raylib 6.0 through the custom PlayOS Wayland/EGL backend
 (`external/raylib/src/platforms/rcore_playos.c`), with frame-callback 60 Hz pacing. The shell
 has no LVGL layer since Sprint 28/ADR-0014 (`playos-lvgl` serves only the overlay OSK).
-Current tree: 153 C/header files, ~42.0k lines (41959) in `src/` + `include/`, 40 host test suites,
+Current tree: 155 C/header files, ~42.1k lines (42073) in `src/` + `include/`, 41 host test suites,
 fonts (96-codepoint subset TTFs generated from `tools/fonts/full/`), icons and library covers under
 `assets/` (plus retained `assets/media_bar/icons/` fallback).
 
@@ -98,10 +98,11 @@ graph LR
 | `src/render_math.c/.h` | P1-S3 pure gradient-span / uniform-validation shader helpers |
 | `src/hold_confirm.c/.h` | P1-S5 pure hold-to-confirm timing model (`shell_hold_confirm_*`) |
 | `src/motion.c/.h` | P2-S3 pure reduce-motion easing helper (`shell_motion_ease`); `shell_motion_enabled()` in `include/shell.h` |
+| `src/time_policy.c/.h` | P3-S4 pure suspend/resume clock helper (`shell_resume_suspend_seconds`, BOOTTIME−MONOTONIC threshold > 1.0 s) |
 | `src/shell_screens.c/.h` + `shell_screens.def` | P2-S4 single screen descriptor registry (one `SHELL_SCREEN` row per enum screen + plain debug aliases) and lookup dispatch (`shell_screen_*`) |
 | `src/installer_model.c/.h`, `user_name.c/.h`, `system_model.c/.h` | P3-S1 pure installer disk filter/label rules, profile name trim/validation and System/Power item labels/values |
 | `assets/` | subset TTFs (Inter, Space Grotesk, PlayOS Sans/Mono, Ubuntu derivative PlayOS, Space Mono; `assets/fonts/README`), XMB icons + boot logo SVG (`assets/xmb/boot/playos-logo.svg`) + 12 original library covers, README/LICENSE files |
-| `docs/stitch-screen-contract.md`, `tools/check-screen-wiring.sh`, `tools/check-test-flags.sh`, `tools/smoke-session.py`, `tools/subset-fonts.sh` + `tools/font-codepoints.txt` + `tools/fonts/full/`, `.github/workflows/{shell-verify,license}.yml` | Stitch ↔ shell naming/token/component contract, screen skeleton/gap register, 24-screen wiring guard (ctest `screen_wiring`), `-UNDEBUG` audit, headless Weston session smoke harness (P3-S2), deterministic font subsetting + license gate (P3-S3) and CI (verify/werror/sanitize/smoke + license) |
+| `docs/stitch-screen-contract.md`, `tools/check-screen-wiring.sh`, `tools/check-test-flags.sh`, `tools/session_harness.py`, `tools/smoke-session.py` (+ `--resume-sim`), `tools/soak-session.py`, `tools/subset-fonts.sh` + `tools/font-codepoints.txt` + `tools/fonts/full/`, `.github/workflows/{shell-verify,license}.yml` | Stitch ↔ shell naming/token/component contract, screen skeleton/gap register, 24-screen wiring guard (ctest `screen_wiring`), `-UNDEBUG` audit, headless Weston smoke/soak harnesses (P3-S2/P3-S4), deterministic font subsetting + license gate (P3-S3) and CI (verify/werror/sanitize/smoke + license) |
 | `protocols/playos-v1.xml` | mirror of the canonical XML in `playos-runtime` |
 
 ## Interfaces
@@ -130,12 +131,15 @@ graph LR
 ```sh
 # libplayos + trusted IPC runtime must be discoverable first
 cmake -B build -DBUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON && cmake --build build -j$(nproc)
-ctest --test-dir build --output-on-failure     # 40/40 host suites
+ctest --test-dir build --output-on-failure     # 41/41 host suites
 bash tools/check-screen-wiring.sh && bash tools/check-test-flags.sh build/compile_commands.json
 bash tools/check-license.sh && bash tools/subset-fonts.sh --check
 # headless shell smoke (P3-S2; needs host session payload + weston; parks if missing)
 python3 tools/smoke-session.py --playos ../playos-tools/sdk/bin/playos \
      --sdk-root ../playos-tools/sdk --out smoke-artifacts
+python3 tools/smoke-session.py --screens home --resume-sim 30 --out smoke-artifacts/resume
+python3 tools/soak-session.py --duration 120 --out soak-artifacts \
+     --playos ../playos-tools/sdk/bin/playos --sdk-root ../playos-tools/sdk
 # target package (ROG Ally rootfs)
 make -C ../playos-refdistro/buildroot BR2_EXTERNAL=../playos-refdistro/br2-external \
      O=../playos-refdistro/output/ally playos-shell
@@ -145,9 +149,12 @@ python3 ../playos-tools/tools/playos-dev/playos_dev.py --host <ally> deploy \
      --assets ../playos-refdistro/output/ally/target/usr/share/playos-shell/assets
 ```
 
-Host suites: `library_view theme timezone settings gallery update_flow transition downloads
-shader_compat sdf_math svg layout_math hold_confirm library_model home_model json_util shell_state
-hud_model icons screen_wiring perf_stats`. Verification on device: [`../../RECIPES/05-verify-on-ally.md`](../../RECIPES/05-verify-on-ally.md);
+Host suites (41): `library_view theme timezone settings gallery update_flow transition downloads
+store_model store_icons shader_compat layout_math library_model shell_paths shell_probe
+fd_table render_math hold_confirm motion time_policy screen_registry installer_model user_name
+system_model storage_model json_util shell_state home_model hud_model icons sdf_math svg
+screen_wiring dev_model bt_model settings_hub cloud_models cloud_data cloud_worker perf_stats
+account_qr`. Verification on device: [`../../RECIPES/05-verify-on-ally.md`](../../RECIPES/05-verify-on-ally.md);
 debug screens via `PLAYOS_DEBUG_SCREEN=<name>` (dev file `/data/config/shell-debug-screen`).
 
 ## State and invariants
@@ -212,6 +219,12 @@ Allowed exceptions (bounded, documented) after the P1-S1 sweep:
 
 ## Traps and known gaps
 
+- **Suspend time policy (P3-S4)**: `elapsed_time`, pacing and UI timers are `CLOCK_MONOTONIC`
+  (awake time; they pause in s2idle); `shell_resume_check()` detects resume from the
+  BOOTTIME−MONOTONIC delta (`src/time_policy.c`), resets retry/refresh timers and cancels
+  holds/confirms. `PLAYOS_DEBUG_RESUME_S` simulates one resume; `PLAYOS_PERF_FORCE=1` is
+  session-only. Idle frames are ~1 fps, so soak p95 budget is 1500 ms and idle fps is read
+  from the last PERF window.
 - **Fonts are 96-codepoint subsets**: `assets/fonts` + root Silkscreen are generated by
   `tools/subset-fonts.sh` from `tools/fonts/full/` using `tools/font-codepoints.txt`; adding a
   glyph/codepoint means updating the list and running `--update`, and IBM Plex/Ubuntu faces
