@@ -17,8 +17,8 @@ screens, token convergence, PERF scene attribution, scoped busy hooks, Settings 
 | C Errors/robustness | **B** | Shared tolerant `json_util` replaces six readers, bounded screencopy, hold-to-confirm, timeout-bounded frame callback, fallback fonts; SHELL-05 blocking mount/sysfs scan on screen enter remains open. |
 | D Resource mgmt | **B−** | Bounded buffers and explicit texture/font fallbacks; startup fallback fd leak fixed (S70), Gallery GPU handles unloaded/reset; cover/icon caches are process-lifetime by design. |
 | E Consistency | **B** | One token header, one theme descriptor registry, shared `ui_chrome` helpers, explicit `shell_switch_screen`; legacy Media Bar removed; System modal uses UI roles/theme and the shell build is warning-free (S74). |
-| F Testability | **B−** | 37 host suites cover pure models/helpers (`store_model`, `downloads` incl. QUEUED/fields, `library_model`, `shell_state`, `update_flow`, `transition`, `hud_model`, `hold_confirm`, `motion`, `screen_registry`, `home_model`, `perf_stats`, `layout_math`, `json_util`, `gallery`, `settings`, `theme`, `timezone`, `icons`, `shader_compat`, `sdf_math`, `svg`, `screen_wiring`, `library_view`, dev/bt/settings/cloud models); screen drawing/evdev/loop still mostly device-verified. |
-| G Docs | **B+** | `AGENTS.md` and memory-map refreshed for OpenXMB, token kit, state ownership, scene PERF and the 37 suites; `Sprint-74.md` closed residual polish (modal roles, stale comment, 23 warnings). |
+| F Testability | **B−** | 40 host suites cover pure models/helpers (`store_model`, `downloads` incl. QUEUED/fields, `library_model`, `shell_state`, `update_flow`, `transition`, `hud_model`, `hold_confirm`, `motion`, `screen_registry`, `installer_model`, `user_name`, `system_model`, `home_model`, `perf_stats`, `layout_math`, `json_util`, `gallery`, `settings`, `theme`, `timezone`, `icons`, `shader_compat`, `sdf_math`, `svg`, `screen_wiring`, `library_view`, dev/bt/settings/cloud models); screen drawing/evdev/loop still mostly device-verified. |
+| G Docs | **B+** | `AGENTS.md` and memory-map refreshed for OpenXMB, token kit, state ownership, scene PERF and the 40 suites; `Sprint-74.md` closed residual polish (modal roles, stale comment, 23 warnings). |
 
 Overall **B−** (up from C+): structure/consistency/testability improved through S68–S73;
 remaining debt is UI/loop test coverage (SHELL-01) and blocking scans on enter (SHELL-05).
@@ -29,7 +29,7 @@ remaining debt is UI/loop test coverage (SHELL-01) and blocking scans on enter (
   perf-profile names, `library_model`/`home_model`, `perf_stats` golden vectors + scene reset,
   `layout_math` pure geometry, `json_util`, `shell_screen_state` resets,
   `icon_registry`, `gallery_scan`, `settings`, `timezone`, `theme`, `transition`, `downloads`,
-  `shader_compat`, `sdf_math`, `svg` — 37 suites, 100% host pass.
+  `shader_compat`, `sdf_math`, `svg` — 40 suites, 100% host pass.
 - **Hardware quirks documented at the line they bite**: Ally momentary reserved-key taps,
   late ALC294/CS35L41 card with retry, EDID preferred timing for 120 Hz, `/EFI` not the boot
   disk, one-byte-too-many `boot.json` fix, virtual-pad `TR`/`TL` mapping.

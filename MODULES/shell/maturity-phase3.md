@@ -1,7 +1,7 @@
 # playos-shell — Phase 3 sprint write-ups
 
 > **scope** detailed write-ups for the five Phase 3 (Wave 3) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (realigned after P2 + S154; P3-S1 implementation-ready) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
+> **last-verified** 2027-01-02 (realigned after P2 + S154; P3-S1 implemented) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
 > **cost** ~5.3k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
@@ -20,10 +20,10 @@ deliverables — `shell-verify` CI + `add_shell_test()` helper (P1-S6), `shell_t
 ## P3-S1 — Pure-model extraction and host tests
 
 **Goal:** move screen-trapped logic into pure, host-testable models so regression coverage grows
-beyond the 37 existing model suites.
+beyond the pre-sprint 37 model suites (now 40).
 
-**Covers:** D3 (models) · **Status:** placeholder — **implementation-ready (reviewed
-2027-01-02)**; not scheduled. **Sequencing:** after Phase 2; independent of P3-S2..S5.
+**Covers:** D3 (models) · **Status:** implemented 2027-01-02 (`playos-shell` `b66e69f`, pin
+`playos-refdistro` `407eb6a`). **Sequencing:** after Phase 2; independent of P3-S2..S5.
 
 **Evidence (2027-01-02):**
 - Installer (`src/shell_probes.c`): `installer_is_virtual()` (`:208`), `installer_read_text()`
@@ -96,7 +96,7 @@ beyond the 37 existing model suites.
    files to `SHELL_SOURCES`. `ctest` 37 → 40/40; `check-test-flags` 36 → 39 executable targets;
    update `AGENTS.md` suite list/count and memorymap counts.
 
-**Work packages (not started):**
+**Work packages (done):**
 - **P3-S1-T1 Installer model.** `installer_model.[ch]` + `shell_probes.c` adoption +
   `test_installer_model.c`.
 - **P3-S1-T2 Gallery paths.** Extend `gallery_scan.[ch]`, migrate `screen_gallery.c` path/
@@ -108,33 +108,31 @@ beyond the 37 existing model suites.
 - **P3-S1-T6 Registration/docs.** CMake sources/tests, counts, `AGENTS.md`, memorymap.
 
 **Acceptance criteria:**
-- [ ] Named functions live in pure modules (`installer_model`, `gallery_scan`, `user_name`,
+- [x] Named functions live in pure modules (`installer_model`, `gallery_scan`, `user_name`,
   `system_model`); screens call them with no duplicated inline logic.
-- [ ] No behavioural change: installer paths/labels/filtering and gallery paths/names are
+- [x] No behavioural change: installer paths/labels/filtering and gallery paths/names are
   byte-identical for existing inputs; system labels/values match all current branches; IPC/
   actions stay in screens.
-- [ ] New/extended suites cover normal/boundary/negative cases for all four areas; recovery tail
+- [x] New/extended suites cover normal/boundary/negative cases for all four areas; recovery tail
   stays covered by `shell_probe`.
-- [ ] `ctest` 40/40, wiring OK (24), `check-test-flags` OK (39), `PLAYOS_WERROR=ON` clean.
+- [x] `ctest` 40/40, wiring OK (24), `check-test-flags` OK (39), `PLAYOS_WERROR=ON` clean.
 
-**Verification:** clean + `PLAYOS_WERROR=ON` build; `ctest` 40/40; `check-screen-wiring.sh`;
-`check-test-flags.sh build/compile_commands.json`; grep audit confirms no
-`installer_is_virtual`/`users_name_*`/`name_trim` duplicates in screens and no `snprintf`
-gallery paths outside `gallery_scan.c`; debug/session smoke of Installer disk list, Gallery
-albums/move/delete, Users add/rename and System/Power screens.
+**Implementation (2027-01-02):** `playos-shell` `b66e69f`, pin `playos-refdistro` `407eb6a`:
+added pure `installer_model.[ch]` (virtual/base-name/mounts boot-disk/eligibility/label) wired
+into `shell_probes.c`; extended `gallery_scan.[ch]` with trim/normalize/entry/album path
+helpers and migrated all `screen_gallery.c` path sites; added `user_name.[ch]` (trim/valid) with
+`screen_users.c` adoption; added `system_model.[ch]` (`system_item_inputs` snapshot, labels/
+values, power helpers) with `screen_system.c` wrappers (actions/IPC stay in screen); three new
+`add_shell_test()` suites plus extended `test_gallery`. Verification: clean + `PLAYOS_WERROR=ON`
+build, `ctest` 40/40, wiring OK (24), flag audit OK (39), zero warnings; grep audit shows no
+duplicated installer/user-name helpers or gallery path `snprintf`s in screens. **Parked:**
+debug/session smoke of Installer disk list, Gallery albums/move/delete, Users add/rename and
+System/Power screens.
 
-**Gotchas:** keep `installer_model` free of `shell.h`/I/O; preserve `/proc/mounts` `/data`-before-
-`/` order and current `installer_base_name` behaviour; gallery paths keep 512-byte buffers intact
-and reject traversal through `gallery_album_name_valid`; `system_item_value` snapshot must copy
-`update_flow.version`/`error` strings before calling; `screen_developer_available()` stays in
-the screen wrapper; test targets compile without `-Wno-unused-parameter`; update counted suite
-lists in `AGENTS.md` and memory-map docs when adding the three suites.
-
-**Risk:** low–medium — mechanical extraction; compare labels/paths against current outputs in
-tests before deleting inline code.
-
-**Required repositories:** `playos-shell` (code, tests, `AGENTS.md`), `playos-refdistro`
-(pin), `playos-memorymap` (status).
+**Gotchas:** `installer_model` stays I/O-free (caller passes mounts text/sysfs strings);
+`/proc/mounts` `/data`-before-`/` order preserved; `system_model` snapshots `update_flow`
+strings before the call; `screen_developer_available()` stays in the wrapper; new test targets
+compile without `-Wno-unused-parameter`.
 
 ---
 
@@ -227,7 +225,7 @@ subsetting.
 - [ ] Font subsetting reduces asset payload measurably (record numbers); the shell renders
       identically (screenshots/fallback check).
 - [ ] Retained fallback assets justified; the extended license gate runs in CI.
-- [ ] `ctest` 37/37, wiring green; build/install unaffected.
+- [ ] `ctest` 40/40, wiring green; build/install unaffected.
 
 ---
 
@@ -273,7 +271,7 @@ evidence for long-running sessions.
 - [ ] Frame pacing remains correct after resume; idle/fps policy unchanged.
 - [ ] Soak/perf run recorded with duration/screens/metrics against documented thresholds; no
       crash or leak trend.
-- [ ] `ctest` 37/37; docs (module page/AGENTS) updated for the clock policy.
+- [ ] `ctest` 40/40; docs (module page/AGENTS) updated for the clock policy.
 
 ---
 
@@ -319,4 +317,4 @@ the glyph pipeline.
 - [ ] Glyph pipeline renders the chosen charset (sample evidence); subsetting includes those
       codepoints.
 - [ ] Pseudo-locale/overflow check exists (dev-only); host test covers lookup and formatting.
-- [ ] `ctest` 37/37, wiring green, zero warnings.
+- [ ] `ctest` 40/40, wiring green, zero warnings.

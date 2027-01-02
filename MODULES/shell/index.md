@@ -21,7 +21,7 @@ game transition — init spawns it once and restarts it only if it crashes.
 Rendering is Raylib 6.0 through the custom PlayOS Wayland/EGL backend
 (`external/raylib/src/platforms/rcore_playos.c`), with frame-callback 60 Hz pacing. The shell
 has no LVGL layer since Sprint 28/ADR-0014 (`playos-lvgl` serves only the overlay OSK).
-Current tree: 147 C/header files, ~41.7k lines (41664) in `src/` + `include/`, 37 host test suites,
+Current tree: 153 C/header files, ~42.0k lines (41959) in `src/` + `include/`, 40 host test suites,
 fonts/icons/library covers under `assets/` (plus retained `assets/media_bar/icons/` fallback).
 
 ## Boundaries
@@ -91,13 +91,14 @@ graph LR
 | `src/screen_library.c` | installed-game loader: scans `/data/games`, validates manifests, icons, playtime/favorites/search helpers |
 | `src/screen_settings.c`, `screen_gallery.c`, `screen_game_detail.c`, `screen_about.c`, `screen_time.c`, `screen_recovery.c`, `screen_installer.c` | classic screens (enter/update/draw; Recovery/Installer static backdrop) |
 | `src/shell_hud.c`, `shell_icons.c`, `icon_registry.c`, `hud_model.c` | top HUD + icons + perf-profile name helper (`hud_perf_name`) |
-| `src/json_util.c/.h`, `perf_stats.c/.h`, `update_flow.c`, `settings.c`, `gallery_scan.c`, `library_view.c`, `timezone.c`, `gamepad_db.c`, `screencopy.c` | shared/tested helpers and hardware boundaries |
+| `src/json_util.c/.h`, `perf_stats.c/.h`, `update_flow.c`, `settings.c`, `gallery_scan.c` (incl. P3-S1 path helpers), `library_view.c`, `timezone.c`, `gamepad_db.c`, `screencopy.c` | shared/tested helpers and hardware boundaries |
 | `src/shell_probe.c/.h`, `src/shell_probes.c`, `src/io_util.c/.h` | P1-S1 one-shot async probe worker + update-bundle / install-payload / installer-disk jobs and pure tail-parse / free-space / bundle-version helpers |
 | `src/fd_table.c/.h` | P1-S2 path-keyed reserved-evdev fd table (dedup / close-all) |
 | `src/render_math.c/.h` | P1-S3 pure gradient-span / uniform-validation shader helpers |
 | `src/hold_confirm.c/.h` | P1-S5 pure hold-to-confirm timing model (`shell_hold_confirm_*`) |
 | `src/motion.c/.h` | P2-S3 pure reduce-motion easing helper (`shell_motion_ease`); `shell_motion_enabled()` in `include/shell.h` |
 | `src/shell_screens.c/.h` + `shell_screens.def` | P2-S4 single screen descriptor registry (one `SHELL_SCREEN` row per enum screen + plain debug aliases) and lookup dispatch (`shell_screen_*`) |
+| `src/installer_model.c/.h`, `user_name.c/.h`, `system_model.c/.h` | P3-S1 pure installer disk filter/label rules, profile name trim/validation and System/Power item labels/values |
 | `assets/` | fonts (Inter, Space Grotesk, Ubuntu, Space Mono; OFL/UFL), XMB icons + boot logo SVG (`assets/xmb/boot/playos-logo.svg`) + 12 library covers, README/LICENSE files |
 | `docs/stitch-screen-contract.md`, `tools/check-screen-wiring.sh`, `tools/check-test-flags.sh`, `.github/workflows/shell-verify.yml` | Stitch ↔ shell naming/token/component contract, screen skeleton/gap register, 24-screen wiring guard (ctest `screen_wiring`), `-UNDEBUG` audit and CI (verify/werror/sanitize) |
 | `protocols/playos-v1.xml` | mirror of the canonical XML in `playos-runtime` |
@@ -128,7 +129,7 @@ graph LR
 ```sh
 # libplayos + trusted IPC runtime must be discoverable first
 cmake -B build -DBUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON && cmake --build build -j$(nproc)
-ctest --test-dir build --output-on-failure     # 37/37 host suites
+ctest --test-dir build --output-on-failure     # 40/40 host suites
 bash tools/check-screen-wiring.sh && bash tools/check-test-flags.sh build/compile_commands.json
 # target package (ROG Ally rootfs)
 make -C ../playos-refdistro/buildroot BR2_EXTERNAL=../playos-refdistro/br2-external \
