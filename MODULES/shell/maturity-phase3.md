@@ -1,8 +1,8 @@
 # playos-shell — Phase 3 sprint write-ups
 
 > **scope** detailed write-ups for the five Phase 3 (Wave 3) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P3-S1..S3 implemented; P3-S4..S5 realigned after P3-S3) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
-> **cost** ~11k tokens
+> **last-verified** 2027-01-02 (P3-S1..S3 implemented; P3-S4 implementation-ready; P3-S5 realigned after P3-S3) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
+> **cost** ~13k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
 [`maturity-phase1.md`](maturity-phase1.md) and [`maturity-phase2.md`](maturity-phase2.md).
@@ -465,63 +465,164 @@ texts; do not commit `smoke-artifacts/`.
 **Goal:** make timer behaviour across suspend explicit and correct, and establish soak/perf-budget
 evidence for long-running sessions.
 
-**Evidence (2027-01-02, after P3-S2/P3-S3):**
+**Covers:** D6 · **Status:** placeholder — **implementation-ready (reviewed 2027-01-02)**;
+not scheduled. **Sequencing:** after P3-S3; independent of P3-S5.
+
+**Evidence (2027-01-02, after P3-S3):**
 - Backend timing uses `CLOCK_MONOTONIC`: `external/raylib/src/platforms/rcore_playos.c:586-589`
-  `platform_now_s()` and `:735-739` `GetTime()`; MONOTONIC freezes during s2idle, so
+  `platform_now_s()` and `:735-739` `GetTime()`; frame pacing (`SwapScreenBuffer`) uses the same
+  monotonic clock (`platform_sleep_until` `clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME)`),
+  with a re-anchor guard (`now - deadline > 0.25`). MONOTONIC freezes during s2idle, so
   `elapsed_time`-driven timers pause while suspended. `s->elapsed_time` comes from MONOTONIC
-  (`main.c:972-975`, refreshed per frame at `:1688`/`:1975`) and drives `toast_until`,
-  `screen_change_until`, `screenshot_flash_until`/`screenshot_debounce_until`,
-  `install_stage_since`, `game_started_at`, `bg_anim_time`/`bg_anim_last` (`main.c:1916-1920`),
-  `last_input_activity`, `last_draw_time`, `s->ui_audio->next_retry` and the local
-  `downloads_next_save` cadence.
+  (`shell_refresh_elapsed()` `main.c:970-977`, refreshed per frame at `:1688`/`:1975`,
+  initialised `:1515`).
+- Full shell timer inventory (all `s->elapsed_time`-based unless noted):
+  - main: `toast_until`, `screen_change_until`, `screenshot_flash_until`,
+    `screenshot_debounce_until`, `bg_anim_time`/`bg_anim_last` (`main.c:1916-1920`),
+    `last_input_activity`, `last_draw_time`, `install_stage_since`, `game_started_at`, local
+    `downloads_next_save` cadence, `last_fps_time`.
+  - resume/status clocks (MONOTONIC): `shell_status_refresh()` 30 s (`last_status_refresh`,
+    `main.c:445-461`), `shell_clock_is_approximate()` 60 s static (`main.c:491-503`),
+    `screen_network.c` `now_s()` for `next_scan` 20 s / `next_status` 3 s, input local
+    latency/log throttles (`input.c:1172,1430`).
+  - retry/backoff: `ui_audio->next_retry` (MONOTONIC, 1 s), `input_reserved_retry_at` /
+    `input_touch_retry_at` (2 s cadence, `input.c:1252-1296`), `settings_bt_next_poll` (1 s),
+    `settings_storage_refresh_at` / `library_view.storage_refresh_at` (5 s),
+    `storage.poll_next` / `time.poll_next` (1 s / 0.5 s), `dev_next_poll` (1 s),
+    `account.next_poll` (1 s) / `account.deadline` (600 s), `settings.next_flush` (1 s
+    debounce), `store.last_refresh_at`, `store.op_started_at`.
+  - UI/confirm: splash `started_at`/`fade_started_at`, `shell_hold_confirm` `started_at`
+    (installer/recovery/gallery/users/system power & delete), `settings_bt_confirm_until`,
+    `gallery.confirm_kind`, `power_confirm`, `update_restart_confirm`, `recovery_confirm`,
+    `installer_confirm`, `touch_down`/`touch_down_at` (0.9 s tap latch),
+    `store_detail.message_at` / `store_sources.message_at` / `account.message_until` /
+    `account.next_state` / `recovery_scroll_next`, `downloads` item timestamps.
 - The shell already detects suspend via `CLOCK_BOOTTIME` advancing while `CLOCK_MONOTONIC`
-  stays frozen (`shell_audio_resume_check()`, `main.c:211-235`, S97 audio/evdev reinit) — so
-  resume detection and `elapsed_time` use different clocks (P2-S5 moved the retry/boot-delta
-  timers to `s->ui_audio->next_retry`/`boot_delta`).
-- Perf/soak tooling exists: PERF records (`perf_stats.c`, scene tags) gated at `main.c:1676` on
-  `/etc/playos/devd.enable` (absent in session mode, so sessions emit no PERF lines); devd
-  `profile`/`monitor`/`bench`, `playos-tools/tools/playos-dev/suites/shell-scenes.json` and
-  `smoke.json` with `baselines/ally-1080p-shell-scenes.json`; no soak script in the shell repo.
-- P3-S2 (2027-01-02, `857926a`) provides the headless Weston + isolated `PLAYOS_SESSION_ROOT`
-  lifecycle in `tools/smoke-session.py`; reuse/extract its helpers for session-based soak and
-  simulated-resume runs instead of adding a second launcher.
-- P3-S3 (2027-01-02, `806db3e`) confirmed that P3-S2 screenshots differ run-to-run in animated
-  screens (background waves/particles; e.g. `storage` 2,192 vs 28,947 diff pixels between
-  identical-payload runs), so soak/resume evidence must use metrics (CPU/RSS/fps/PERF, logs)
-  rather than screenshot hashes.
+  stays frozen (`shell_audio_resume_check()`, `main.c:211-235`, called at `:1794`) — threshold
+  `delta - boot_delta > 1.0`, logs `system resumed after %.1fs suspend`, calls
+  `shell_audio_shutdown()` and resets audio defaults. It does not reset any other timer/refresh
+  state, and there is no simulated-resume hook.
+- Perf/soak tooling: PERF records (`perf_stats.c`, scene tags) gated at `main.c:1676` on
+  `/etc/playos/devd.enable` (absent in session mode, so sessions emit no PERF lines); the
+  human `fps` line is logged every 5 s unconditionally (`main.c:2021-2026`, parseable by a
+  soak harness); devd `profile`/`monitor`/`bench`, `playos-tools/tools/playos-dev/suites/
+  shell-scenes.json` + `smoke.json` with `baselines/ally-1080p-shell-scenes.json`; no soak
+  script in the shell repo.
+- P3-S2 (`tools/smoke-session.py` + `smoke` CI job: headless Weston in a 0700 temp
+  `XDG_RUNTIME_DIR`, isolated `PLAYOS_SESSION_ROOT`, `playos session --screenshot --json`)
+  and P3-S3 (subset assets, `assets/fonts/README`) are in place. P3-S3 also confirmed
+  screenshots vary run-to-run in animated screens (background waves/particles; e.g. `storage`
+  2,192 vs 28,947 diff pixels between identical-payload runs), so soak/resume evidence must
+  use metrics/logs, not screenshot hashes. `session_mode` is set in `shell_init`
+  (`PLAYOS_SESSION=1` or `StatusReport session:true`, `main.c:1504-1506,1608-1609`).
+
+**Decisions locked:**
+1. **Clock policy = awake time (monotonic).** Keep `CLOCK_MONOTONIC` for `s->elapsed_time`,
+   the pacing clock and every UI timer: animations, toasts, screen-change/screenshot windows,
+   splash, hold-to-confirm progress, store/account deadlines and downloads timestamps pause
+   while suspended and resume where they left off. Do not switch `GetTime()`/pacing to
+   `CLOCK_BOOTTIME`; no timer may fire spuriously after resume. Pacing keeps its re-anchor
+   guard and must not emit a frame burst after a clock jump.
+2. **Resume detection + reset policy.** Add pure helper `src/time_policy.[ch]`:
+   `double shell_resume_suspend_seconds(double prev_boot_delta, double boot_delta)` (returns
+   `boot_delta - prev_boot_delta` when `prev > 0` and the jump is `> 1.0`, else `0`). Replace
+   `shell_audio_resume_check()` with `shell_resume_check()` using it; on resume log
+   `system resumed after %.1fs suspend`, keep the audio shutdown/defaults reset, and reset the
+   stale-while-asleep state: `input_reserved_retry_at=0`, `input_touch_retry_at=0`,
+   `last_status_refresh={0,0}`, `network.next_status=0`, `network.next_scan=0`,
+   `settings_bt_next_poll=0`, `settings_storage_refresh_at=0`,
+   `library_view.storage_refresh_at=0`, `storage.poll_next=0`, `time.poll_next=0`,
+   `dev_next_poll=0`, `account.next_poll=0`, `settings.next_flush=0`. Cancel in-progress
+   destructive/confirm state on resume (`shell_hold_confirm_reset`: `installer_hold`,
+   `recovery_hold`, `gallery.confirm_hold`, `users.power_hold`, `users.delete_hold`,
+   `power_hold`; clear `power_confirm`, `update_restart_confirm`, `recovery_confirm`,
+   `installer_confirm`, `gallery.confirm_kind`, `touch_down`, `touch_tap_pending`) so a held
+   button cannot complete across suspend. Long deadlines (`account.deadline`,
+   `store.op_started_at`, downloads timestamps, splash/toast windows) stay awake-time.
+3. **Simulated resume for host/session/CI verification.** Env `PLAYOS_DEBUG_RESUME_S=<seconds>`
+   (debug only; ignored when unset/≤0; one-shot shortly after entering the main loop) makes
+   `shell_resume_check()` take the resume path and log
+   `system resumed after %.1fs suspend (simulated)`. Never read/used on device evidence.
+4. **PERF in session for soak.** In `shell_loop`: `perf_on = access("/etc/playos/devd.enable")
+   == 0 || (s->session_mode && getenv("PLAYOS_PERF_FORCE") && PLAYOS_PERF_FORCE != "0")`.
+   Production/dev-image behaviour unchanged; soak sets `PLAYOS_PERF_FORCE=1` to get structured
+   `PERF {...}` scene records in `shell.log`.
+5. **Soak harness.** Extract the shared Weston + session lifecycle from
+   `playos-shell/tools/smoke-session.py` into `tools/session_harness.py` (smoke CLI unchanged)
+   and add stdlib-only `tools/soak-session.py`: options `--duration S` (default 300),
+   `--screens` (cycle, default `home,library,settings,store,network,system,about,storage`),
+   `--screen-interval S` (default 20), `--out soak-artifacts`, `--size 1920x1080`, `--playos`,
+   `--sdk-root`, `--keep`. One headless Weston; per screen an isolated `PLAYOS_SESSION_ROOT`
+   running `playos session --no-overlay --size WxH --timeout <segment>` with
+   `PLAYOS_DEBUG_SCREEN=<name>` and `PLAYOS_PERF_FORCE=1`; sample the `playos-shell`/
+   `playos-compositor` children (found via `runtime_dir/session.pid` + `/proc/<pid>/task/*/
+   children`) every 1 s from `/proc/<pid>/statm` (RSS) and `/proc/<pid>/stat` (CPU ticks);
+   parse `PERF`/`fps` lines from `shell.log`; write `report.json`
+   (`playos-shell-soak-v1`: duration, per-scene fps_avg/p50/p95, CPU%, RSS samples/growth,
+   crashes, thresholds). Pass thresholds: segment exits cleanly (CLI `ok`, rc 0, no
+   timeout/crash/restart), scene p95 frame ≤ 1000 ms, idle scenes (home/settings/about/storage
+   etc.) `0.5 ≤ fps ≤ 2.5`, RSS growth from the 15 s warm-up baseline ≤ 8 MB and final peak
+   within that bound; record metrics/logs only (never screenshot hashes).
+6. **CI.** Extend the `smoke` job in `.github/workflows/shell-verify.yml` (payload already
+   built): add `smoke-session.py --screens home --resume-sim 30 --out smoke-artifacts/resume`
+   (asserts the resume marker) and `soak-session.py --duration 120 --out soak-artifacts`;
+   upload both directories with `if: always()`. Keep the default 10-screen smoke run unchanged.
+7. **Suites/docs.** Add `src/time_policy.[ch]` to `SHELL_SOURCES` and
+   `tests/test_time_policy.c` via `add_shell_test()` (threshold boundaries, prev=0, negative,
+   zero) → `ctest` 41/41, `check-test-flags` 40 executable targets; update `AGENTS.md` suite
+   list, clock-policy/`docs` and README/tools notes. P3-S5's `strings` suite then lands at
+   `ctest` 42/42, flags 41.
 
 **Work packages:**
-- **P3-S4-T1 Timer inventory.** List every `elapsed_time`/`CLOCK_MONOTONIC`-driven timer above
-  and decide intended suspend behaviour per timer (pause vs continue: toasts/animations vs
-  retry/backoff, status refresh, screenshot flash, audio retry, download save cadence).
-- **P3-S4-T2 Clock policy.** Implement the chosen policy in `rcore_playos.c` (e.g. keep pacing
-  explicitly monotonic and provide a boottime-based wall elapsed, or apply a resume offset) or a
-  shell helper; adjust `main.c` timers accordingly; keep the pacing deadline reset
-  (`now - deadline > 0.25`) correct. If the policy becomes a pure helper, add a host test via
-  `add_shell_test()` (and update the suite count).
-- **P3-S4-T3 Resume verification.** Reuse the P3-S2 `tools/smoke-session.py` headless session
-  machinery; simulate a clock jump in session/host (env/test hook, never on device) and assert
-  the timers behave as specified (no stuck retry/backoff, toasts expire or pause as designed,
-  idle stays 1 fps, pacing stays correct).
-- **P3-S4-T4 Soak + perf budget.** Build a soak harness on the P3-S2 driver (e.g. extend
-  `smoke-session.py` or a sibling script) running representative screens/one game for an
-  extended window, sampling CPU/RSS from `/proc` and (optionally) PERF records; since session
-  mode lacks `/etc/playos/devd.enable`, either gate PERF on a session-only env
-  (`PLAYOS_SESSION=1` + explicit force, never production) or rely on external CPU/RSS. Record
-  metrics/logs only (screenshot hashes are non-deterministic run-to-run — see P3-S3). Document
-  thresholds (no crash, no leak trend, idle ~1 fps, active p50/p95 budget) and record a run; the
-  Ally devd `shell-scenes` suite stays device evidence.
-- **P3-S4-T5 Evidence/gotcha.** Record results in the sprint result; if a trap surfaces, add a
+- **P3-S4-T1 Timer inventory.** Record the inventory above with per-timer suspend behaviour
+  (awake-time pause vs resume-reset) in the close-out.
+- **P3-S4-T2 Clock policy + resume reset.** Add `src/time_policy.[ch]` +
+  `tests/test_time_policy.c`; replace `shell_audio_resume_check()` with `shell_resume_check()`
+  applying the reset/cancel list; add `PLAYOS_DEBUG_RESUME_S` one-shot hook; add
+  `PLAYOS_PERF_FORCE` session-only PERF gate; keep pacing monotonic and re-anchored.
+- **P3-S4-T3 Resume verification.** Extract `tools/session_harness.py`; add
+  `smoke-session.py --resume-sim S` (passes `PLAYOS_DEBUG_RESUME_S`, requires
+  `system resumed after` in `shell.log`); verify a session capture with `--resume-sim 30`
+  (resume log, audio reinit, refreshed status, no stuck timers, idle ~1 fps) and re-run the
+  default 10-screen smoke unchanged.
+- **P3-S4-T4 Soak + perf budget.** Add `tools/soak-session.py` per decision 5; run locally
+  (record duration/scenes/fps/CPU/RSS/growth) and in the CI `smoke` job (120 s); document the
+  thresholds in README/AGENTS and the sprint result.
+- **P3-S4-T5 Evidence/gotcha.** Record results in the close-out; if a trap surfaces, add a
   `G-###` entry via `RECIPES/10-add-gotcha.md`.
 
 **Acceptance criteria:**
-- [ ] Timer inventory complete and implemented; after resume no timer is stuck and none fires
-      unexpectedly (device or simulated session evidence).
-- [ ] Frame pacing remains correct after resume; idle/fps policy unchanged.
-- [ ] Soak/perf run recorded (headless session via the P3-S2 machinery, or Ally devd) with
-      duration/screens/metrics against documented thresholds; no crash or leak trend.
-- [ ] `ctest` 40/40 (or the updated count if T2 adds a pure helper suite), wiring green (24),
-      `smoke` job green; docs (module page/AGENTS) updated for the clock policy.
+- [ ] Timer inventory complete and implemented; with `--resume-sim` (headless session) resume
+      is logged, in-progress confirms are cancelled, retry/refresh timers re-arm promptly and
+      no timer is stuck or fires spuriously (session log + soak evidence; device optional).
+- [ ] Frame pacing remains monotonic and correct after a simulated clock jump (no burst or
+      freeze); idle/fps policy unchanged (`0.5 ≤ idle fps ≤ 2.5`).
+- [ ] Soak/perf run recorded (headless session via `session_harness.py`, duration/scenes/
+      metrics) meeting the thresholds: clean exit, no crash/restart, p95 frame ≤ 1000 ms,
+      RSS growth ≤ 8 MB after warm-up; CI runs the 120 s soak; no screenshot-hash evidence.
+- [ ] `ctest` 41/41 (new `time_policy` suite via `add_shell_test()`), `check-test-flags` 40,
+      wiring green (24), `smoke` job green; docs (`AGENTS.md`, README, module page) updated
+      for the clock/resume policy, `PLAYOS_DEBUG_RESUME_S`/`PLAYOS_PERF_FORCE` and the soak
+      harness.
+
+**Verification:** `ctest` 41/41 + wiring 24 + flags 40; `PLAYOS_WERROR=ON` build;
+`smoke-session.py --screens home --resume-sim 30` passes with the `system resumed after`
+marker and audio reinit log; default 10-screen smoke still 10/10; `soak-session.py --duration
+120` report records clean exits, idle fps ~1, p95 frame, RSS growth; CI `smoke` job includes
+both runs and uploads artifacts.
+
+**Gotchas:** `CLOCK_MONOTONIC` freezes in s2idle while `CLOCK_BOOTTIME` keeps counting — use
+BOOTTIME only for resume detection, never for pacing/elapsed; pacing's
+`clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME)` resumes cleanly but the deadline must stay
+re-anchored (`now - deadline > 0.25`); `shell_resume_check()` runs every frame — the
+simulated hook must fire once; session mode has no `/etc/playos/devd.enable`, hence the
+session-only `PLAYOS_PERF_FORCE` guard (never enable in production); smoke/session screenshots
+vary run-to-run, so soak evidence is metrics/logs; parsing session children needs the
+`session.pid` + `/proc/<pid>/task/<pid>/children` walk (the CLI prints pids only at exit);
+`--timeout` segments must be long enough to collect PERF's ≥5 s window (use ≥15 s per scene);
+keep `soak-artifacts/` out of git (gitignore alongside `smoke-artifacts/`).
+
+---
 
 ---
 
@@ -588,7 +689,8 @@ the glyph pipeline.
   exist) as evidence — compare visually/OCR or log counts, not cross-run hashes (animated
   screens differ every run).
 - **P3-S5-T5 Tests.** Host test for lookup/fallback, format safety and the codepoint-table
-  consistency (new `strings` suite via `add_shell_test()`); a coverage check (grep/allowlist,
+  consistency (new `strings` suite via `add_shell_test()`, ctest 42/42 / flags 41 after
+  P3-S4's `time_policy`); a coverage check (grep/allowlist,
   e.g. `tools/check-strings.sh` run in the `verify` CI job) that audited screens use the seam
   rather than literal strings; `license.yml` keeps `tools/subset-fonts.sh --check` green with
   the extended codepoints.
@@ -602,5 +704,5 @@ the glyph pipeline.
       and `tools/subset-fonts.sh --check` stays green in `license.yml`.
 - [ ] Pseudo-locale/overflow check exists (dev-only), with P3-S2 harness captures as evidence
       (not cross-run hash equality); host test covers lookup, formatting and list agreement.
-- [ ] `ctest` 41/41 (new `strings` suite via `add_shell_test()`), `check-test-flags` 40
-      executable targets, wiring green (24), zero warnings, `smoke` job green.
+- [ ] `ctest` 42/42 (new `strings` suite on top of P3-S4's `time_policy`), `check-test-flags`
+      41 executable targets, wiring green (24), zero warnings, `smoke` job green.
