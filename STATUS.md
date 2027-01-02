@@ -32,7 +32,7 @@ Parallel track: **P3-S1–P3-S5** shell maturity (parallel session) — see `MOD
 
 **Remaining implementation order (revised 2027-01-02; matches `playos-spec/src/sprints/roadmap.md`):**
 Lane R is complete (S141–S150, S158 done 2027-01-02), S154 licensing is done 2027-01-02,
-S140 microSD is implemented and verified host+QEMU+ROG Ally (2027-01-02; ext4/unsupported/error FS variants parked), and
+S140 microSD is implemented and verified host+QEMU+ROG Ally (2027-01-02; ext4-mount variant parked), and
 S20 is parked. Only optional S131 remains in the SDK track plus optional S65→S66; what remains
 in the product queue is the operator/legal-gated work:
 
@@ -131,7 +131,7 @@ Full text of every parked check (evidence, blockers, operator steps) lives in
 | 30 | S137 residual parked check | [full](STATUS-ARCHIVE-PARKED.md) |
 | 31 | S138 parked checks | [full](STATUS-ARCHIVE-PARKED.md) |
 | 32 | S139 parked checks | [full](STATUS-ARCHIVE-PARKED.md) |
-| 33 | S140 parked checks (ext4/unsupported/error FS variants only) | [full](STATUS-ARCHIVE-PARKED.md) |
+| 33 | S140 parked checks (ext4-mount variant only) | [full](STATUS-ARCHIVE-PARKED.md) |
 | 34 | S144 parked check | [full](STATUS-ARCHIVE-PARKED.md) |
 | 35 | S101 residual device checks | [full](STATUS-ARCHIVE-PARKED.md) |
 
