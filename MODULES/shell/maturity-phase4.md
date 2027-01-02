@@ -655,9 +655,9 @@ dev-v0.3.60; wording QA benefits from a human pass and a non-RTC wake needs a po
   `apply_to_shell()` calls `shell_strings_set_locale(st->language)` (`:593`). No Appearance
   row yet. Appearance rows are Palette 0 … Text size 11, Font 12, Icon pack 13 with max
   cursor 13; `settings_font_open`/`settings_font_cursor` at `include/shell.h:303-304`.
-- `tools/font-codepoints.txt` has 291 codepoints; `tools/subset-fonts.sh --check` exists.
-  `tests/test_strings.c` asserts `"fr"` is invalid (`:79`, `:82`) and stub fallback (`:89`);
-  these become registry/partial-locale cases (`"xx"`/`"EN"` remain invalid).
+- `tools/font-codepoints.txt` has 291 codepoints; `subset-fonts.sh --check` exists.
+  `test_strings.c` asserts `"fr"` invalid (`:79`, `:82`) and stub fallback (`:89`); these
+  become registry/partial-locale cases (`"xx"`/`"EN"` stay invalid).
 - **OSK residual:** `screen_users.c:243` (`users_open_osk`), `screen_store_sources.c:115`
   (`sources_start_osk`, 4 fields) and `screen_library.c:521` (`library_search_start`) call
   `playos_input_request_text()`. The OSK lives in `playos-overlay/osk.c` (LVGL); its keypad
