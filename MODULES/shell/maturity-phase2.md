@@ -1,8 +1,8 @@
 # playos-shell — Phase 2 sprint write-ups
 
 > **scope** detailed write-ups for the six Phase 2 (Wave 2) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P2-S1/P2-S2/P2-S3 implemented; P2-S4..S6 realigned) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
-> **cost** ~9.3k tokens
+> **last-verified** 2027-01-02 (P2-S1/P2-S2/P2-S3 implemented; P2-S4..S6 realigned after P2-S3) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **cost** ~9.5k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
 [`maturity-phase1.md`](maturity-phase1.md). Every sprint below is a **placeholder write-up**:
@@ -418,14 +418,21 @@ adding a screen touches one place.
   `:1999-2024`; draw dispatch `:2091-2116`; `hud_owns` chain `:2120-2152`; busy predicates
   `:2034-2063` (P1-S5 added gallery confirm); `topbar_section_for_screen` `:998-1008`;
   debug-route `strcmp` chain `:1203-1394`.
-- `tools/check-screen-wiring.sh` (registered as CMake test at `CMakeLists.txt:553`) is the only
-  guard and greps enum/function presence; wiring 24 enum screens currently.
+- `tools/check-screen-wiring.sh` (registered as CMake test at `CMakeLists.txt:554`) is the only
+  guard: for each enum screen it resolves the main.c enter/update/draw cases, verifies the
+  prototype/definition, `shell_perf_scene()` mapping and debug route, and checks every
+  `struct shell_*_state` reset hook; wiring 24 enum screens currently.
 - Adding a screen (e.g. SCREEN_STORAGE in S140) requires edits in all these lists.
+- P2-S3 added the pure `motion` module/suite and `shell_motion_enabled()` inline in
+  `include/shell.h`; no new screen or dispatch list changed. The table's busy callbacks must
+  keep the P2-S3 reduce-motion return-false behaviour (`screen_home_busy`/`screen_media_busy`/
+  `screen_users_busy`).
 
 **Work packages:**
 - **P2-S4-T1 Descriptor table.** Define `struct shell_screen_desc` (`id`, `name`, `scene`,
-  debug aliases, `enter`/`update`/`draw`, `hud_owns`, `busy`, `topbar_section`) and a single
-  `k_shell_screens[]` table (new `src/shell_screens.c` or in `main.c`).
+  debug aliases, `enter`/`update`/`draw`, `hud_owns`, `busy` (nullable; only screens with a
+  busy hook), `topbar_section`) and a single `k_shell_screens[]` table (new
+  `src/shell_screens.c` or in `main.c`).
 - **P2-S4-T2 Lookup-based dispatch.** Replace every switch/if-chain with lookups:
   `shell_screen_desc(id)`, name/debug-alias lookup, and table-driven calls for
   enter/update/draw/hud_owns/busy.
@@ -464,7 +471,10 @@ oversized `main()` and update/draw functions.
 - `main()` spans `main.c:1399-2286` (~888 lines).
 - Oversized functions: `screen_settings_update` `screen_settings.c:430-762` (~333 lines),
   `screen_network_view_draw` `:1677-1901` (~225), `screen_gallery_update` `:416-625` (~210),
-  `screen_users_update` `:493-665` (~173), `network_draw_download_row` `:1378-1527` (~150).
+  `screen_users_update` `:495-667` (~173), `network_draw_download_row` `:1378-1527` (~150).
+- P2-S3 added `src/motion.[ch]` + the `shell_motion_enabled()` inline (no struct fields or
+  globals) and moved Home/Media/Users easing through `shell_motion_ease()`; `screen_users.c`
+  gained 2 lines, shifting `screen_users_update` from `:493-665` to `:495-667`.
 
 **Work packages:**
 - **P2-S5-T1 `main.c` globals → state.** Move sounds, audio foreground/retry state and the
@@ -478,8 +488,10 @@ oversized `main()` and update/draw functions.
   handlers (input/trusted/screenshot/status) without changing loop order or behaviour.
 - **P2-S5-T4 Split large functions.** Break the named update/draw functions into static
   sub-functions by section (navigation, actions, draw blocks). P2-S1 already removed modal/bar
-  draw blocks from System/Installer/Recovery/Users/Gallery and P2-S2 removed the dead Settings
-  branch and placeholder/clipping code; split the remaining bodies (current ranges above).
+  draw blocks from System/Installer/Recovery/Users/Gallery, P2-S2 removed the dead Settings
+  branch and placeholder/clipping code, and P2-S3 moved Home/Media/Users easing through
+  `shell_motion_ease()` (busy checks via `shell_motion_enabled()`); preserve those calls when
+  splitting the remaining bodies (current ranges above).
 - **P2-S5-T5 Tests.** Update `test_shell_state`/`test_shell_paths` if signatures move (new
   suites via `add_shell_test()`); add no behaviour change.
 
@@ -501,11 +513,12 @@ then function splits) with tests/session smoke between each.
 token, route logging through the API and tighten compiler flags where feasible.
 
 **Evidence:**
-- 1038 inline `* u` occurrences in `src/*.c` (`grep -o '\*[[:space:]]*u\b'`); highest
-  counts: `screen_network_view.c` (176), `screen_account.c` (82), `screen_library_view.c` (73),
-  `screen_profile.c` (66), `screen_trophies.c` (61), `screen_store_sources.c` (56),
-  `screen_store_detail.c` (50), `screen_leaderboard.c` (50), `screen_store.c` (49),
-  `screen_account_register.c` (44), `screen_store_downloads.c` (38), `screen_media.c` (37).
+- 1038 inline `* u` occurrences in `src/*.c` (`grep -o '\*[[:space:]]*u\b'`, re-counted
+  2027-01-02); highest counts: `screen_network_view.c` (191), `screen_account.c` (89),
+  `screen_library_view.c` (81), `screen_store_sources.c` (73), `screen_profile.c` (70),
+  `screen_trophies.c` (67), `screen_store_detail.c` (58), `screen_store.c` (58),
+  `screen_leaderboard.c` (57), `screen_account_register.c` (51), `screen_store_downloads.c`
+  (40), `screen_media.c` (40), `screen_settings.c` (37), `xmb_ui.c` (27).
 - `xmb_ui.c:241-390` topbar hardcodes sizes/gaps/radii (`42.0f*u`, `16.0f*u`, `34.0f*u`,
   `24.0f*u`, `30.0f*u`, `20.0f*u`, `6.0f*u`, `8.0f*u`).
 - Duplicate token: `UI_FOCUS_SCALE` and `UI_FOCUS_SCALE_MOTION` both `1.05f`
@@ -515,9 +528,11 @@ token, route logging through the API and tighten compiler flags where feasible.
   (`UI_CARD_RADIUS_FRAC * 1.8f`) and bar track/fill alphas (0.10/0.30/0.35); these constants
   and the new `ui_chrome` metrics are tokenization candidates now that they occur once (P2-S2's
   `ui_unavailable_toast` adds no geometry).
-- Compile flags: `-Wall -Wextra -Wno-unused-parameter` (`CMakeLists.txt:339`; `PLAYOS_WERROR`/
+- Compile flags: `-Wall -Wextra -Wno-unused-parameter` (`CMakeLists.txt:340`; `PLAYOS_WERROR`/
   `PLAYOS_SANITIZE` exist since P1-S6); hardcoded pixel bits remain in `render_util.c:255,310`
   (2 px AA margin) and `layout_math.c:17` (24 px HUD floor).
+- P2-S3 added `motion.c/.h` (pure easing, no `* u`/design-unit constants) and the `motion`
+  suite; it adds no token candidates beyond P2-S1's helpers.
 
 **Work packages:**
 - **P2-S6-T1 Tokens for recurring metrics.** Add named tokens in `shell_tokens.h` for common
