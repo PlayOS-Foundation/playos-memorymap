@@ -360,7 +360,8 @@ wake the unit, and flashing/repartitioning always needs explicit authorization.
   (a) the game's audio stream was silent after wake — s2idle resets the CS35L41/HDA
   hardware; the app got `RESUME` but didn't reopen its ALSA device; fixed in
   `playos-samples` `8085cb4` (audio-sine/audio-module/metracker reopen on `RESUME`;
-  verified an audible tone resumed after suspend/wake with audio-sine); (b) restarting
+  verified on the Ally: log `audio device reopened after resume` and an audible tone
+  resumed after suspend/wake with audio-sine; second wake network recovered in 10.6 s); (b) restarting
   the shell while a game was already foreground blocked it in its first Wayland frame
   — fixed in `playos-shell` `1205462` (startup reads `game_pid` from QueryStatus and
   starts suspended).
