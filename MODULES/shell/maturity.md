@@ -11,9 +11,10 @@
 > pin `b3bc278`), P2-S2 (`2036817`, pin `9e813e4`), P2-S3 (`1efc668`, pin `8a06367`),
 > P2-S4 (`309937d`, pin `fb798a4`), P2-S5 (`13f1162`, pin `6b20f4a`), P2-S6 (`75bd80c`,
 > pin `c500b0b`), P3-S1 (`b66e69f`, pin `407eb6a`), P3-S2 (`857926a`, pin `3830500`),
-> P3-S3 (`806db3e`, pin `e8051ea`) and P3-S4 (`e7d93c5`, pin `0e2f660`); **Phase 1 is
-> complete**, **Phase 2 is complete**, and Phase 3 S1–S4 are implemented; line references in
-> the original finding text describe the pre-fix tree.
+> P3-S3 (`806db3e`, pin `e8051ea`), P3-S4 (`e7d93c5`, pin `0e2f660`) and P3-S5 (`2b51adb`,
+> pin `4a69e82`); **Phase 1 is complete**, **Phase 2 is complete**, and Phase 3 S1–S5 are
+> implemented (Phase 3 complete); line references in the original finding text describe the
+> pre-fix tree.
 
 Part of the [Maturity index](../../MATURITY/README.md) (OS review: [`playos-maturity.md`](../../playos-maturity.md)).
 
@@ -160,9 +161,10 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
 6. **Long-run/power polish.** Backend timing uses `CLOCK_MONOTONIC` (`rcore_playos.c:585-591`), so
    `elapsed_time`-driven timers (toasts, retry timers) freeze across suspend — decide if
    `CLOCK_BOOTTIME` is wanted where wall-clock behavior matters.
-7. **Localization readiness.** All user-facing strings are hardcoded English in draw code; even if
-   no translation is planned, factoring strings out now is cheap compared to retrofitting later
-   (and links to font coverage above).
+7. **Localization readiness.** Resolved in P3-S5 (2027-01-02): `shell_str()` seam + audited
+   first slice (9 files), per-profile `language` setting (en + fallback), 291-codepoint subset
+   pipeline with pseudo-locale overflow checks; 31 remaining files are on
+   `tools/check-strings.allowlist` for follow-up extraction.
 
 ## Phased sprint plan
 
@@ -230,5 +232,6 @@ close the remaining long-run/localization gaps.
 Detailed write-ups for each Phase 3 sprint: [`maturity-phase3.md`](maturity-phase3.md).
 **P3-S1 is implemented (2027-01-02, `b66e69f`, pin `407eb6a`)** and **P3-S2 is implemented
 (2027-01-02, `857926a`, pin `3830500`)** — evidence and parked checks in their write-ups.
-**P3-S3 is implemented (2027-01-02, `806db3e`, pin `e8051ea`)** and **P3-S4 is implemented
-(2027-01-02, `e7d93c5`, pin `0e2f660`)** — evidence and parked checks in their write-ups.
+**P3-S3 is implemented (2027-01-02, `806db3e`, pin `e8051ea`)**, **P3-S4 is implemented
+(2027-01-02, `e7d93c5`, pin `0e2f660`)** and **P3-S5 is implemented (2027-01-02, `2b51adb`,
+pin `4a69e82`)** — Phase 3 complete; evidence and parked checks in their write-ups.

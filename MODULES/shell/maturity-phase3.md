@@ -1,8 +1,8 @@
 # playos-shell — Phase 3 sprint write-ups
 
 > **scope** detailed write-ups for the five Phase 3 (Wave 3) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P3-S1..S4 implemented; P3-S5 realigned) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
-> **cost** ~14k tokens
+> **last-verified** 2027-01-02 (P3-S1..S5 implemented — Phase 3 complete) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
+> **cost** ~13k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
 [`maturity-phase1.md`](maturity-phase1.md) and [`maturity-phase2.md`](maturity-phase2.md).
@@ -151,85 +151,45 @@ part of today's Ally-only verification burden.
 independent of P3-S3..S5.
 
 **Evidence (2027-01-02):**
-- S135 session mode exists: `src/shell_paths.h` honours `PLAYOS_DATA_DIR`/`PLAYOS_RUNTIME_DIR`;
-  `PLAYOS_SESSION=1`/`StatusReport session:true` sets About "PlayOS Session", zeroed hw caps and
-  honest offline states. `session.py` runs `playos-session`/compositor/shell/overlay, waits for
-  `entering main loop`, supports `--size WxH`, `--no-overlay`, `--screenshot FILE`,
-  `--screenshot-timeout S` and `--json` (screenshot metadata: `width`, `height`, `bytes`,
-  `sha256`, `path`).
-- Session payload lives under `$PLAYOS_SDK/session/{bin,lib,share}` and is built by
-  `playos-refdistro/scripts/build-host-session.sh` (env `PLAYOS_WORKSPACE` with
-  `playos-shell`/`playos-compositor`/`playos-init`/`playos-platform-api`/`playos-runtime`/
-  `playos-refdistro`, plus `PLAYOS_DEPS_PREFIX` from `build-host-deps.sh` and
-  `PLAYOS_SESSION_OUT`). The CLI launcher `playos-tools/sdk/bin/playos` resolves runtime
-  binaries from `$PLAYOS_SDK/session/bin`.
-- `PLAYOS_DEBUG_SCREEN=<name>` selects a start screen in `shell_debug_screen_override()`
-  (`main.c:1145-1257`; stateful presets + registry lookup) and logs `debug screen override:
-  <name>`; `shell_debug_screen_present()` (`main.c:1112`) makes it skip the splash. Normal
-  (non-debug) launch enters USERS and `screen_splash_enter()` (`main.c:1641-1642`); shell
-  screenshots come from SIGUSR1 (`shell_take_screenshot()` `main.c:566`, log `screenshot ->
-  <path> (ok=1)`). Valid canonical debug names include `users`, `home`, `library`, `settings`,
-  `store`, `network`, `system`, `about`, `storage`.
-- Headless parent: `weston --backend=headless-backend.so --socket=wayland-0` with a 0700
-  `XDG_RUNTIME_DIR` and `WAYLAND_DISPLAY=wayland-0` (documented in
-  `playos-tools/docs/session.md`). Explicit `--size 1920x1080` avoids the smaller-request clamp
-  described in `desktop-session.md`.
-- CI: `.github/workflows/shell-verify.yml` has `verify`/`werror`/`sanitize` jobs but no smoke
-  job and no compositor/init/tools checkouts; `build-host-deps.sh` needs meson/ninja/git plus
-  the `setup-ubuntu.sh` library packages and `weston`.
+- S135 session mode (`shell_paths.h` data/runtime overrides, `PLAYOS_SESSION=1` honest
+  offline/session states); `session.py` supports `--size`, `--no-overlay`, `--screenshot`,
+  `--screenshot-timeout`, `--json` (screenshot metadata incl. sha256); payload under
+  `$PLAYOS_SDK/session/{bin,lib,share}` built by `build-host-session.sh`; CLI launcher at
+  `playos-tools/sdk/bin/playos`.
+- `PLAYOS_DEBUG_SCREEN` overrides (`main.c:1145-1257`) log `debug screen override: <name>` and
+  skip splash; normal launch enters USERS + splash (`main.c:1641-1642`); screenshots come from
+  SIGUSR1 (`shell_take_screenshot()` `main.c:566`, log `screenshot -> <path> (ok=1)`).
+- Headless parent: `weston --backend=headless-backend.so --socket=wayland-0` with 0700
+  `XDG_RUNTIME_DIR`; explicit `--size 1920x1080` avoids clamping. CI `shell-verify.yml` had
+  `verify`/`werror`/`sanitize` but no smoke job and no compositor/init/tools checkouts.
 
 **Decisions locked:**
-1. **Smoke driver.** Add `playos-shell/tools/smoke-session.py` (Python 3 stdlib only; no
-   third-party modules); executable via `python3 tools/smoke-session.py`. Options: `--out DIR`
-   (default `smoke-artifacts`), `--size 1920x1080`, `--screenshot-timeout 20`, `--per-screen`
-   list subset, `--keep`, `--playos PATH` (default `$PLAYOS_BIN` or sibling
-   `../playos-tools/sdk/bin/playos`), `--sdk-root DIR` (default `$PLAYOS_SDK` or sibling
-   `../playos-tools/sdk`), `--use-parent-display` (default starts headless Weston). Writes
-   `report.json` (`playos-shell-smoke-v1`: status, size, per-capture png/bytes/dims/sha256/
-   distinct-bytes/duration, logs, parked_reason) and screenshots/logs under `--out`; exit 0 for
-   pass or explicit park, 1 for failure.
-2. **Headless Weston lifecycle.** Create a temp runtime dir (mode 0700), start
-   `weston --backend=headless-backend.so --socket=wayland-0 --log=<out>/weston.log` with
-   `XDG_RUNTIME_DIR`/`WLR_BACKENDS=headless`, wait up to 10 s for the socket, and terminate/reap
-   the Weston process group in `finally`. Each capture gets an isolated temp
-   `PLAYOS_SESSION_ROOT`; invoke `playos session --size 1920x1080 --no-overlay --screenshot
-   <png> --screenshot-timeout 20 --json` with `start_new_session=True`, a hard per-capture
-   timeout and process-group kill on timeout; assert the session pid file is gone and no CLI
-   child remains after exit. If `weston`, the CLI, or the session payload binaries are missing,
-   park by default (report `status=parked`, print `PARKED: <reason>`, exit 0); Weston start
-   failures, compositor/shell crashes and missing screenshots fail.
-3. **Screen matrix.** Default 10 captures: `splash` (normal launch, `PLAYOS_DEBUG_SCREEN`
-   unset: USERS picker + splash overlay), then debug screens `users`, `home`, `library`,
-   `settings`, `store`, `network`, `system`, `about`, `storage` (`--no-overlay`,
-   `PLAYOS_DEBUG_SCREEN=<name>`). Assert `shell.log` has `entering main loop` for all, plus
-   `debug screen override: <name>` for debug captures and no such line for `splash`.
-4. **PNG/evidence validation.** Pure-Python validation independent of the CLI: PNG signature;
-   IHDR length/type/CRC; dimensions equal 1920x1080; bit depth 8; color type 2/6; file ≥4096
-   bytes; collect IDAT chunks, `zlib.decompress`, expected inflated length
-   `height*(1+width*channels)`, and ≥16 distinct byte values (non-blank heuristic); recomputed
-   `sha256` equals the CLI metadata. Require all 10 screenshot hashes to be unique (pairwise
-   distinctness catches stuck navigation/failed screen switch). No golden pixel hashes (llvmpipe
-   and font rendering vary across hosts); record hashes/dims/bytes in `report.json`.
-5. **CI smoke job.** Add `smoke` to `.github/workflows/shell-verify.yml` (timeout ~45 min):
-   checkout shell + `_deps/{playos-platform-api,playos-runtime,playos-refdistro,
-   playos-compositor,playos-init,playos-tools}`; apt-install the `setup-ubuntu.sh` host
-   prerequisites plus `weston`; build host deps into `$RUNNER_TEMP/playos-deps`
-   (`actions/cache` keyed on refdistro `versions.lock` hash, skip when `env.sh` is cached);
-   arrange a temp workspace (`$RUNNER_TEMP/playos-ws`) with symlinks `playos-shell ->
-   $GITHUB_WORKSPACE` and sibling checkouts, then run
-   `PLAYOS_WORKSPACE=$ws PLAYOS_DEPS_PREFIX=... PLAYOS_SESSION_OUT=$RUNNER_TEMP/sdk/session
-   _deps/playos-refdistro/scripts/build-host-session.sh`; run
+1. **Driver.** `playos-shell/tools/smoke-session.py` (stdlib only): `--out smoke-artifacts`,
+   `--size 1920x1080`, `--screenshot-timeout 20`, `--screens/--per-screen` subset, `--keep`,
+   `--playos`, `--sdk-root`, `--use-parent-display`; writes `report.json`
+   (`playos-shell-smoke-v1`) + screenshots/logs; exit 0 pass/parked, 1 failure. CI runs
    `python3 tools/smoke-session.py --playos _deps/playos-tools/sdk/bin/playos --sdk-root
-   $RUNNER_TEMP/sdk --out smoke-artifacts --keep`; upload `smoke-artifacts/` with
-   `actions/upload-artifact@v4` (`if: always()`). Missing weston/payload parks with a notice;
-   real failures fail the job.
-6. **Navigation smoke (best effort).** Session docs record that input injection/uinput is
-   unavailable; no navigation-injection work is required. Document the parked limitation in
-   the report/docs; screen-matrix coverage relies on debug-screen selection.
-7. **Docs.** Update `playos-tools/docs/session.md` with the shell smoke command/CI note and
-   `playos-shell/{README.md,AGENTS.md}` with the driver command, CI job and parked limitations
-   (also correct README's stale host-suite count). No new C test suite: `ctest` stays 40/40,
-   flags 39.
+   $RUNNER_TEMP/sdk --out smoke-artifacts --keep`.
+2. **Weston lifecycle.** Temp 0700 `XDG_RUNTIME_DIR`, `weston --backend=headless-backend.so
+   --socket=wayland-0 --width=1920 --height=1080 --idle-time=0` with 10 s socket wait, process
+   group killed/reaped in `finally`; per-capture isolated `PLAYOS_SESSION_ROOT`, `playos
+   session --size 1920x1080 --no-overlay --screenshot <png> --screenshot-timeout 20 --json`
+   with `start_new_session=True`, hard timeout, process-group kill, no lingering pids/pid file.
+   Missing `weston`/CLI/session binaries/assets parks (`PARKED:`, exit 0); real failures fail.
+3. **Matrix (10 captures).** `splash` (normal launch, no `PLAYOS_DEBUG_SCREEN`) then debug
+   screens `users`, `home`, `library`, `settings`, `store`, `network`, `system`, `about`,
+   `storage`. Assert `entering main loop` on all, `debug screen override: <name>` on debug
+   captures only, and `screenshot -> ... (ok=1)`.
+4. **Validation.** Pure-Python PNG checks (signature, IHDR length/CRC, 1920x1080, depth 8,
+   color 2/6, ≥4096 B, inflated IDAT length `h*(1+w*c)`, ≥16 distinct byte values), sha256
+   matches CLI metadata, all 10 hashes pairwise unique; no golden pixel hashes.
+5. **CI `smoke` job.** ~45 min: shell + `_deps/{playos-platform-api,playos-runtime,
+   playos-refdistro,playos-compositor,playos-init,playos-tools}`; apt host prerequisites +
+   `weston`; cached `$RUNNER_TEMP/playos-deps` keyed on `versions.lock`; symlinked temp
+   workspace; `build-host-session.sh`; driver run; artifact upload `if: always()`.
+6. **Navigation and docs.** Input injection/uinput is unavailable (documented); screens use
+   `PLAYOS_DEBUG_SCREEN`. Docs in `session.md`, README, AGENTS (fix stale suite count); no new
+   C suite (ctest 40/40, flags 39).
 
 **Work packages (done):**
 - **P3-S2-T1 Smoke driver.** `tools/smoke-session.py` with Weston lifecycle, per-screen runs,
@@ -296,44 +256,21 @@ subsetting.
 `playos-refdistro` `e8051ea`). **Sequencing:** after P3-S2; independent of P3-S4..S5.
 
 **Evidence (2027-01-02, after S154 licensing and P3-S2):**
-- `assets/xmb/library/*.png` — 12 original 384×384 PlayOS placeholder covers (48,366 bytes
-  total) with `LICENSE` (MIT) + `README.md`; they contain no third-party game art; the only
-  consumer is `cover_registry.c:71-75` (installed then repo path). `assets/bg-concept.png`,
-  `assets/PressStart2P-Regular.ttf` and `assets/VT323-Regular.ttf` were removed (S154);
-  `assets/Silkscreen-{Regular,Bold}.ttf` remain and are covered by
-  `assets/fonts/LICENSE-Silkscreen.txt`. Icon sets: `assets/xmb/icons/` (16 original SVG + 16
-  PNG, MIT, `LICENSE` + `README`), `assets/xmb/icons/lucide/` (39 SVGs, ISC + Feather MIT,
-  `LICENSE`), `assets/media_bar/icons/` (5 Lucide PNG, ISC, `LICENSE`); the boot logo
-  `assets/xmb/boot/playos-logo.svg` is original PlayOS brand art (`screen_splash.c:34-35`).
-  Whole asset tree: 3.1 MB.
-- Full TTFs ship while only 96 codepoints load (`render_util.c:757-771`: ASCII 32–126 +
-  U+2022 bullet via `LoadFontEx(..., 96, codepoints, 96)`): Inter 412/420 KB, Ubuntu 352/339 KB,
-  IBM Plex 173/210/208/210 KB (Sans Regular/Medium/SemiBold + Mono), Space Grotesk 69 KB ×2,
-  Space Mono 99 KB, Silkscreen 31/32 KB — 13 files, 2,623,680 bytes (~2.5 MiB). All 13 are
-  referenced by `render_util.c:783-801` (`FONT_PATHS` + Silkscreen fallback).
-- Licence obligations to respect: `assets/fonts/LICENSE-IBMPlex.txt` declares **Reserved Font
-  Name "Plex"** (OFL clause 3 — modified versions may not use it); `assets/fonts/
-  LICENSE-Ubuntu.txt` is the **Ubuntu Font Licence 1.0** (condition 2(c): modified versions
-  that are not substantially changed must retain the name + append `derivative X`); Inter,
-  Space Grotesk, Space Mono and Silkscreen are OFL without a declared RFN.
-- CMake installs assets matching `*.bmp *.ttf *.png *.svg LICENSE LICENSE-*.txt README`
-  (`CMakeLists.txt:360-363`); `PATTERN "README"` does **not** match `README.md`, so
-  `assets/xmb/library/README.md` is not currently installed. Root `LICENSE`/`NOTICE`/
-  `THIRD_PARTY_NOTICES.md` are installed. Repository licensing is gated by
-  `tools/check-license.sh` + `.github/workflows/license.yml` (SPDX headers and root license
-  files), not yet by per-asset-directory assertions.
-- `assets/media_bar/icons/` is referenced only as the category-icon last-resort fallback via
-  `k_legacy_category[5]` (`shell_icons.c:38-40,150-157`); root Silkscreen fonts are the
-  last-resort font fallback (`render_util.c:794-801`).
-- `fontTools` 4.46.0 is importable as a module on this host but the `pyftsubset` CLI is not on
-  `PATH`; subsetting 13 faces to the 96 codepoints with
-  `python3 -m fontTools.subset --unicodes-file=... --layout-features='' --no-hinting` yields
-  114,356 bytes total (95.6% smaller, 6–10 KB/file) and is byte-identical across two runs;
-  the implementation keeps hinting tables (249,248 bytes, 90.5% smaller) for identical glyph
-  rasterisation (see Implementation).
-- P3-S2 (2027-01-02, `857926a`) added `tools/smoke-session.py` + the `smoke` CI job, which
-  boot the real shell under headless Weston and capture/validate the 10-screen matrix — the
-  ready-made before/after render check for font subsetting.
+- `assets/xmb/library/*.png`: 12 original 384×384 placeholder covers (48,366 B, MIT `LICENSE` +
+  `README.md`), only used by `cover_registry.c:71-75`. Icon sets: `assets/xmb/icons/` (16 SVG +
+  16 PNG, MIT, `LICENSE`+`README`), `lucide/` (39 SVGs, ISC, `LICENSE`), `media_bar/icons/`
+  (5 Lucide PNG, ISC, `LICENSE`); boot logo original PlayOS art. Legacy `bg-concept.png`,
+  `PressStart2P`/`VT323` removed (S154); root Silkscreen pair covered by
+  `assets/fonts/LICENSE-Silkscreen.txt`. Asset tree was 3.1 MB.
+- 13 full TTFs (2,623,680 B) shipped while `render_util.c:757-771` loaded only 96 codepoints;
+  licence obligations: `LICENSE-IBMPlex.txt` reserves "Plex" (OFL clause 3),
+  `LICENSE-Ubuntu.txt` (UFL 1.0 2(c)) requires `derivative X`; Inter/Space Grotesk/Space
+  Mono/Silkscreen are OFL without RFN. `fontTools` 4.46.0 was importable while the
+  `pyftsubset` CLI was not on PATH; `--layout-features= --no-hinting` produced 114,356 B.
+- CMake installs `*.bmp *.ttf *.png *.svg LICENSE LICENSE-*.txt README` (`CMakeLists.txt:360-363`;
+  `README` did not match `README.md`); `check-license.sh` + `license.yml` covered root/SPDX only.
+  `assets/media_bar/icons/` is the category fallback (`shell_icons.c:38-40,150-157`), Silkscreen
+  the font fallback (`render_util.c:794-801`). P3-S2's smoke harness was the ready render check.
 
 **Decisions locked:**
 1. **Cover art kept (T1).** Retain the 12 S154 original placeholder covers (`LICENSE` MIT +
@@ -469,52 +406,34 @@ evidence for long-running sessions.
 `playos-refdistro` `0e2f660`). **Sequencing:** after P3-S3; independent of P3-S5.
 
 **Evidence (2027-01-02, after P3-S3):**
-- Backend timing uses `CLOCK_MONOTONIC`: `external/raylib/src/platforms/rcore_playos.c:586-589`
-  `platform_now_s()` and `:735-739` `GetTime()`; frame pacing (`SwapScreenBuffer`) uses the same
-  monotonic clock (`platform_sleep_until` `clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME)`),
-  with a re-anchor guard (`now - deadline > 0.25`). MONOTONIC freezes during s2idle, so
-  `elapsed_time`-driven timers pause while suspended. `s->elapsed_time` comes from MONOTONIC
-  (`shell_refresh_elapsed()` `main.c:970-977`, refreshed per frame at `:1688`/`:1975`,
-  initialised `:1515`).
-- Full shell timer inventory (all `s->elapsed_time`-based unless noted):
-  - main: `toast_until`, `screen_change_until`, `screenshot_flash_until`,
-    `screenshot_debounce_until`, `bg_anim_time`/`bg_anim_last` (`main.c:1916-1920`),
-    `last_input_activity`, `last_draw_time`, `install_stage_since`, `game_started_at`, local
-    `downloads_next_save` cadence, `last_fps_time`.
-  - resume/status clocks (MONOTONIC): `shell_status_refresh()` 30 s (`last_status_refresh`,
-    `main.c:445-461`), `shell_clock_is_approximate()` 60 s static (`main.c:491-503`),
-    `screen_network.c` `now_s()` for `next_scan` 20 s / `next_status` 3 s, input local
-    latency/log throttles (`input.c:1172,1430`).
-  - retry/backoff: `ui_audio->next_retry` (MONOTONIC, 1 s), `input_reserved_retry_at` /
-    `input_touch_retry_at` (2 s cadence, `input.c:1252-1296`), `settings_bt_next_poll` (1 s),
-    `settings_storage_refresh_at` / `library_view.storage_refresh_at` (5 s),
-    `storage.poll_next` / `time.poll_next` (1 s / 0.5 s), `dev_next_poll` (1 s),
-    `account.next_poll` (1 s) / `account.deadline` (600 s), `settings.next_flush` (1 s
-    debounce), `store.last_refresh_at`, `store.op_started_at`.
-  - UI/confirm: splash `started_at`/`fade_started_at`, `shell_hold_confirm` `started_at`
-    (installer/recovery/gallery/users/system power & delete), `settings_bt_confirm_until`,
-    `gallery.confirm_kind`, `power_confirm`, `update_restart_confirm`, `recovery_confirm`,
-    `installer_confirm`, `touch_down`/`touch_down_at` (0.9 s tap latch),
-    `store_detail.message_at` / `store_sources.message_at` / `account.message_until` /
-    `account.next_state` / `recovery_scroll_next`, `downloads` item timestamps.
-- The shell already detects suspend via `CLOCK_BOOTTIME` advancing while `CLOCK_MONOTONIC`
-  stays frozen (`shell_audio_resume_check()`, `main.c:211-235`, called at `:1794`) — threshold
-  `delta - boot_delta > 1.0`, logs `system resumed after %.1fs suspend`, calls
-  `shell_audio_shutdown()` and resets audio defaults. It does not reset any other timer/refresh
-  state, and there is no simulated-resume hook.
-- Perf/soak tooling: PERF records (`perf_stats.c`, scene tags) gated at `main.c:1676` on
-  `/etc/playos/devd.enable` (absent in session mode, so sessions emit no PERF lines); the
-  human `fps` line is logged every 5 s unconditionally (`main.c:2021-2026`, parseable by a
-  soak harness); devd `profile`/`monitor`/`bench`, `playos-tools/tools/playos-dev/suites/
-  shell-scenes.json` + `smoke.json` with `baselines/ally-1080p-shell-scenes.json`; no soak
-  script in the shell repo.
-- P3-S2 (`tools/smoke-session.py` + `smoke` CI job: headless Weston in a 0700 temp
-  `XDG_RUNTIME_DIR`, isolated `PLAYOS_SESSION_ROOT`, `playos session --screenshot --json`)
-  and P3-S3 (subset assets, `assets/fonts/README`) are in place. P3-S3 also confirmed
-  screenshots vary run-to-run in animated screens (background waves/particles; e.g. `storage`
-  2,192 vs 28,947 diff pixels between identical-payload runs), so soak/resume evidence must
-  use metrics/logs, not screenshot hashes. `session_mode` is set in `shell_init`
-  (`PLAYOS_SESSION=1` or `StatusReport session:true`, `main.c:1504-1506,1608-1609`).
+- Backend timing uses `CLOCK_MONOTONIC` (`rcore_playos.c:586-589` `platform_now_s`, `:735-739`
+  `GetTime`, pacing via `clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME)` with a
+  `now - deadline > 0.25` re-anchor). MONOTONIC freezes in s2idle, so `s->elapsed_time`
+  (`main.c:970-977`, refreshed `:1688`/`:1975`, initialised `:1515`) and every timer derived
+  from it pause across suspend.
+- Timer inventory: main `toast_until`, `screen_change_until`, `screenshot_flash_until`/
+  `screenshot_debounce_until`, `bg_anim_time`/`bg_anim_last` (`main.c:1916-1920`),
+  `last_input_activity`, `last_draw_time`, `install_stage_since`, `game_started_at`, local
+  `downloads_next_save`, `last_fps_time`; MONOTONIC status clocks `shell_status_refresh`
+  30 s (`:445-461`), `shell_clock_is_approximate` 60 s (`:491-503`), `screen_network.c`
+  `now_s()` `next_scan` 20 s / `next_status` 3 s, input log throttles (`input.c:1172,1430`);
+  retry/backoff `ui_audio->next_retry`, `input_reserved_retry_at`/`input_touch_retry_at`
+  (`input.c:1252-1296`), `settings_bt_next_poll`, `settings_storage_refresh_at`,
+  `library_view.storage_refresh_at`, `storage.poll_next`, `time.poll_next`, `dev_next_poll`,
+  `account_ui.next_poll`/`deadline`, `settings.next_flush`, store `last_refresh_at`/
+  `op_started_at`; UI/confirm splash timers, `shell_hold_confirm` `started_at`
+  (installer/recovery/gallery/users/system), `settings_bt_confirm_until`,
+  `gallery.confirm_kind`, `power_confirm`, `update_restart_confirm`, `recovery_confirm`,
+  `installer_confirm`, touch latch (0.9 s), message timers, downloads timestamps.
+- `shell_audio_resume_check()` (`main.c:211-235`, called `:1794`) detects BOOTTIME−MONOTONIC
+  jumps > 1.0 s, logs `system resumed after %.1fs suspend`, shuts down audio and resets audio
+  defaults; it does not reset other timers/refreshes and has no simulated-resume hook.
+- Perf/soak: PERF records (`perf_stats.c`) were gated at `main.c:1676` on
+  `/etc/playos/devd.enable` (no PERF in sessions); the `fps` line is logged every 5 s
+  unconditionally (`main.c:2021-2026`). Devd suites `shell-scenes.json`/`smoke.json` +
+  Ally baselines exist; no soak script. P3-S2/P3-S3 provide `tools/smoke-session.py` and
+  confirmed screenshots vary run-to-run (animated screens), so soak evidence must be
+  metrics/logs. `session_mode` is set in `shell_init` (`main.c:1504-1506,1608-1609`).
 
 **Decisions locked:**
 1. **Clock policy = awake time (monotonic).** Keep `CLOCK_MONOTONIC` for `s->elapsed_time`,
@@ -653,6 +572,9 @@ is guarded by `session_mode` (never production); `--timeout` segments need ≥15
 **Goal:** route user-facing strings through a resource seam with English defaults, aligned with
 the glyph pipeline.
 
+**Covers:** D7 · **Status:** implemented 2027-01-02 (`playos-shell` `2b51adb`, pin
+`playos-refdistro` `4a69e82`). **Sequencing:** after P3-S4; final Phase 3 sprint.
+
 **Evidence (2027-01-02, after P3-S2/P3-S3):**
 - User-facing text is hardcoded English in draw/action code throughout the screens (e.g.
   `"Library sorting"` `screen_library_view.c:596`, `"Profile editing"` `screen_profile.c:180`,
@@ -685,7 +607,7 @@ the glyph pipeline.
   labels (`PlayOS Default`, `Inter`, `Ubuntu derivative PlayOS`, `PlayOS Sans`) are
   user-facing strings for the seam.
 
-**Work packages:**
+**Work packages (done):**
 - **P3-S5-T1 String seam.** Add a string-id/module seam (e.g. `shell_strings.c/.h` with
   `SHELL_STR_*` + `shell_str(id)`) backed by an English table; extract the highest-traffic
   screens first (Users/Home/Library/Store/Settings/System/Network/Account) plus the P3-S1 pure
@@ -718,13 +640,58 @@ the glyph pipeline.
   the extended codepoints.
 
 **Acceptance criteria:**
-- [ ] String seam exists and is documented; audited screens fetch text via `shell_str()` with a
+- [x] String seam exists and is documented; audited screens fetch text via `shell_str()` with a
       recorded allowlist for remaining sites.
-- [ ] Missing/partial locale falls back to English without errors; English UI unchanged.
-- [ ] Glyph pipeline renders the chosen charset (sample evidence): the loader table and
+- [x] Missing/partial locale falls back to English without errors; English UI unchanged.
+- [x] Glyph pipeline renders the chosen charset (sample evidence): the loader table and
       `tools/font-codepoints.txt` agree, regenerated P3-S3 subsets include those codepoints,
       and `tools/subset-fonts.sh --check` stays green in `license.yml`.
-- [ ] Pseudo-locale/overflow check exists (dev-only), with P3-S2 harness captures as evidence
+- [x] Pseudo-locale/overflow check exists (dev-only), with P3-S2 harness captures as evidence
       (not cross-run hash equality); host test covers lookup, formatting and list agreement.
-- [ ] `ctest` 42/42 (new `strings` suite on top of P3-S4's `time_policy`), `check-test-flags`
+- [x] `ctest` 42/42 (new `strings` suite on top of P3-S4's `time_policy`), `check-test-flags`
       41 executable targets, wiring green (24), zero warnings, `smoke` job green.
+
+**Implementation (2027-01-02):** `playos-shell` `2b51adb` (pin `playos-refdistro` `4a69e82`):
+- T1: added `src/shell_strings.[ch]` (X-macro `SHELL_STRINGS` table, `shell_str_en`,
+  `shell_str`, `shell_str_for_locale`, `shell_strings_lang_valid/set_locale/locale`,
+  `shell_strings_pseudo_enabled`); extracted all user-visible text from the audited first slice:
+  `shell_fonts.c`, `system_model.c`, `installer_model.c`, `storage_model.c`, `screen_about.c`,
+  `screen_storage.c`, `screen_home.c`, `screen_library_view.c`, `screen_store.c` (9 files).
+  The remaining 31 files are recorded in `tools/check-strings.allowlist`; `tools/check-strings.sh`
+  (run in the CI `verify` job) rejects literal text in UI calls of audited files and flags new
+  unaudited/allowlisted files.
+- T2: added the per-profile `language` setting (`struct shell_settings`, default `"en"`),
+  persisted in the profile JSON, validated with `shell_strings_lang_valid`, applied via
+  `shell_strings_set_locale` (invalid/unknown falls back to English); `test_settings` covers
+  persistence + restore. No Appearance UI row yet (screen_settings is allowlisted).
+- T3: `tools/font-codepoints.txt` extended 96 → 291 codepoints (ASCII 32–126, U+2022,
+  U+00C0–U+017F minus U+013F/U+0140/U+0149 which the upstream fonts lack, plus € £ © … – —);
+  `tools/subset-fonts.sh --update` now also generates `src/shell_font_codepoints.h` and
+  regenerates the 13 subset TTFs: 2,623,680 → 460,440 bytes (Silkscreen covers 77 of 291;
+  all other faces cover 291). `render_util.c:load_first_font` loads the generated table
+  (`SHELL_FONT_CODEPOINT_COUNT`); `--check` verifies header + fonts in `license.yml`; README
+  updated.
+- T4: `PLAYOS_PSEUDO_LOCALE=1` expands strings with accented glyphs (`=2` repeats the text for
+  overflow stress); `draw_text_clipped_with()` logs `pseudo-locale clip:` (capped at 40 lines)
+  while pseudo mode is active. Smoke evidence: English matrix 10/10; pseudo level 1 matrix
+  10/10 (OCR shows `[!! Shéll cSmmit !!]` etc. with accents rendered); pseudo level 2 on
+  about/library/store 3/3 with 9 `pseudo-locale clip` warnings in the About capture.
+- T5: `tests/test_strings.c` (`strings` suite via `add_shell_test()`) covers lookup, invalid/
+  missing locale fallback, `%` format safety (`%n` absent, installer/free-of/about/page format
+  outputs), pseudo expansion levels 1/2 and the generated codepoint table; `check-strings.sh`
+  added to `verify`; `license.yml` keeps the subset + header check green.
+- Verification: normal + `PLAYOS_WERROR=ON` builds clean; `ctest` 42/42, wiring OK (24),
+  `check-test-flags` OK (41); `check-license.sh`, `subset-fonts.sh --check`,
+  `check-strings.sh` (9 audited, 31 allowlisted) OK; English smoke 10/10; pseudo captures as
+  above. **Parked:** the 31 allowlisted files (Users/Settings/Network/Account/Profile/Store
+  detail/sources/downloads etc. still hold English literals), an Appearance `language` row,
+  real non-English locale tables (fallback infrastructure only), remote CI `verify`/`smoke` runs.
+
+**Gotchas:** `src/shell_font_codepoints.h` is generated by `tools/subset-fonts.sh` — edit
+`tools/font-codepoints.txt` and run `--update`; `--check` covers the header + 13 fonts in
+`license.yml`; Silkscreen lacks accented glyphs (last-resort fallback; the five main families
+cover all 291); raylib/stb_truetype does no shaping (GSUB/GPOS stripped) so keep locales
+precomposed single-glyph; pseudo level 2 repeats the text three times to force overflow;
+`shell_str()` uses 16 static ring slots in pseudo mode; `check-strings.sh` inspects UI-call
+argument lists (nested `strcmp` literals are not user text); trim the allowlist as screens are
+extracted.
