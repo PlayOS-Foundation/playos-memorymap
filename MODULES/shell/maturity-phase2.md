@@ -1,8 +1,8 @@
 # playos-shell — Phase 2 sprint write-ups
 
 > **scope** detailed write-ups for the six Phase 2 (Wave 2) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P2-S1..P2-S4 implemented; P2-S5 implementation-ready; P2-S6 aligned with P2-S5 plan) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
-> **cost** ~10.0k tokens
+> **last-verified** 2027-01-02 (P2-S1..P2-S5 implemented; P2-S6 aligned after P2-S5) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **cost** ~9.7k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
 [`maturity-phase1.md`](maturity-phase1.md). Every sprint below is a **placeholder write-up**:
@@ -30,25 +30,14 @@ and `installer_confirm_start()` is the single installer-start path.
 the affected functions later. **Status:** implemented 2027-01-01 (`playos-shell` `a3d7827`, pin
 `playos-refdistro` `b3bc278`).
 
-**Evidence (pre-fix):**
-- Installer confirm path duplicated: `installer_confirm_start()` (`screen_installer.c:38-75`,
-  no production caller today) and the hold-A completion block (`:132-181`) repeat the
-  `prepare_install` / `start_installer_target` / error-card sequence. The standalone path also
-  sets `install_stage_since` on error (`:55,61`), which the inline copy omits.
-- Progress bars: `draw_progress_bar()` in `screen_system.c:524-538` (used `:642`; keeps a 0.04
-  stub while percent is 0), installer install-progress bar (`screen_installer.c:236-250`), while
-  hold gauges are drawn inline/separately via `shell_hold_confirm_progress()` (P1-S5):
-  installer `:388-397`, recovery `screen_recovery.c:452-468`, System `draw_hold_bar`
-  `screen_system.c:540-552` used `:649-652`, Users `users_draw_hold_bar` `:716-729` used
-  `:1071,1264`, gallery `screen_gallery.c:786-806`.
-- Modal boilerplate: `ui_glass_modal_backdrop` + `ui_glass_panel` (radius
-  `h*UI_CARD_RADIUS_FRAC*1.8`) open-coded per modal: System `screen_system.c:623,632`
-  (0.52×(0.30 update/0.24)), Recovery `screen_recovery.c:440-441` (0.60×0.42), Gallery
-  `screen_gallery.c:764-765` (0.50×0.30), `:839-840` (0.52×0.64), `:905-906` (0.52×0.58), Users
-  `users_draw_modal_box` `screen_users.c:1031-1045` (five callers `:1060,1077,1120,1171,1231`),
-  Installer `screen_installer.c:357` (0.84×0.58 panel without backdrop). Gallery's OSK
-  backdrop-only block (`:989`) and regular non-modal panels (about/game_detail/settings/storage/
-  time/main) are out of scope.
+**Evidence (pre-fix, review tree):**
+- Installer duplicated the confirm path (`screen_installer.c:38-75,132-181`); progress/hold
+  bars were drawn inline in System/Installer/Recovery/Users/Gallery (`screen_system.c:524-552`,
+  `screen_installer.c:236-250,388-397`, `screen_recovery.c:452-468`,
+  `screen_users.c:716-729`, `screen_gallery.c:786-806`); modal backdrop+panel geometry repeated
+  across System/Recovery/Gallery/Users/Installer (`screen_system.c:623,632`,
+  `screen_recovery.c:440-441`, `screen_gallery.c:764-765,839-840,905-906`,
+  `screen_users.c:1031-1045`, `screen_installer.c:357`).
 
 **Decisions locked:**
 1. **Pure geometry (layout_math).** Add `float layout_bar_fraction(float frac)` (clamp to
@@ -436,8 +425,8 @@ switches; stateful debug presets stay before lookup; `SCREEN_COUNT` added.
 **Goal/outcome:** one mutable state struct where practical; `main.c` keeps only signal globals +
 loop locals; audio tones, capture preview and settings store live on `struct playos_shell`;
 `main()` splits into init/loop/shutdown + trusted-event handler; five oversized functions split
-into static helpers. **Covers:** C2/C3 · **Status:** placeholder — **implementation-ready
-(reviewed 2027-01-02)**; not scheduled. **Sequencing:** after P2-S4; before P2-S6.
+into static helpers. **Covers:** C2/C3 · **Status:** implemented 2027-01-02 (`playos-shell` `13f1162`, pin
+`playos-refdistro` `6b20f4a`). **Sequencing:** after P2-S4; before P2-S6.
 
 **Evidence (2027-01-02):**
 - `main.c` mutable globals: sounds/state `:96-100`, capture `:104-105`,
@@ -500,28 +489,24 @@ into static helpers. **Covers:** C2/C3 · **Status:** placeholder — **implemen
    API changes; no new suite (`ctest` 37/37, flag audit 36). Audit: only signal trio remains in
    `main.c`; no `g_*` statics in `settings.c`. Update `playos-shell/AGENTS.md`.
 
-**Work packages (not started):** T1 runtime blocks/audio/capture; T2 settings context +
+**Work packages (done):** T1 runtime blocks/audio/capture; T2 settings context +
 callers/tests; T3 `main()` split; T4 five function splits; T5 tests/docs.
 
-**Acceptance criteria:** only `g_shell`/`g_screenshot_request`/`g_exit_signal` mutable
-file-scope globals in `main.c`; `settings.c` globals gone and context on `playos_shell`;
-`main()` <~40 lines with the four extracted functions; five large functions split without
-behaviour change; `ctest` 37/37, wiring OK (24), flag audit OK (36), `PLAYOS_WERROR=ON` clean.
+**Implementation (2027-01-02):** `playos-shell` `13f1162`, pin `playos-refdistro` `6b20f4a`:
+`struct shell_ui_audio`/`struct shell_capture` in `main.c` behind `s->ui_audio`/`s->capture`
+(`calloc` in `shell_init`, freed in `shell_shutdown`); `struct shell_settings_ctx settings_ctx`
+embedded in `playos_shell`, all `settings.c` globals removed and context APIs take `s` (~20 src
+calls + `test_settings` updated, ctx preserved across resets); `main()` is a 12-line
+init/loop/shutdown wrapper with `shell_handle_trusted_event`; five functions split into static
+helpers (`settings_update_*`, `network_draw_*`, `gallery_update_*`, `users_update_*`,
+`download_row_draw_*`). Verification: clean + `PLAYOS_WERROR=ON` build, `ctest` 37/37, wiring
+OK (24), flag audit OK (36), zero warnings; grep shows only the signal trio as `main.c`
+globals and no `settings.c` globals. **Parked:** debug/session smoke of settings/gallery/users/
+network and trusted event flow.
 
-**Verification:** clean + Werror build, `ctest` 37/37, wiring/flag guards, grep audits, debug
-smoke + session check of settings display/appearance, gallery, users, network downloads, and
-trusted game start/exit events.
-
-**Gotchas:** keep `shell.h` raylib-free (never embed `Sound`/`Texture2D`); preserve
-`s.settings_ctx` across `test_settings` memsets; `settings_time_zone` returns ctx storage and
-`capture_store(s)` passes `s`; NULL-guard `s->ui_audio`/`s->capture`; free runtime blocks after
-unloading and `CloseWindow`; keep `#ifdef PLAYOS_TRUSTED_IPC` balanced; leave loop-local PERF
-counters in `shell_loop`.
-
-**Risk:** broad mechanical refactor — land in small commits (runtime blocks; settings context;
-main split; function splits) with tests/guards between each.
-**Required repositories:** `playos-shell`, `playos-refdistro` (pin), `playos-memorymap`.
-
+**Gotchas:** `shell.h` stays raylib-free; free runtime blocks after unload/`CloseWindow`; keep
+`#ifdef PLAYOS_TRUSTED_IPC` balanced; preserve `settings_ctx` across test memsets; loop-local
+PERF counters stay in `shell_loop`.
 ---
 
 ## P2-S6 — Design-unit tokenization and flag hygiene
@@ -550,7 +535,7 @@ adds no design units and leaves the cited files unchanged); placeholder, not sch
 - Compile flags: `-Wall -Wextra -Wno-unused-parameter` (`CMakeLists.txt:341`; `PLAYOS_WERROR`/
   `PLAYOS_SANITIZE` exist since P1-S6); hardcoded pixel bits remain in `render_util.c:255,310`
   (2 px AA margin) and `layout_math.c:17` (24 px HUD floor).
-- P2-S3/P2-S4 (`motion.*`, `shell_screens.*`) and planned P2-S5 state/function moves add no
+- P2-S3/P2-S4 (`motion.*`, `shell_screens.*`) and P2-S5 state/function refactors add no
   `* u`/design-unit constants or cited-file changes.
 
 **Work packages:**

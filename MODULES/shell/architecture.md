@@ -125,6 +125,10 @@ Every non-initial transition goes through `shell_switch_screen()` (sets
 only early startup defaults write `previous/current` directly. Per-screen
 enter/update/draw/hud_owns/busy/scene/topbar lookup lives in the P2-S4 registry
 (`src/shell_screens.def` + `shell_screens.c`); `main.c` has no per-screen switch lists.
+The process lifecycle is `shell_init()` → `shell_loop()` (with
+`shell_handle_trusted_event()`) → `shell_shutdown()`; `main()` only wraps them (P2-S5).
+Audio tones/capture preview live in `s->ui_audio`/`s->capture` runtime blocks; the settings
+store context is `s->settings_ctx` (P2-S5).
 
 ```mermaid
 stateDiagram-v2

@@ -8,9 +8,10 @@
 > A3–A5 in P1-S2 (`a2c092e`), A6–A7 in P1-S3 (`13d8755`), A8/B1 in P1-S4 (`561752e`,
 > pin `b57b136`), B2–B3 in P1-S5 (`2280a2f`, pin `9e7a0b3`), D1–D2 in P1-S6 (`afe3a8f`,
 > pin `896fd39`), D4 in P1-S7 (`f32a7e7`/`555bca2`, pin `1b184b6`), P2-S1 (`a3d7827`,
-> pin `b3bc278`), P2-S2 (`2036817`, pin `9e813e4`), P2-S3 (`1efc668`, pin `8a06367`) and
-> P2-S4 (`309937d`, pin `fb798a4`); **Phase 1 is complete**, Phase 2 S1–S4 are implemented;
-> line references in the original finding text describe the pre-fix tree.
+> pin `b3bc278`), P2-S2 (`2036817`, pin `9e813e4`), P2-S3 (`1efc668`, pin `8a06367`),
+> P2-S4 (`309937d`, pin `fb798a4`) and P2-S5 (`13f1162`, pin `6b20f4a`); **Phase 1 is
+> complete**, Phase 2 S1–S5 are implemented; line references in the original finding text
+> describe the pre-fix tree.
 
 A read-only review of the whole shell tree on 2027-01-01: 24 enum screens, 28 `screen_*.c`,
 ~41k lines in `src/` + `include/`, 32 host suites (all green), zero compiler warnings on
@@ -101,10 +102,14 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
 2. **State ownership reality.** `main.c` has ~12 file-scope mutable globals (four tones,
    `g_audio_ready`, thumbnail, `g_game_foreground`, retry timers), plus `settings.c:43-50` keeps an
    entire 8-variable global store outside `struct playos_shell`. Either fold these into the struct
-   (or a passed context) or relax and document the invariant honestly.
+   (or a passed context) or relax and document the invariant honestly. Resolved in P2-S5
+   (2027-01-02): runtime audio/capture blocks on `playos_shell`; settings store in
+   `s->settings_ctx`; only the signal-handler trio remains in `main.c`.
 3. **Split `main()`** (~887 lines, `main.c:1399-2285`) into init, loop, and event handlers; split
    the largest update/draw functions (`screen_settings_update` ~342 lines,
-   `screen_network_view_draw` ~269, `screen_gallery_update` ~203).
+   `screen_network_view_draw` ~269, `screen_gallery_update` ~203). Resolved in P2-S5
+   (2027-01-02): `shell_init`/`shell_loop`/`shell_shutdown` + `shell_handle_trusted_event`;
+   five large functions split into named static helpers.
 4. **Tokenize the recurring design-unit constants.** ~872 inline `* u` magic numbers remain in
    screens (e.g. `xmb_ui.c:307-458` topbar pill/icon/gap sizes, `screen_leaderboard.c`). Define
    tokens for pill heights, gaps, radii, icon sizes and migrate incrementally. Also drop the

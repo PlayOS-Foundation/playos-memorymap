@@ -21,7 +21,7 @@ game transition — init spawns it once and restarts it only if it crashes.
 Rendering is Raylib 6.0 through the custom PlayOS Wayland/EGL backend
 (`external/raylib/src/platforms/rcore_playos.c`), with frame-callback 60 Hz pacing. The shell
 has no LVGL layer since Sprint 28/ADR-0014 (`playos-lvgl` serves only the overlay OSK).
-Current tree: 147 C/header files, ~41.4k lines (41380) in `src/` + `include/`, 37 host test suites,
+Current tree: 147 C/header files, ~41.6k lines (41630) in `src/` + `include/`, 37 host test suites,
 fonts/icons/library covers under `assets/` (plus retained `assets/media_bar/icons/` fallback).
 
 ## Boundaries
@@ -53,10 +53,11 @@ graph LR
 
 ## Entry points
 
-- `src/main.c` — `main()`: zero `struct playos_shell`, load settings/profiles, init evdev,
+- `src/main.c` — `shell_init()` (zero state/runtime blocks, load settings, init evdev,
   `InitWindow()` through the PlayOS backend, enable frame pacing
   (`platform_playos_set_frame_pacing(1, 60.0); SetTargetFPS(0)`), register trusted shell
-  listener, run event loop.
+  listener), `shell_loop()` (event loop + `shell_handle_trusted_event()`), `shell_shutdown()`;
+  `main()` is a thin wrapper.
 - `src/main.c` `shell_wait_for_events()` — blocking `poll()` on gamepad/reserved-key,
   inotify, lifecycle and shell-listener fds; used for idle waits and while suspended.
 - `src/input.c` — `shell_input_init()` (gamepad, reserved-button nodes, inotify hotplug) and
@@ -177,7 +178,7 @@ in `include/shell.h`.
     set only `sig_atomic_t` flags (exit logged after the loop exits); reserved evdev nodes are
     a path-keyed table (one fd per `/dev/input/eventN`, closed before re-discovery) and
     reopen by stored path on `ENODEV`/`EBADF`/`EIO` at the 2 s cadence; the touch fd reopens
-    by path (fallback rediscovery); profile switches use `settings_canonical_profile_id()` so
+    by path (fallback rediscovery); profile switches use `settings_canonical_profile_id(s, requested)` so
     `s->profile_id` and `PLAYOS_PROFILE_ID` never see an unvalidated id.
 12. **Theme accent rule and shader guards (P1-S3):** `theme_accent_effective()` is the single
     accent source (fixed ignores slot; `auto` uses the slot table; high-contrast lifts once).
@@ -240,7 +241,7 @@ Allowed exceptions (bounded, documented) after the P1-S1 sweep:
 |---|---|
 | event loop, pacing hooks, idle/busy policy, PERF scene reset | `src/main.c`, `include/shell.h` |
 | Wayland/EGL/presentation pacing, MSAA | `external/raylib/src/platforms/rcore_playos.c` |
-| add/change a screen | `src/screen_<name>.c` + decl in `include/shell.h` + switches in `src/main.c` |
+| add/change a screen | `src/screen_<name>.c` + decl in `include/shell.h` + one row in `src/shell_screens.def` |
 | tokens/palettes/theme descriptors | `src/shell_tokens.h`, `src/shell_theme.c/.h` |
 | OpenXMB visual kit / classic chrome | `src/xmb_ui.c/.h`, `ui_chrome.c/.h`, `shell_background.c/.h` |
 | login/profile management | `src/screen_users.c` (+ `settings.c` profile store, trusted `set_active_profile`) |
