@@ -5,7 +5,7 @@
 >
 > States: `done` · `progress` · `spec` (specified, no code) · `parked` (code done, verification open).
 > Evidence: `device` (ROG Ally) · `qemu` · `zenbook` · `host` (ctest) · `none`.
-> **cost** ~3.4k tokens · archived detail: [STATUS-ARCHIVE-1.md](STATUS-ARCHIVE-1.md), [STATUS-ARCHIVE-2.md](STATUS-ARCHIVE-2.md), [STATUS-ARCHIVE-3.md](STATUS-ARCHIVE-3.md), [STATUS-ARCHIVE-4.md](STATUS-ARCHIVE-4.md), [STATUS-ARCHIVE-5.md](STATUS-ARCHIVE-5.md), [parked checks](STATUS-ARCHIVE-PARKED.md), [pins](STATUS-ARCHIVE-PINS.md), [notes](STATUS-ARCHIVE-NOTES.md)
+> **cost** ~3.9k tokens · archived detail: [STATUS-ARCHIVE-1.md](STATUS-ARCHIVE-1.md), [STATUS-ARCHIVE-2.md](STATUS-ARCHIVE-2.md), [STATUS-ARCHIVE-3.md](STATUS-ARCHIVE-3.md), [STATUS-ARCHIVE-4.md](STATUS-ARCHIVE-4.md), [STATUS-ARCHIVE-5.md](STATUS-ARCHIVE-5.md), [parked checks](STATUS-ARCHIVE-PARKED.md), [pins](STATUS-ARCHIVE-PINS.md), [notes](STATUS-ARCHIVE-NOTES.md)
 
 ## Tracks at a glance
 
@@ -22,6 +22,7 @@
 | 176 | Account gating, terms consent and email preferences (Lane S: Part A Early Bird/pre-launch gate shipped; Part B consent ledger, Terms/Privacy acceptance, `/account` preferences, double opt-in/unsubscribe) | Part A done 2027-01-02; Part B specified — implementation-ready; operator/legal-gated (S155 wording/counsel, S151→S153 email) | spec Sprint-176 |
 | 177 | Store-hosted screenshot media (Lane Z: publisher media uploads, `/media/<app>/<name>` serving, migration 0008 media audit kinds, BFF proxy + console upload control) | done 2027-01-02 (live; Creepers Crawl 8 screenshots uploaded; follow-ups: icon ETag/no-cache, portal meta icon + stale-handoff revalidation, idempotent audit migrations, app id renamed `com.playos.sample-jungle-cave` → `com.playos.creepers-crawl`) | spec Sprint-177, `playos-marketplace` `docs/publisher-media.md` |
 | 178–181 | PlayOSUniverse public web front + playos.dev IA (Lane AA: public read APIs + privacy model, `/account` + `/u/<handle>` profiles, Store app-page Leaderboards/Trophies sections, playos.dev grouped nav + `universe.html`) | specified 2027-01-02 — implementation-ready; S178 operator-gated only for opening `PLAYOS_UNIVERSE_PUBLIC=1` | spec Sprint-178 … Sprint-181 |
+| 182 | Account link eligibility gate + shell account state on local sign-in (Early Bird blocked at `/activate` and by the `playos-account` daemon; `shell_account_refresh()` loads the profile link state at sign-in/System enter — fixes "Not linked although linked") | specified 2027-01-02 — implementation-ready; follow-up to S25/S101/S176 Part A/S113 | spec Sprint-182 |
 | — | Emulation & simulation support (Lane Y) | **roadmap only** 2027-01-02 — no sprint; integration model (D1) and policy decision pending | [emulation-roadmap.md](emulation-roadmap.md), spec `emulation-roadmap.md` |
 | — | **PlayOS Foundation consolidated roadmap** | all tracks/phases/gates 2027-01-02 | [foundation-roadmap.md](foundation-roadmap.md) — one view over spec lanes + device/glibc/emulation/ARM/OS-maturity roadmaps |
 | 159–170 | Lane V OS maturity & polish (Phase 1–3 S159–S168; optional S169–S170) | specified 2027-01-02 — implementation-ready | `playos-memorymap/playos-maturity.md`, `playos-roadmap.md`, spec roadmap Lane V |
@@ -32,32 +33,42 @@ Parallel track: **P1–P4 shell maturity** (parallel session) — see `MODULES/s
 
 ## Next up
 
-**Remaining implementation order (revised 2027-01-02; matches `playos-spec/src/sprints/roadmap.md`):**
-Lane R is complete (S141–S150, S158 done 2027-01-02), S154 licensing is done 2027-01-02,
-S140 microSD is implemented and verified host+QEMU+ROG Ally (2027-01-02; all filesystem variants incl. ext4 verified), and
-S20 is parked. Only optional S131 remains in the SDK track plus optional S65→S66; what remains
-in the product queue is the operator/legal-gated work:
+**Remaining implementation order (reorganized 2027-01-02; authoritative: `playos-spec/src/sprints/roadmap.md` §"Unimplemented sprint review and reorganized order"):**
+all **30** unimplemented sprints reviewed — implementation-ready at spec level; ordered by
+value/dependencies with parallel groups (**G0–G7**):
 
-1. **S131 — Crash diagnostics and support bundles (optional, implementation-ready, local-only)** — no gate; safe in parallel.
-2. **S151 — Amazon SES email delivery/verification/password reset** (Lane S) — code tasks + Mailpit rehearsal can land now; live enablement waits on AWS SES/DNS/SMTP credentials; unblocks S153.
-3. **S153 — Official playos.dev addresses, mail DNS and website contacts** (Lane S) — after S151; Cloudflare/SES credentials + DNS required for live; shared site files free after S150 (add en/de i18n keys).
-4. **S152 — Facebook/Instagram presence and content pipeline** (Lane S) — code tasks can run in parallel; Meta assets/token + approval gated for live.
-5. **S172 — Multi-platform social footprint, cross-posting pipeline and community channels** (Lane S, specified 2027-01-02) — extends S152: accounts registry + `channels.html`, News page + Atom feed, adapters (Bluesky/Mastodon/X/Threads/YouTube/TikTok/Discord), clip renderer, Discord/GitHub Discussions/Reddit runbook, pillars + launch calendar; after S152-T2..T5; operator-gated on handle claiming/`_atproto` DNS TXT/credentials/audits. Handle probes (2027-01-02): `@playos` taken on YouTube/TikTok, `playos.bsky.social` squatted → use `playos.dev` domain handle.
-6. **S155 — Legal entity, IP/trademark ownership and monetization readiness** (Lane T) — incorporation/IP/trademark steps can start immediately (operator/legal-gated); gates S156/S157.
-7. **S156 — Donations, sponsorships and community funding** (Lane T) — after S155 entity/legal register + S154 (done) + S153 contacts; funding route/KYC/accountant gated.
-8. **S157 — Device compatibility registry, porting kit and certification** (Lane U) — after S155 trademark/legal policy + S153 contacts; registry/porting kit/`playos device check` code may start early with honest Community-supported entries; Verified/Certified marks await S155/T1 agreements. **Device targets/order:** `playos-spec/src/device-roadmap.md` (2027-01-02 market research + value-based prioritisation; value-ordered waves W0 ASUS ROG/Xbox Ally → W1 Lenovo Legion → W2 mainstream AMD + Intel PC/AMD desktop → W3 Steam Deck → W4 Intel handhelds → W5 NVIDIA decision/desktop console; W-P boutique AMD community track; device-lab list + OEM targets).
-9. **S173 — Community device porting programme and contributor pipeline** (Lane U, specified 2027-01-02) — `device-requests.json` wishlist + `/porting` page + adopt-a-device issues + live-boot quickstart + recognition + device-loan/micro-grants; after S157-T3/T4/T6, S172 (Discord/Discussions), S156 (fund); operator-gated on fund/loan wording + GitHub/Discord settings.
-10. **S174 — Sandboxed glibc guest runtime** (Lane X, specified 2027-01-02) — system stays musl-only (ADR-0028); signed `gpk` type `runtime` package under `/data/runtimes/`, per-app compat root in a mount namespace (init), SDK `device-glibc` + `PT_INTERP` validation, Store runtime provisioning + shell badge; PlayOS compositor/overlay/OSK/reserved-buttons/lifecycle/sandbox preserved; ~12–18 sprints; operator-gated on ADR/signing/scope (S174-T1). See [glibc-guest-runtime-roadmap.md](glibc-guest-runtime-roadmap.md).
-11. **S175 — Marketplace storefront maturity** (Lane Z, specified 2027-01-02) — live S149/S150/S158/S175 VPS deploy + reproducible 24-app publisher/category backfill (dry-run script + mapping + runbook), app-kind taxonomy decision (kinds stay categories; v1 `type` `game` + S174 distribution-only `runtime`; `theme` reserved/rejected; no `catalog-v1` change; catalog-v2 deferred), bounded display-only `tags`/`age_rating`/`requirements` on `app_metadata` (migration `0008`) + portal/publisher-console updates; starts after S174-T2/T6; live rollout S175-T8 operator-gated.
-12. **S176 — Account gating, terms consent and email preferences** (Lane S, Part A done 2027-01-02 / Part B specified 2027-01-02) — Part A shipped: `earlybird` default group + `/welcome` + pre-launch Store gate (`playos-cloud` `ab36560`/`dfb8766`/`c18ed82`, `playos-marketplace` `b136ab7`/`72fb6d0`, `playos-foundation` `8b55552`). Part B: Terms/Privacy clickwrap at `terms_version`, append-only `playos_account.consents` ledger + accountd API + Keycloak attrs, BFF `/consent` gate + `/account` preferences + `/unsubscribe`/`/confirm` signed tokens, optional marketing consent (default off, double opt-in, RFC 8058 one-click), terms/privacy pages, SES templates (T8 parked until S151/S153). Operator/legal-gated on S155 wording/counsel; spec Sprint-176.
-13. **S177 — Store-hosted screenshot media** (Lane Z, done 2027-01-02) — publisher screenshot uploads to the PlayOS Store: `PUT/DELETE /api/v1/marketplace/apps/{app_id}/media/{name}` + `GET .../media` + public `GET /media/{app_id}/{name}` (ETag/304), PNG/JPEG 16–4096 px, 5 MiB cap, 16 files/app, `media_upload`/`media_delete` audit kinds + migration `0008_marketplace_media.sql` (S175 migration renumbered `0009`), Caddy `/media/*`, BFF proxy + publisher console upload control; live 2027-01-02 with the 8 Creepers Crawl screenshots in `screenshots[]` (`playos-marketplace` `5097796`, `playos-cloud` `2e1c90c`, `playos-foundation` `aa526b7`); **app id renamed 2027-01-02** `com.playos.sample-jungle-cave` → `com.playos.creepers-crawl` (1.0.1 + 1.0.2 re-published under the new id with a delta, 8 screenshots re-uploaded, metadata re-applied, old app entry removed; game repo `32f5cef`/`e6d8cd1`, Ally refreshed + installed copy moved to the new id).
-14. **Lane V — OS maturity & polish (S159–S170, specified 2027-01-02, implementation-ready):** recommended next implementation wave — Phase 1 S159 Boot/Update/Rollback → S160 Installer/Recovery UX → S161 Device QA/CI automation → S162 Diagnostics (requires S131) → Phase 2 S163 Security/Release ops → S164 Storage/Data lifecycle → Phase 3 S165 Power/Thermal/Display/Audio → S166 Localization/Accessibility → S167 Store/Library UX → S168 Networking/Bluetooth → optional Phase 4 S169 Audio Service / S170 Input Service. Details: `playos-memorymap/playos-maturity.md`, `playos-roadmap.md`, `playos-spec/src/sprints/roadmap.md` Lane V.
-15. **S171 — Memory-Map Housekeeping and Documentation Health (Lane W; done 2027-01-02, docs-only):** `STATUS.md` dashboard + 5 archive parts, `08-gotchas.md` index + 6 `GOTCHAS/` pages, `MODULES/sdk/` 3 pages, `CONTRIBUTING.md` header, MkDocs warning-free, docs-health CI `map-check.yml`; `tools/check-map.sh` passes 0 failures/0 warnings.
+- **G0 operator/legal background (start now, parallel with all code):** S155 legal entity/IP/
+  trademark/counsel (gates S156, S157 marks, S176 wording, S173 loan); operator steps of
+  S151 (AWS SES), S152 (Meta), S153 (Cloudflare), S172 handles, S173 GitHub/Discord,
+  S174-T1 (ADR-0028/signing/scope), S175-T8 (VPS), S178 flag.
+- **G1 reliability & QA (start now):** S131 (optional→pulled forward; prerequisite of S162)
+  ∥ S159 → S160; S161 alongside S159–S160; **S162** after S131+S161 completes Phase 1.
+- **G2 runtime + storefront:** S174 (T1 decision + T2–T6 code now; G3–G5 after G0–G2) → S175
+  code after S174-T2/T6 (T8 live rollout operator-gated); taxonomy decision + backfill tooling.
+- **G3 PlayOSUniverse public web:** S178 → S179 ∥ S180 → S181 (S180 coordinates portal pins
+  with S175; S179 extends S176 `/account`; S181 static site-only).
+- **G4 identity/social/legal code (parallel with G1–G3; shared site files serialize):**
+  S151 → S153; S152 → S172; S176 Part B code now (legal wording after S155; email T8 after
+  S151→S153); S155 → S156; S172 after S152-T2..T5.
+- **G5 device programme:** S157 (code early; marks after S155/S153) → S173 (after S157-T3/T4/T6
+  + S172 + S156 + S155).
+- **G6 OS polish Phase 2–3:** S163 ∥ S164 (after S162/S161) → S165 ∥ S168 → S166 → S167
+  (shell/i18n serialize; S166 after S160/S164/S165 strings) → optional S169 ∥ S170 last.
+- **G7 optional diagnostics:** S65 (profiling image) and S66 (on-device HUD, after S161) —
+  optional, non-blocking.
 
-16. **S178–S181 — PlayOSUniverse public web front and playos.dev information architecture** (Lane AA, specified 2027-01-02, implementation-ready): **S178** public read-only `/api/v1/public/*` on `auth.playos.dev` (public leaderboards top-N, achievement definitions, opt-in public profiles), private-by-default `profiles` model (handle/display name/visibility) + accountd profile endpoints, HMAC `Player <short>` labels, CORS/rate-limit/ETag, `PLAYOS_UNIVERSE_PUBLIC=1` flag → **S179** BFF `/account` profile section + SSR `/u/<handle>` + account-menu links → **S180** Store app-page Leaderboards/Trophies sections (S178 APIs) → **S181** playos.dev grouped nav + PlayOSUniverse page (static). Details: spec Sprint-178…Sprint-181, roadmap Lane AA.
+**Serialization rules:** `S131→S162` · `S159→S160` · `S161→S164–S168` · `S152→S172` ·
+`S151→S153` · `S155→S156/S157-marks/S176-wording/S173` · `S153+S155→S156/S157` ·
+`S157+S172+S156→S173` · `S174-T2/T6→S175` · `S175 portal pins→S180` (or coordinate) ·
+`S176-PartB→S179` · `S178→S179/S180` · `S179→S181` · `S165→S166/S169` · `S166→S167` ·
+`S160/S164/S165→S166`. Shared files: foundation site/i18n (S152/S153/S155/S156/S157/S172/
+S176/S181 coordinate), marketplace/portal (S174→S175→S180; S176 before S179), cloud
+(S151/S153/S176/S178/S179), shell/i18n (S166→S167; S165/S168 coordinate).
 
-**Strict single-owner order (recommended):** Lane V: S131 → S159 → S160 → S161 → S162 → S163 → S164 → S165 → S166 → S167 → S168 → *(optional S169 → S170)*; Lane Z storefront: S175 after S174-T2/T6 (code parallel-safe, T8 live rollout operator-gated); Lane AA universe web: S178 → S179 → S180 → S181 (S180 parallel to S179 after S178); operator/legal-gated Lane S/T/U: S151 → S153 → S152 → S172 → S155 → S156 → S157 (in parallel as credentials/legal steps allow).
-**Parallel waves:** (A) identity/site code: S151 → S153 code, S152 code → S172 code, optional S131 (coordinated with S150 i18n checkers); (B) legal/entity: S155 steps start immediately; (C) S156 after S155; (D) S157 after S155 policy (code earlier, marks later). All six S sprints are implementation-ready; live enablement waits on operator credentials/approvals. Parked checks are tracked in §Parked checks.
+Parked/not scheduled: S20 (media/browser), Lane Y emulation roadmap (G-E0 gate), optional
+S65/S66/S131/S169/S170; S177 done 2027-01-02; S140 closed 2027-01-02; S154/S171 done.
+Parked checks tracked in §Parked checks; Lane V details in `playos-maturity.md`/`playos-roadmap.md`;
+runtimes in `glibc-guest-runtime-roadmap.md`, `sdk-roadmap.md`, `foundation-roadmap.md`.
 
 **S171 note:** memory-map housekeeping (Lane W) is implemented 2027-01-02 — STATUS split into this
 dashboard + archive pages, gotchas split into index + `GOTCHAS/` pages, `MODULES/sdk.md` split,
