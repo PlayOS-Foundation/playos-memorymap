@@ -2,7 +2,7 @@
 
 > **scope** closure of every parked verification, CI and follow-up item from Phases 1–3 ·
 > **last-verified** 2027-01-02 (P4-S1, P4-S2 and P4-S3 implemented — P4-S2 device validation
-> complete except real s2idle parked for human-assisted wake; P4-S4/S5 implementation-ready) ·
+> complete incl. real s2idle resume; P4-S4/S5 implementation-ready) ·
 > **source of truth** `playos-shell/` (P3-S5 tree `2b51adb`, P4-S1 `5001ebb`),
 > `playos-memorymap/MODULES/shell/maturity-phase{1,2,3}.md` parked lists ·
 > **cost** ~10k tokens
@@ -200,8 +200,8 @@ driver-side SIGUSR1 path; extended captures add ~1.3 s each (25 ≈ 33 s).
 
 **Covers:** P1-S1/S2, P3-S4 device, P1–P3 device smoke items · **Status:** implemented
 2027-01-02 — device validation complete on the Ally (deployed `5001ebb` bind sha
-`3873ca6…`; real s2idle parked for human-assisted wake; no product code changes this
-sprint). **Autonomous:**
+`3873ca6…`; real s2idle resume verified 2027-01-02 with human wake — findings fixed in
+`playos-samples` `8085cb4` and `playos-shell` `1205462`). **Autonomous:**
 partly — devd `dev_test`/`dev_input`/`dev_screenshot`/`dev_stream`/`dev_perf`/`dev_config` and
 root SSH are scriptable without user interaction; real s2idle suspend/resume needs a human to
 wake the unit, and flashing/repartitioning always needs explicit authorization.
@@ -351,7 +351,19 @@ wake the unit, and flashing/repartitioning always needs explicit authorization.
   ready +380–498 ms, fonts/init 40–70 ms); `devd` restart request wall 1.77/1.84/2.24 s; boot
   → shell start 6.81 s → main loop 7.81 s uptime; idle settings scene 1.0 fps (S14 P4 idle
   throttle, expected), shell RSS 49.7 MB, no render-thread stalls.
-- **s2idle:** parked — real suspend/resume needs a human to wake the unit; not triggered.
+- **s2idle (2027-01-02):** triggered via control-socket `Suspend`; human power-button wake
+  after ~164 s: dmesg `PM: suspend entry (s2idle)` / `PM: suspend exit`; init
+  `s2idle suspend entered/completed (mem_sleep=[s2idle])`, `system resumed`, network
+  recovered in 13.4 s, card re-probed/remounted read-only, clock plausible, zero
+  oops/BUG/hung-task. The shell (backgrounded behind the game) logged
+  `system resumed after 123.0s suspend` + audio defaults once the game exited. Findings:
+  (a) the game's audio stream was silent after wake — s2idle resets the CS35L41/HDA
+  hardware; the app got `RESUME` but didn't reopen its ALSA device; fixed in
+  `playos-samples` `8085cb4` (audio-sine/audio-module/metracker reopen on `RESUME`;
+  verified an audible tone resumed after suspend/wake with audio-sine); (b) restarting
+  the shell while a game was already foreground blocked it in its first Wayland frame
+  — fixed in `playos-shell` `1205462` (startup reads `game_pid` from QueryStatus and
+  starts suspended).
 - **Cleanup:** debug file removed, `input destroy`, shell restarted (normal users picker,
   `2b5a0681…`), `reduce_motion=false`, `dev_doctor` OK (`shell_hash 3873ca6…`,
   `bind_mounts 2/2`). Device left with the current bind-mounted build.
@@ -362,7 +374,8 @@ wake the unit, and flashing/repartitioning always needs explicit authorization.
   current commit build).
 - [x] Confirm/toast/reduce-motion states exercised: confirm modal + mid-hold gauge and toasts
   via `dev_input`; reduce-motion via shell UI `dev_input` (`dev_config` defect above).
-- [ ] Real suspend/resume verified — **PARKED**: requires a human to wake the unit.
+- [x] Real suspend/resume verified (2027-01-02, human wake; the audio-reopen finding is
+  fixed in playos-samples `8085cb4`).
 - [x] Reachability park recorded when offline; no debug file, `reduce_motion` or virtual pad
   left dirty at the end.
 
