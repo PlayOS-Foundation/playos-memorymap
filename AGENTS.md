@@ -37,6 +37,7 @@ annotate the wrong claim.
 | plan ARM/ARM64 device support (not a 2027 target; triggers + phases) | [`arm-roadmap.md`](arm-roadmap.md) ~3.2k | `playos-spec/src/device-roadmap.md` §2.3 |
 | support runnable glibc Linux games/apps on PlayOS (guest runtime, system musl-only) | [`glibc-guest-runtime-roadmap.md`](glibc-guest-runtime-roadmap.md) ~2.7k | `playos-spec/src/sprints/Sprint-174.md` |
 | plan emulator/simulator support and adoption (roadmap only; integration model open) | [`emulation-roadmap.md`](emulation-roadmap.md) ~2.7k | `playos-spec/src/emulation-roadmap.md` |
+| see every track/gate in one place, or decide what next | [`foundation-roadmap.md`](foundation-roadmap.md) ~3.9k | [`STATUS.md`](STATUS.md) §Next up |
 | change boot, mounts, IPC, supervision, sandbox | [`02-architecture.md`](02-architecture.md) ~1.5k | `playos-init/src/`, `playos-spec/src/security-model.md` |
 | change rendering, input intercept, OSK | [`02-architecture.md`](02-architecture.md) | `playos-compositor/src/`, ADR-0004/0013 |
 | change the game-facing API | [`RECIPES/08-add-public-api-symbol.md`](RECIPES/08-add-public-api-symbol.md) | `playos-platform-api/include/playos/` |
@@ -73,6 +74,7 @@ for the sprint number or the `G-###` from `INTENTS.md`.
 | `arm-roadmap.md` | ARM64 device support initial roadmap: verdict, triggers, phases A0–A6, effort, hardware, risks | ~3.2k | 2027-01-02 |
 | `glibc-guest-runtime-roadmap.md` | glibc guest runtime: musl-only system, runtime package + compat root + SDK profile, phases G0–G6, effort, risks | ~2.7k | 2027-01-02 |
 | `emulation-roadmap.md` | emulator/simulator support roadmap: legal floor, D1 integration model open, waves E0–E3, enablers, effort, gates | ~2.7k | 2027-01-02 |
+| `foundation-roadmap.md` | consolidated PlayOS Foundation roadmap: all tracks, state, phases, gates, decisions, effort roll-up | ~3.9k | 2027-01-02 |
 | `RECIPES/` | trigger-driven procedures, six fixed fields each | ~0.5k each | 2026-12-25 |
 | `01-overview.md` | what PlayOS is, hardware, glossary | ~0.7k | 2026-12-24 |
 | `02-architecture.md` | boot, process tree, IPC, storage, sandbox | ~1.3k | 2026-12-24 |
