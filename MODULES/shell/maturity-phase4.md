@@ -641,9 +641,8 @@ P4-S4 and the dev-v0.3.60 ARP-retry-after-resume device check.
 
 **Covers:** P3-S5 parked items · P4-S4 deferred OSK flows · P4-S2 ARP-retry follow-up ·
 **Status:** implementation-ready (reviewed and re-verified 2027-01-02); implementing.
-**Autonomous:** yes for localization code/tests/headless captures and for the Ally checks
-while the device is online on dev-v0.3.60; wording QA benefits from a human pass and a
-non-RTC wake would need a power-button press.
+**Autonomous:** yes for code/tests/headless captures and the Ally checks while online on
+dev-v0.3.60; wording QA benefits from a human pass and a non-RTC wake needs a power press.
 
 **Readiness facts (verified 2027-01-02):**
 - `tools/check-strings.sh` reports `OK (9 audited, 31 allowlisted)`; the allowlist has 31
@@ -663,9 +662,9 @@ non-RTC wake would need a power-button press.
   (`sources_start_osk`, 4 fields) and `screen_library.c:521` (`library_search_start`) call
   `playos_input_request_text()`. The OSK lives in `playos-overlay/osk.c` (LVGL); its keypad
   indev is driven by gamepad A/B + d-pad left/right (`LV_KEY_ENTER/ESC/LEFT/RIGHT`), and the
-  overlay prefers the devd `PlayOS Virtual Gamepad`. `devd` provides `input`/`input_seq` via
-  `/dev/uinput` (`caps.input` true on the Ally). Headless `--no-overlay` sessions have no
-  overlay, so OSK flows stay device-only (P4-S4 decision 6).
+  overlay prefers the devd `PlayOS Virtual Gamepad`. `devd` provides `input`/`input_seq` via `/dev/uinput`
+  (`caps.input` true). Headless `--no-overlay` sessions have no overlay, so OSK flows stay
+  device-only (P4-S4 decision 6).
 - **Ally state:** online at `192.168.0.115` on **dev-v0.3.60** (image shell `c4a4d9c`, spec
   `c4dd7a2`); doctor green, but reports `bind_mounts 2/2 mounted` and shell sha `e5e3602…`
   (differs from the 0.3.60 image shell) — inspect/rollback binds before device evidence.
