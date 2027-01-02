@@ -1,7 +1,7 @@
 # playos-shell — Phase 3 sprint write-ups
 
 > **scope** detailed write-ups for the five Phase 3 (Wave 3) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-01 (realigned after P1) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
+> **last-verified** 2027-01-02 (realigned after P2) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
 > **cost** ~3.9k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
@@ -234,7 +234,7 @@ the glyph pipeline.
 - **P3-S5-T1 String seam.** Add a string-id/module seam (e.g. `shell_strings.c/.h` with
   `SHELL_STR_*` + `shell_str(id)`) backed by an English table; extract the highest-traffic
   screens first (Users/Home/Library/Store/Settings/System/Network/Account) and record progress.
-  Start after P2-S2 has settled placeholder wording so strings are extracted once.
+  P2-S2 has settled placeholder wording; extract strings once.
 - **P3-S5-T2 Locale setting + lookup.** Add a `language` setting (default `en`) next to
   `font`/`text_scale`; lookup falls back to English for missing locale/id; keep `%` format
   placeholders safe.

@@ -5,9 +5,9 @@
 > **cost** ~9.4k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
-[`maturity-phase1.md`](maturity-phase1.md). Every sprint below is a **placeholder write-up**:
-not yet a `playos-spec/src/sprints/**` document and without a spec sprint number. Local IDs
-(`P2-S<n>`, tasks `P2-S<n>-T<k>`) hold until scheduled.
+[`maturity-phase1.md`](maturity-phase1.md). All six sprints below are **implemented local
+write-ups**: they are not `playos-spec/src/sprints/**` documents and use local IDs (`P2-S<n>`,
+tasks `P2-S<n>-T<k>`).
 
 Phase 2 goal: reduce duplication in screens and dispatch, bring UX feedback rules into one
 system, and make the structure match the documented invariants. Phase 2 builds on P1's
@@ -505,8 +505,8 @@ focus-scale token, route store logging through the logging API and tighten compi
    width = 2×NAV_PAD_X + AVATAR + USER_GAP + text); topbar emits 0 inline numeric `* u`.
    Use `UI_MODAL_RADIUS_FACTOR` in `ui_chrome.c:182`; use `UI_HUD_MIN_PX` in
    `layout_math.c:17` and `UI_SDF_AA_PAD_PX` in `render_util.c:255,310` (add
-   `#include "shell_tokens.h"`). Expected count: 1038 → 1016 (xmb_ui 27 → 5); record the
-   remaining per-screen counts as the follow-up wave backlog.
+   `#include "shell_tokens.h"`). Count: 1038 → 1014 (xmb_ui 27 → 3, topbar 0); remaining
+   per-screen counts recorded as the follow-up wave backlog.
 3. **Duplicate token.** Delete `UI_FOCUS_SCALE_MOTION` (`shell_tokens.h:123`); keep
    `UI_FOCUS_SCALE` (one token remains).
 4. **Logging.** Include `playos/playos_logging.h` in `downloads.c`; replace `dl_store_log` body

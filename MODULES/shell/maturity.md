@@ -77,18 +77,21 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
 4. **Copy-pasted UI blocks.** Installer confirm flow is duplicated (`screen_installer.c:39-76`
    vs `:130-194`); progress bar and hold-A gauge drawing are repeated in system/installer/recovery;
    modal backdrop boilerplate repeats. Consolidate into shared helpers alongside the hold-confirm
-   work.
+   work. Resolved in P2-S1 (2027-01-02): shared `ui_bar_draw`/`ui_hold_gauge_draw`/
+   `ui_modal_begin`, single `installer_confirm_start()` path.
 5. **Stale placeholders.** The Settings hub's fallback toast
    `"Storage & saves tools are coming soon"` (`screen_settings.c:487`) sits behind the now-real
    Storage screen (`idx == 7`); remaining "coming soon" strings live in Media, Network Cloud tab,
    Profile editing, Library sort. Either finish the cheap ones or standardize the "not available
-   yet" presentation.
+   yet" presentation. Resolved in P2-S2 (2027-01-02): shared `UI_UNAVAILABLE_LABEL`/toast; dead
+   Settings branch removed.
 6. **Reduce-motion coverage is partial.** Only home/settings/media/users honor `reduce_motion`;
    animated store/network/gallery/account/trophies/splash screens ignore it. Resolved in P2-S3
    (2027-01-02): only Home/Media/Users ease locally, the shared backdrop is frozen by the main
    loop and the splash is skipped; contrast is asserted in `test_theme`.
 7. **Text clipping consistency.** Dozens of `%.40s`/`%.60s` truncations duplicate the `_clipped`
-   renderer; pick one mechanism so names aren't silently cut at arbitrary widths.
+   renderer; pick one mechanism so names aren't silently cut at arbitrary widths. Resolved in
+   P2-S2 (2027-01-02): full-field buffers + `_clipped` renderers; allowlist only.
 
 ## C. Architecture and maintainability
 
@@ -160,9 +163,9 @@ The proposal's three-wave sequencing is formalised as three sequential phases be
 titles and summaries here are **placeholders**: each becomes a
 `playos-spec/src/sprints/**` document (and gets a spec numbering) when it is scheduled. Local
 IDs `P<n>-S<n>` map one phase to its sprints;
-"Covers" points at the findings in this page. Phase 1 is complete; Phase 2 builds on its shared
-helpers/guards (`hold_confirm`, toasts, hint removal, `add_shell_test()`/CI, docs truth) and
-Phase 3 on the CI/test groundwork.
+"Covers" points at the findings in this page. Phase 1 and Phase 2 are complete; Phase 3 builds
+on their shared helpers/guards and refactors (`hold_confirm`, toasts, hint removal,
+`add_shell_test()`/CI, docs truth, screen registry, state ownership and tokens).
 
 ### Phase 1 — Correctness and guard-rails (Wave 1)
 
@@ -200,8 +203,9 @@ make the shell's structure match its documented invariants.
 | P2-S6 | Design-unit tokenization and flag hygiene | Tokenize recurring design-unit constants (topbar pill/icon/gap/radius sizes), drop the duplicate focus-scale token, replace `fprintf` logging in `downloads.c`, and tighten compiler flags where feasible. | C4–C5 |
 
 Detailed write-ups for each Phase 2 sprint: [`maturity-phase2.md`](maturity-phase2.md).
-**P2-S1 (2027-01-01, `a3d7827`, pin `b3bc278`) and P2-S2 (2027-01-02, `2036817`, pin
-`9e813e4`) are implemented** — evidence and parked checks in their write-ups.
+**P2-S1 … P2-S6 are implemented (2027-01-01/02):** `a3d7827`/`b3bc278`, `2036817`/`9e813e4`,
+`1efc668`/`8a06367`, `309937d`/`fb798a4`, `13f1162`/`6b20f4a`, `75bd80c`/`c500b0b` — **Phase 2
+complete** — evidence and parked checks in their write-ups.
 
 ### Phase 3 — Maturity and coverage (Wave 3)
 
