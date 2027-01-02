@@ -34,6 +34,7 @@ annotate the wrong claim.
 | understand how the pieces fit, or one module in depth | [`ARCHITECTURE.md`](ARCHITECTURE.md) ~2.6k | [`MODULES/`](MODULES/README.md) — one page per code repo |
 | assess code quality, or decide what to fix first | [`CODE-REVIEW.md`](CODE-REVIEW.md) ~3.3k | the module page for the repo |
 | decide what to polish/mature next on the OS | [`playos-maturity.md`](playos-maturity.md) ~3k | [`playos-roadmap.md`](playos-roadmap.md) ~1.5k |
+| plan ARM/ARM64 device support (not a 2027 target; triggers + phases) | [`arm-roadmap.md`](arm-roadmap.md) ~3.2k | `playos-spec/src/device-roadmap.md` §2.3 |
 | change boot, mounts, IPC, supervision, sandbox | [`02-architecture.md`](02-architecture.md) ~1.5k | `playos-init/src/`, `playos-spec/src/security-model.md` |
 | change rendering, input intercept, OSK | [`02-architecture.md`](02-architecture.md) | `playos-compositor/src/`, ADR-0004/0013 |
 | change the game-facing API | [`RECIPES/08-add-public-api-symbol.md`](RECIPES/08-add-public-api-symbol.md) | `playos-platform-api/include/playos/` |
@@ -67,6 +68,7 @@ for the sprint number or the `G-###` from `INTENTS.md`.
 | `CODE-REVIEW.md` | quality grades, cross-cutting defects, ranked fixes | ~3.3k | 2026-12-24 (counts; snapshot body 2026-11-12) |
 | `playos-maturity.md` | OS maturity review, evidence and proposed polish sprints S159+ | ~3k | 2027-01-02 |
 | `playos-roadmap.md` | Proposed PlayOS maturity/polish roadmap split into three phases | ~1.5k | 2027-01-02 |
+| `arm-roadmap.md` | ARM64 device support initial roadmap: verdict, triggers, phases A0–A6, effort, hardware, risks | ~3.2k | 2027-01-02 |
 | `RECIPES/` | trigger-driven procedures, six fixed fields each | ~0.5k each | 2026-12-25 |
 | `01-overview.md` | what PlayOS is, hardware, glossary | ~0.7k | 2026-12-24 |
 | `02-architecture.md` | boot, process tree, IPC, storage, sandbox | ~1.3k | 2026-12-24 |

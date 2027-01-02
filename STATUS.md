@@ -136,6 +136,7 @@ Full text of every parked check (evidence, blockers, operator steps) lives in
 - 2026-09-12 / 09-13 fixes (RollbackSlot `boot.json`, 4 s recovery watch, hidden-overlay input,
   Ally d-pad, screencopy SIGABRT, overlay first-show dismiss, F3) are closed — details in `09-next-steps.md`.
 - **T9 CI release run:** `release.yml` dry-run run `49654764851` completed green (2026-12-15; no GitHub release created).
+- **ARM/ARM64 is not a 2027 target** — Android handheld volume is locked/embedded and ARM Linux console enablement is only emerging; re-open triggers, phases A0–A6 and effort are in [arm-roadmap.md](arm-roadmap.md).
 
 ## Open follow-ups (not sprint work)
 
