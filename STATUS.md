@@ -28,7 +28,7 @@
 | 171 | Lane W memory-map housekeeping & docs health (S171) | done 2027-01-02 | spec roadmap Lane W, Sprint-171 Result |
 | — | Maturity reviews (OS + shell + 10 module reviews 2027-01-02, with proposed polish sprint **placeholders** — no sprint docs written yet) | reviewed 2027-01-02 | [MATURITY/README.md](MATURITY/README.md), [playos-maturity.md](playos-maturity.md), [playos-roadmap.md](playos-roadmap.md) |
 
-Parallel track: **P3-S1–P3-S5** shell maturity (parallel session) — see `MODULES/shell/maturity-phase*.md`; pins reflect P3-S2 (`shell 857926a`, `playos-tools c49527e`).
+Parallel track: **P1–P4 shell maturity** (parallel session) — see `MODULES/shell/maturity-phase*.md`; Phase 1–3 complete, P4-S1–P4-S4 implemented (`shell 5e612e2`, pin `84b553b`, `playos-tools 912cbe2`), P4-S5 (localization follow-up) remaining.
 
 ## Next up
 
@@ -68,25 +68,25 @@ extended, docs-health CI `map-check.yml` added; `tools/check-map.sh` passes 0 fa
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `a9055b9` | `c270766` | spec/doc-only: S150/S158/Lane V/S171 docs (no image change) |
-| init | `50f9bd6` | `50f9bd6` | — |
+| spec | `c4dd7a2` | `c4dd7a2` | — (S97 dev-v0.3.59 resume validation) |
+| init | `ecb1d4d` | `ecb1d4d` | — (ARP probe retry) |
 | compositor | `5e78dd5` | `5e78dd5` | — |
 | runtime | `9d596b2` | `9d596b2` | — |
 | platform-api | `4eda928` | `4eda928` | — |
-| shell | `857926a` | `857926a` | — (P3-S2 headless smoke harness) |
-| samples | `769fcd6` | `769fcd6` | — |
+| shell | `5e612e2` | `5e612e2` | — (P4-S4 scripted input smoke) |
+| samples | `8085cb4` | `8085cb4` | — (audio reopen on resume) |
 | reference-devices | `d810e84` | `d810e84` | — |
-| cloud | `d832cc7` | `2e1c90c` | web/BFF-only: S150/S158 + S177 publisher media proxy/Caddy (VPS web, not OS image) |
-| playos-tools | `c49527e` | `c49527e` | — (P3-S2 docs) |
-| marketplace | `3969c76` | `4b2f5fe` | web/portal-only: S150/S158 + S177 store-hosted screenshot media + icon/portal follow-ups (server; worker pin unchanged) |
+| cloud | `c18ed82` | `2e1c90c` | web/BFF-only: S150/S158 + S177 publisher media proxy/Caddy (VPS web, not OS image) |
+| playos-tools | `912cbe2` | `912cbe2` | — (P4-S3 devd smoke suite min_fps) |
+| marketplace | `72fb6d0` | `4b2f5fe` | web/portal-only: S150/S158 + S177 store-hosted screenshot media + icon/portal follow-ups (server; worker pin unchanged) |
 | raylib / buildroot | `dbc56a8` (6.0) / `b13b064` (2027.02-git) | — | — |
 
 Full per-sprint pin notes: [`STATUS-ARCHIVE-PINS.md`](STATUS-ARCHIVE-PINS.md). `versions.lock` is the
 contract for fresh clones and CI; the workspace builds the working tree because `src/playos-*` are
 symlinks to the sibling repos. Kernel `7.4` (S83; production readback and Ally live-USB boot remain
-parked). The Ally was last observed on local dev image `dev-s125-20261230` (2026-12-30 23:20 UTC,
-slot b active; build-info spec `d689bad`, native `libplayos` 0.10.0, slot a `0.3.55` rollback;
-`sdk-reference` 1.0.3 in `/data/games`).
+parked). The Ally was last observed online on `dev-v0.3.59` (2027-01-02, real s2idle resume
+validated; ARP retry fix and dev-v0.3.60 OTA pending; ext4 microSD mounted at
+`/run/media/sdcard`).
 
 ## Parked checks (code done, proof missing)
 

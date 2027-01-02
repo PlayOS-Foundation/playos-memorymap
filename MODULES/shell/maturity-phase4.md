@@ -1,11 +1,12 @@
 # playos-shell — Phase 4 sprint write-ups (parked-item closure)
 
 > **scope** closure of every parked verification, CI and follow-up item from Phases 1–3 ·
-> **last-verified** 2027-01-02 (P4-S1, P4-S2 and P4-S3 implemented — P4-S2 device validation
-> complete incl. real s2idle resume; P4-S4/S5 implementation-ready, readiness re-verified) ·
-> **source of truth** `playos-shell/` (P3-S5 tree `2b51adb`, P4-S1 `5001ebb`),
+> **last-verified** 2027-01-02 (P4-S1–P4-S4 implemented — P4-S2 device validation complete
+> incl. real s2idle resume; P4-S4 scripted-input flows implemented and locally verified;
+> P4-S5 implementation-ready) ·
+> **source of truth** `playos-shell/` (P3-S5 tree `2b51adb`, P4-S1 `5001ebb`, P4-S4 `5e612e2`),
 > `playos-memorymap/MODULES/shell/maturity-phase{1,2,3}.md` parked lists ·
-> **cost** ~10k tokens
+> **cost** ~13k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
 [`maturity-phase1.md`](maturity-phase1.md), [`maturity-phase2.md`](maturity-phase2.md) and
@@ -206,38 +207,17 @@ partly — devd `dev_test`/`dev_input`/`dev_screenshot`/`dev_stream`/`dev_perf`/
 root SSH are scriptable without user interaction; real s2idle suspend/resume needs a human to
 wake the unit, and flashing/repartitioning always needs explicit authorization.
 
-**Readiness facts (verified 2027-01-02):**
-- Earlier this session the Ally (`192.168.0.115`) answered devd + root SSH (`BatchMode` OK):
-  rebuilt/deployed the shell via `dev_deploy` (`b80d6a0…`), `dev_doctor` OK, `dev_test
-  suite=smoke` passed, `dev_screenshot`/`dev_perf` captured. At review time it is unreachable
-  (`ping` 100% loss, SSH `No route to host`, `dev_status` fails fetching `/run/playos/devd.token`,
-  target `last_seen` stale) — implementation starts with a reachability check and parks if it
-  stays offline.
-- Deterministic dev-screen capture is supported in the shell: when `PLAYOS_DEBUG_SCREEN` is
-  unset, `shell_debug_screen_override()` reads `/data/config/shell-debug-screen`
-  (`src/main.c:1179-1237`, called at `:1708`) and `shell_debug_screen_present()` skips the
-  splash; the file is dev-image only and needs a shell restart to take effect.
-- `dev_config` accepts `theme`, `accent`, `hdmi_mode`, `status_bar`, `screenshot`,
-  `reduce_motion`, `ui_sounds` (`playos-devd/main.c:1273-1306`). **Correction (2027-01-02
-  close-out):** `dev_config` reads/writes the raw settings file root, but profile settings
-  live in a crc-wrapped `playos-store` envelope (`data` payload), so `config_set
-  reduce_motion` is ignored by the shell — toggle via the shell UI instead (see Finding).
-- `dev_input` attaches a uinput pad + keyboard (`playos-devd/main.c:3908-3980`): buttons
-  `SOUTH/EAST/WEST/NORTH`, `TL/TR/TL2/TR2`, `SELECT/START/MODE`, `THUMBL/THUMBR`,
-  `DPAD_UP/DOWN/LEFT/RIGHT`; axes `LEFT_X/Y`, `RIGHT_X/Y`, triggers, `DPAD_X/Y`; keyboard keys
-  `A-Z`, `0-9`, `ENTER/ESC/SPACE/TAB/BACKSPACE`, arrows. devd also has `input_seq` (timed steps
-  via `playos-dev` CLI); destroying the pad while the shell runs leaves its fd hung-up (restart
-  the shell after destroy).
-- `dev_screenshot` returns metadata + a device-relative path only; host-retrievable PNGs come
-  from `dev_stream` (frames written under the local `out` dir) or an SSH pull from
-  `/data/profiles/<id>/screenshots/<file>`.
-- The device `build_info.shell` in `dev_status` shows the **image** SHA (`0b98444`), not the
-  bind-mounted shell (`shell_sha256`/`mounts` do); the device `playos-init` is from the image
-  and does not include the session-only `1bbab27` fix (not needed on device).
-- The Ally currently runs the P3-S5 build `b80d6a0…` (09:46); `playos-shell` is now `5001ebb`
-  (P4-S1 splash marker). Rebuild + redeploy before capturing so evidence matches the current
-  tree (`playos-shell-rebuild` took ~17 s; clean stale removed font files from the target
-  assets).
+**Pre-implementation facts (verified 2027-01-02 before coding):**
+- `shell_input_init()`/`shell_input_poll()` live in `src/input.c`; headless sessions have
+  **no gamepad**, so init returns `-1` (main logs and continues) and poll early-returns when
+  no device fds exist — script parsing/injection bypass both.
+- `shell_switch_screen()` (`src/main.c`) is the single transition point; the idle `poll()`
+  wait uses `PLAYOS_IDLE_FRAME_INTERVAL`; `smoke-session.py::_session_env()` reaches the shell
+  through `playos session` (`PLAYOS_DEBUG_*` proven by P3-S4); a fresh session has an empty
+  `screenshots/` dir, so the Gallery delete-confirm flow needs a seeded PNG; baseline was
+  `ctest` 42/42, flags 41.
+- Device `dev_input` (uinput) already covered non-OSK flows in P4-S2; OSK text-entry flows
+  stay overlay-dependent.
 
 **Decisions locked:**
 1. **Reachability + parking.** Start with `dev_targets(refresh=true)` and a short-timeout
@@ -494,18 +474,20 @@ P3-S4 and P3-S5.
 **Goal:** make button/interaction smoke testable without a physical controller, then cover the
 flows that debug-screen selection cannot reach.
 
-**Covers:** P3-S2 navigation, P2-S4 matrix, interaction flows · **Status:** implementation-ready
-(reviewed and re-verified 2027-01-02 against the current tree); not started. **Autonomous:**
-yes for headless development/tests; the device `dev_input` non-OSK path was already exercised in
-P4-S2; OSK text-entry flows remain overlay-dependent.
+**Covers:** P3-S2 navigation, P2-S4 matrix, interaction flows · **Status:** implemented
+2027-01-02 (`playos-shell` `5e612e2`, pin `playos-refdistro` `84b553b`): `ctest` 43/43,
+`check-test-flags` 42, all five scripted flow scripts pass in local headless sessions + the
+default capture path is unchanged. **Autonomous:** yes for headless development/tests; the
+device `dev_input` non-OSK path was already exercised in P4-S2; OSK text-entry flows remain
+overlay-dependent.
 
 **Readiness facts (verified 2027-01-02):**
 - `src/input.c` owns `shell_input_init()` (`:783`) and `shell_input_poll()` (`:1315`);
   `shell_input_button_pressed()` (`:1414`) consumes both `controller_prev`→`controller` edges
   and `s->buttons_pressed` (`include/shell.h:179-180`), and `last_input_activity` is
-  `shell.h:230`. No scripted-input code exists yet.
-- `shell_switch_screen()` is `src/main.c:1116`; `shell_screen_scene()` is already used for the
-  PERF scene (`main.c:2075`) but `shell_switch_screen()` logs nothing today.
+  `shell.h:230`. Scripted input is implemented in `src/input_script.[ch]` (`5e612e2`).
+- `shell_switch_screen()` is `src/main.c:1116`; it now logs `shell: screen -> <scene>`
+  using `shell_screen_scene()` (`5e612e2`).
 - The idle-skip poll is `src/main.c:2014-2025` (`PLAYOS_IDLE_FRAME_INTERVAL` plus
   `shell_wait_for_events()` at `:450`); the suspended-behind-game wait is `main.c:2127`
   (1000 ms, untouched).
@@ -513,16 +495,16 @@ P4-S2; OSK text-entry flows remain overlay-dependent.
   `--seed-settings`, `--game`, `--resume-sim`, `--expect-log` and `--expect-compositor-log`
   (`:601-635`); `_session_env()` (`:224`) sets `PLAYOS_DEBUG_SCREEN`/`PLAYOS_DEBUG_RESUME_S`.
   `tools/session_harness.py` inherits `os.environ` into the session. There is no
-  `--input-script`, no `tools/input-scripts/`, and `.github/workflows/shell-verify.yml`'s
-  `smoke` job currently runs core smoke, resume-sim, extended, reduce-motion and game-lifecycle
-  steps only.
-- Baseline: `ctest` 42/42 and `check-test-flags.sh` 41 executable test targets; adding
-  `test_input_script` gives 43/43 and flags 42.
+  `--input-script`, `--seed-screenshot`, `--seed-game` or `tools/input-scripts/` until
+  P4-S4 added them together with the navigation/settings/library-detail/hold-confirm CI
+  steps (`5e612e2`).
+- Baseline was `ctest` 42/42 and `check-test-flags.sh` 41 executable test targets; P4-S4
+  adds `test_input_script` → `ctest` 43/43, flags 42.
 - Device `dev_input` (uinput virtual pad + `input_seq`) already exercised non-OSK flows on the
   Ally in P4-S2 (Library toast/sidebar, profile switch, recovery confirm/cancel, game
   lifecycle); OSK text-entry (Users add/rename, Store source add, search) is not covered
   headlessly.
-- **Critical headless detail (reviewed 2027-01-02):** the session has **no gamepad
+- **Critical headless detail (drove the implementation):** the session has **no gamepad
   device**. `shell_input_init()` returns `-1` at `src/input.c:846` when `evdev_fd < 0`
   (main.c logs a warning and continues), and `shell_input_poll()` early-returns at
   `src/input.c:1391` when `evdev_fd < 0 && reserved_fd_count == 0 && touch_fd < 0 &&
@@ -582,6 +564,37 @@ P4-S2; OSK text-entry flows remain overlay-dependent.
    text entry need the overlay OSK; keep them out of the `--no-overlay` headless scope
    (device/overlay follow-up, not P4-S4).
 
+**Implementation (2027-01-02, `5e612e2`):**
+- `src/input_script.[ch]` + `tests/test_input_script.c` (`add_shell_test(input_script)`):
+  pure parser/scheduler for `<t_ms> press|release <BUTTON>` (comments, 256-event fixed array,
+  stable timestamp sort, bad-line/overflow counting, `POWER` excluded). `shell_input_init()`
+  parses `PLAYOS_DEBUG_INPUT_SCRIPT` before the no-gamepad `return -1` and clears controller
+  state there; `shell_input_poll()` ignores the no-device early return when a script is loaded
+  and injects due events (press sets the held bit + `buttons_pressed`, release clears the bit,
+  both update `last_input_activity`, logs `[input] script press|release NAME`).
+- `src/main.c`: `shell_switch_screen()` logs `screen -> <scene>`; the idle `poll()` wait is
+  capped at the next scripted event; `shell_input_script_screenshot_ready()` defers the SIGUSR1
+  capture until all scripted events plus `SHELL_INPUT_SCRIPT_SETTLE_MS` (300 ms), and the wait
+  is capped at 50 ms while a request is pending.
+- Observability logs added for scripted assertions: gallery `screenshot deleted` /
+  `delete cancelled`; settings appearance `palette ->`, `accent ->`, `status bar ->`,
+  `reduce motion ->`, `ui sounds ->`, `waves & stars ->`, `text size ->`.
+- `tools/smoke-session.py`: `--input-script FILE` (sets/clears `PLAYOS_DEBUG_INPUT_SCRIPT`
+  with an absolute path), `--seed-screenshot` (valid 8×8 RGB PNG at
+  `data/profiles/default/screenshots/playos-1700000000.000.png`), `--seed-game` (manifest-only
+  `smoke-fixture` in `data/games/smoke-fixture/`); both are recorded in `report.json`.
+- `tools/input-scripts/`: `nav-home-library.txt` (home→library→home→library),
+  `nav-library-detail-back.txt` (library→game detail→home, needs `--seed-game`),
+  `settings-appearance.txt` (hub→appearance→palette/reduce-motion/text-size→home),
+  `gallery-hold-complete.txt` (1.8 s hold deletes the seeded screenshot),
+  `gallery-hold-cancel.txt` (0.4 s hold then B cancels, second B returns home).
+- `.github/workflows/shell-verify.yml` smoke job adds four steps: input navigation, settings
+  flow, library-detail, hold-confirm complete + cancel captures (artifacts uploaded with the
+  rest of `smoke-artifacts/`).
+- Verified 2027-01-02: `ctest` 43/43, flags 42, wiring 24, strings OK; all five flow scripts
+  PASS headlessly with expected logs/screenshots; default subset PASS without a script. OSK
+  text-entry flows stay out of headless scope (decision 6).
+
 **Work packages:**
 - **P4-S4-T1 Input path decision.** Implement the dev-only in-process timed-button hook in
   `src/input_script.[ch]` + `shell_input_init()`/`shell_input_poll()`; keep it env-gated
@@ -598,28 +611,24 @@ P4-S2; OSK text-entry flows remain overlay-dependent.
   OSK text-entry flows) rather than duplicating P4-S2.
 
 **Acceptance criteria:**
-- [ ] Dev-only input injection works in a headless session capture (no uinput required) with
+- [x] Dev-only input injection works in a headless session capture (no uinput required) with
       parser/due unit tests (`ctest` 43/43, flags 42).
-- [ ] Scripted flows trigger the expected `screen ->`/action logs and screenshots.
-- [ ] CI covers at least one navigation + one hold-confirm flow; docs updated.
-- [ ] Device `dev_input` limitation (OSK text-entry flows) recorded/verified on Ally (non-OSK
-      device flows already covered in P4-S2).
+- [x] Scripted flows trigger the expected `screen ->`/action logs and screenshots (five flows
+      pass locally 2027-01-02; CI steps added).
+- [x] CI covers navigation, settings, library-detail and hold-confirm complete/cancel flows
+      (`shell-verify.yml` smoke job); `playos-shell/README.md` + `AGENTS.md` updated.
+- [x] Device `dev_input` limitation (OSK text-entry flows) recorded; non-OSK device flows
+      already covered in P4-S2.
 
 **Verification:** `ctest` 43/43 + flags 42; scripted `smoke-session.py --input-script
 tools/input-scripts/nav-home-library.txt --expect-log 'screen -> library'` passes; cancel
 hold leaves modal active, complete hold fires the action log; default matrix/soak unchanged.
 
-**Gotchas:** schedule times are relative to the first poll (after `entering main loop`), not
-process start; the idle loop must cap `poll()` at the next event or a 1 s idle tick delays
-input; `POWER` is reserved/destructive and stays out of scripts; `shell_input_button_pressed`
-consumes both edge forms (`controller_prev` vs `buttons_pressed`), so injected presses must
-set both; keep scripts deterministic (avoid startup-dependent screens without
-`PLAYOS_DEBUG_SCREEN`); `PLAYOS_DEBUG_INPUT_SCRIPT` must be stripped when unset so default
-captures stay unaffected; `--expect-log` and `--seed-settings` already exist in the driver;
-headless session has no gamepad — bypass the `shell_input_init()` `-1` return and the
-`shell_input_poll()` no-device early return; the Gallery delete-confirm flow needs a seeded
-screenshot PNG in the isolated session root; hold-complete must exceed 1.5 s and release
-resets progress (assert the action log, not a mid-hold image).
+**Gotchas:** schedule times are relative to the first poll (after `entering main loop`);
+the idle loop must cap `poll()` at the next event; `POWER` is excluded; injected presses set
+both the held bit and `buttons_pressed`; keep scripts deterministic with
+`PLAYOS_DEBUG_SCREEN`; strip `PLAYOS_DEBUG_INPUT_SCRIPT` when unset; hold-complete must
+exceed 1.5 s and release resets progress (assert the action log, not a mid-hold image).
 
 ---
 

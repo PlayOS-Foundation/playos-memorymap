@@ -2,7 +2,7 @@
 
 > **scope** prioritized polish and maturity work for the shell module, derived from a full-tree review ·
 > **last-verified** 2027-01-02 · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
-> **cost** ~4k tokens
+> **cost** ~6k tokens
 >
 > **status (2027-01-02):** findings A1–A2 + SHELL-05 are implemented in P1-S1 (`ff7aaa6`),
 > A3–A5 in P1-S2 (`a2c092e`), A6–A7 in P1-S3 (`13d8755`), A8/B1 in P1-S4 (`561752e`,
@@ -14,9 +14,10 @@
 > P3-S3 (`806db3e`, pin `e8051ea`), P3-S4 (`e7d93c5`, pin `0e2f660`) and P3-S5 (`2b51adb`,
 > pin `4a69e82`); **Phase 1 is complete**, **Phase 2 is complete**, and Phase 3 S1–S5 are
 > implemented (Phase 3 complete). **Phase 4** closes the parked verification/CI/localization
-> items from Phases 1–3: P4-S1, P4-S2 and P4-S3 implemented 2027-01-02 (P4-S2 device
-> validation complete incl. real s2idle resume); P4-S4/P4-S5
-> implementation-ready. Line references in the original finding text describe the pre-fix tree.
+> items from Phases 1–3: P4-S1, P4-S2, P4-S3 and P4-S4 implemented 2027-01-02 (P4-S2 device
+> validation complete incl. real s2idle resume; P4-S4 scripted-input smoke `5e612e2`, pin
+> `84b553b`); P4-S5 implementation-ready. Line references in the original finding text describe
+> the pre-fix tree.
 
 Part of the [Maturity index](../../MATURITY/README.md) (OS review: [`playos-maturity.md`](../../playos-maturity.md)).
 
@@ -268,4 +269,13 @@ launch/terminate lifecycle), reduce-motion via shell UI (boot splash skipped), t
 recorded, device state restored. Real s2idle suspend/resume verified 2027-01-02 with human wake (audio-reopen fix in
 `playos-samples` `8085cb4`; shell restart-behind-game fix in `playos-shell` `1205462`). Finding: `playos-devd` `config`/`config_set` read/write the raw settings root while
 the shell uses the crc-wrapped `playos-store` payload, so `dev_config` profile keys are
-ignored — follow-up fix in `playos-devd`. **P4-S4/P4-S5 implementation-ready (readiness re-verified 2027-01-02)**, not yet started — P4-S4 input-injection hook/flow scripts, P4-S5 locale registry + Appearance Language row + 31-file allowlist burn-down.
+ignored — follow-up fix in `playos-devd`. **P4-S4 implemented 2027-01-02** (`playos-shell`
+`5e612e2`, pin `84b553b`): dev-only in-process scripted input (`src/input_script.[ch]`,
+`PLAYOS_DEBUG_INPUT_SCRIPT`, 256-event array, no uinput), injection before the headless
+no-gamepad guard, `screen -> <scene>` transition logs, idle-poll cap + deferred SIGUSR1
+capture, `smoke-session.py --input-script/--seed-screenshot/--seed-game`, five flow scripts in
+`tools/input-scripts/` (nav home/library/detail, settings appearance toggles, gallery
+hold-confirm complete/cancel) and four CI smoke steps; `ctest` 43/43, flags 42, all local
+headless flows pass; OSK text-entry flows remain deferred. **P4-S5 implementation-ready
+(readiness re-verified 2027-01-02)**, not yet started — locale registry + Appearance Language
+row + 31-file allowlist burn-down.
