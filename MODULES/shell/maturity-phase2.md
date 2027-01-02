@@ -1,7 +1,7 @@
 # playos-shell — Phase 2 sprint write-ups
 
 > **scope** detailed write-ups for the six Phase 2 (Wave 2) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P2-S1..P2-S4 implemented; P2-S5..S6 realigned after P2-S4) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **last-verified** 2027-01-02 (P2-S1..P2-S4 implemented; P2-S5 implementation-ready; P2-S6 realigned after P2-S4) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
 > **cost** ~10.0k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
@@ -145,45 +145,18 @@ only, with full field-width buffers and a documented allowlist for field-capacit
 (`ui_chrome` helpers) and P2-S6 (token names) where touched. **Status:** implemented
 2027-01-02 (`playos-shell` `2036817`, pin `playos-refdistro` `9e813e4`).
 
-**Evidence (pre-fix):**
-- Settings dead branch: `screen_settings.c:482-488` — `idx == 7` opens `SCREEN_STORAGE`, `:484`
-  `idx == 8` opens `SCREEN_SYSTEM`, so the trailing `else` (`shell_toast_push(..., "Storage &
-  saves tools are coming soon")`, `:486-489`) is unreachable for the 9-card hub
-  (`settings_hub_cursor` 0..8; `settings_hub_model` has grid/scroll only).
-- Parked surfaces: Media search `screen_media.c:470`, tile A `:493-496`, Audio & HDR `:511`
-  (comment `:7` says "coming-soon toast"); Network card actions `screen_network_view.c:212,217`,
-  spotlight `d->tag/button/values` `:755-780`, service badges `:1061-1066`, Cloud/Remote tab
-  cards `:1884-1893`; Profile editing `screen_profile.c:179`; Library sort `screen_library_view.c:615`
-  with static sort rows `:306-332` (Library search/filter are implemented — search via
-  `library_search_start()`/OSK, filter via L1/R1; only sort is parked).
-- Display truncation in `snprintf`:
-  - `screen_network.c:347,372,457,544,557,568` (`n->message[96]`, SSID up to 63 chars; full
-    texts fit) + log lines `:399,412,545,558`;
-  - `screen_network_view.c:436` title, `:650` passphrase title (`:652` drawn **unclipped**),
-    `:1042` subtitle (`char subtitle[96]` too small for full title + `• 100%`),
-    `:1435-1448` subtitle `%.100s` (fields up to 128) and `:1452` title drawn **unclipped**;
-  - `screen_settings.c:195` network summary `%.42s` (summary buffer 96 fits full SSID),
-    `:1617` `"Pairing with %.20s..."` (name[64], msg[112] fits full);
-  - `screen_gallery.c:534` `"Moved to %.60s"` (album max 63, msg[96]), `:767,777` delete
-    prompts `%.60s` (line[192], already drawn clipped);
-  - `screen_account.c:774` `"Unlink %.64s from %.64s?"` (title[256] fits account[96]+profile[65],
-    `:777` drawn **unclipped**);
-  - `screen_store_sources.c:369,394` `"Refreshing %.116s"` into `message[128]` (store name up
-    to 128; widen state buffer), `:492` key fingerprint `%.12s...`, `:553` add-summary
-    `%.24s/%.24s/%.36s` (fields id[64]/name[128]/url[512]);
-  - `main.c:1963` update-failure toast `%.150s` (error[128], toast[192] fits);
-  - `cloud_models.c:384` `cloud_player_label` `%.48s` into `r->player[96]` (caller
-    `screen_leaderboard.c:401` already clips).
-- Legitimate non-display `%.Ns` (allowlist): buffer/field-capacity copies
-  `settings.c:392,850`, `store_backend.c:285`, `shell_probes.c:71,188`,
-  `screen_account.c:147-161`, `screen_account_register.c:166-211`,
-  `screen_trophies.c:105`, `screen_settings.c:1803` (`address[18]` full width), JSON
-  serialization `cloud_seen.c:69,71`, and the `%.0s` format-argument trick
-  `screen_leaderboard.c:345`; P2-S2 adds the update-failure toast capacity copy
-  `main.c:1963` (`"Update failed: %.127s"`, error[128] into toast[192], because GCC cannot
-  bound `%s` across the struct field).
-- Stitch gap register (`docs/stitch-screen-contract.md:153-166`) still says "placeholder tabs"
-  / "non-navigable placeholders"; keep wording aligned with the chosen presentation.
+**Evidence (pre-fix, review tree):**
+- Settings hub had an unreachable `else` toast (`screen_settings.c:486-489`) behind the real
+  Storage/System cards.
+- Parked surfaces with "coming soon"/placeholder copy: Media (`screen_media.c:470,493-496,511`),
+  Network (`screen_network_view.c:212,217,755-780,1061-1066,1884-1893`), Profile
+  (`screen_profile.c:179`), Library sort rows (`screen_library_view.c:306-332,615`).
+- Display `snprintf` `%.Ns` truncations across network messages/view, settings summary/BT toast,
+  gallery prompts, account unlink title, store sources, main update toast and
+  `cloud_player_label`; legitimate capacity/JSON `%.Ns` allowlist stayed in `settings.c`,
+  `store_backend.c`, `shell_probes.c`, account/register/trophies/settings-address,
+  `cloud_seen.c`, `screen_leaderboard.c:345`; Stitch gap register
+  (`docs/stitch-screen-contract.md:153-166`) still said "placeholder tabs".
 
 **Decisions locked:**
 1. **Settings branch.** Delete the unreachable `else` branch/toast (`screen_settings.c:486-489`);
@@ -289,29 +262,15 @@ and Store Sources.
 (`playos-shell` `1efc668`, pin `playos-refdistro` `8a06367`).
 
 **Evidence (re-verified 2027-01-02):**
-- Local continuous easing exists only in three screens, all already gated by `reduce_motion`:
-  Home (`screen_home.c:462-481` tile position/scroll, `:560-568` title fade; gates
-  `:214,404,418,430,463,477,562`; busy `:428-437`), Media (`screen_media.c:456-464` tile
-  position; gates `:436,460`; busy `:434-439`), Users (`screen_users.c:474-490`
-  `users_anim_tick`; gates `:480,1269`; busy `:1265-1273`).
-- Shared backdrop waves/particles use `bg_anim_time` (`shell_effects.c:29,68,98`); the main
-  loop advances it only while busy and `!reduce_motion` (`main.c:2066-2070`), so every screen
-  drawing the shared backdrop already freezes its phase under reduce-motion.
-- Splash is the one ungated animation: 1.80 s hold + 0.55 s smoothstep fade
-  (`screen_splash.c:24-25,63-75`; enter `:82`, update `:92`, busy `:118`) and the splash
-  effects (`shell_effects.c:144-200`) drive 3 ribbons + 34 particles from `elapsed_time`
-  (`:161`) instead of `bg_anim_time`.
-- The screens named in the original review (store family, network_view, gallery, account,
-  account_register, trophies, leaderboard, system_view, storage, time, about, developer,
-  installer, recovery, game_detail, library_view) have no local eased/pulse/spinner
-  animation: busy flags are functional (`screen_trophies_busy`/`screen_leaderboard_busy` =
-  `refreshing`), recovery scroll auto-repeat is functional (`screen_recovery.c:310-325`),
-  progress/hold bars are immediate data (`ui_bar_draw`/`ui_hold_gauge_draw`, P2-S1), live
-  diagnostics are data updates, and the shared backdrop is frozen by the main gate.
-- P2-S1 `ui_bar_draw`/`ui_hold_gauge_draw`/`ui_modal_begin` (`ui_chrome.c:136-183`) and P2-S2
-  `ui_unavailable_toast` (`:185-195`) are immediate; bars must stay visible under
-  reduce-motion. `shell_transition.c` (pure fade/slide timing) is tested by `test_transition`
-  but has no production caller (S81/82 reverted) and is out of scope.
+- Local easing existed only in Home (`screen_home.c:462-481,560-568`), Media
+  (`screen_media.c:456-464`) and Users (`screen_users.c:474-490`), all gated by
+  `reduce_motion`; shared backdrop waves use `bg_anim_time`, advanced only while busy and
+  `!reduce_motion` (`main.c:2066-2070`). All other screens have no local continuous animation
+  (functional busy flags, recovery scroll repeat, immediate P2-S1 bars; `shell_transition.c`
+  is unwired from S81/82).
+- The one ungated animation was the splash: 1.80 s hold + 0.55 s fade (`screen_splash.c:24-25,
+  63-84`) and `shell_effects_draw_splash()` 3 ribbons/34 particles driven by `elapsed_time`
+  (`shell_effects.c:144-200`, phase `:161`).
 
 **Decisions locked:**
 1. **Motion API.** Add `src/motion.[ch]` with
@@ -469,57 +428,99 @@ switches; stateful debug presets stay before lookup; `SCREEN_COUNT` added.
 **Gotchas:** keep switch state writes before enter; splash stays outside the table; keep
 `shell_store_busy` global (per-screen wrappers differ); preset canonical names
 (`users`/`settings`/`recovery`/`game_detail`/`store_detail`/`store_downloads`) precede lookup.
+
+---
+
 ## P2-S5 — State ownership and `main.c` decomposition
 
-**Goal:** restore the "one mutable state struct" invariant where practical and split the
-oversized `main()` and update/draw functions.
+**Goal/outcome:** one mutable state struct where practical; `main.c` keeps only signal globals +
+loop locals; audio tones, capture preview and settings store live on `struct playos_shell`;
+`main()` splits into init/loop/shutdown + trusted-event handler; five oversized functions split
+into static helpers. **Covers:** C2/C3 · **Status:** placeholder — **implementation-ready
+(reviewed 2027-01-02)**; not scheduled. **Sequencing:** after P2-S4; before P2-S6.
 
-**Evidence:**
-- `main.c` file-scope mutable globals: audio sounds/state `:96-100`; capture thumbnail
-  `:104-105`; `g_game_foreground`/`g_audio_next_retry` `:112-113`;
-  `g_audio_defaults_applied` `:187`; `g_audio_boot_delta` `:218`. (Signal-handler state
-  `g_shell` `:83`, `g_screenshot_request` `:86` and `g_exit_signal` `:90` from P1-S2 is
-  justified.)
-- `settings.c:43-50` eight module globals (`g_dir`, `g_sys_path`, `g_profiles_root`,
-  `g_profile_id`, `g_profile_dir`, `g_profile_path`, `g_dirty`, `g_next_flush`) — a second
-  global store outside `struct playos_shell`.
-- `main()` spans `main.c:1250-2045` (~796 lines).
-- Oversized functions: `screen_settings_update` `screen_settings.c:430-762` (~333 lines),
-  `screen_network_view_draw` `:1677-1901` (~225), `screen_gallery_update` `:416-625` (~210),
-  `screen_users_update` `:495-667` (~173), `network_draw_download_row` `:1378-1527` (~150).
-- P2-S3 added `motion.[ch]` + `shell_motion_enabled()` (no struct fields/globals) and moved
-  Home/Media/Users easing through `shell_motion_ease()`; `screen_users.c` gained 2 lines
-  (`screen_users_update` `:495-667`). P2-S4 added `shell_screens.[ch]`/`.def` (no globals or
-  struct fields) and removed the dispatch switches from `main.c`.
+**Evidence (2027-01-02):**
+- `main.c` mutable globals: sounds/state `:96-100`, capture `:104-105`,
+  `g_game_foreground`/`g_audio_next_retry` `:112-113`, `g_audio_defaults_applied` `:187`,
+  `g_audio_boot_delta` `:218`; signal-handler `g_shell` `:83`, `g_screenshot_request` `:86`,
+  `g_exit_signal` `:90` (justified).
+- `settings.c:43-50` eight globals (`g_dir`, `g_sys_path`, `g_profiles_root`, `g_profile_id`,
+  `g_profile_dir`, `g_profile_path`, `g_dirty`, `g_next_flush`) + static `zone[40]` in
+  `settings_time_zone()` (`:954`).
+- `main()` `main.c:1250-2045` (~796): init `:1250-1408`, loop `:1409-2006` (trusted chain
+  `:1591-1826`), cleanup `:2007-2045`. P2-S3/P2-S4 added no globals/struct fields; P2-S4
+  removed dispatch switches.
+- Large functions: `screen_settings_update` `screen_settings.c:430-762`,
+  `screen_network_view_draw` `:1677-1901`, `screen_gallery_update` `:416-625`,
+  `screen_users_update` `:495-667`, `network_draw_download_row` `:1378-1527`.
 
-**Work packages:**
-- **P2-S5-T1 `main.c` globals → state.** Move sounds, audio foreground/retry state and the
-  capture thumbnail into `struct playos_shell`; keep
-  `g_shell`/`g_screenshot_request`/`g_exit_signal` as the documented signal-handler exceptions
-  and update the AGENTS invariant note.
-- **P2-S5-T2 `settings.c` state.** Move the settings store into a context owned by the shell
-  (or a `struct shell_settings_ctx *` parameter), or document and bound the exception; keep the
-  public `settings_*` surface stable for tests and preserve P1-S2's canonical profile-id
-  validation on the moved state.
-- **P2-S5-T3 Split `main()`.** With dispatch already in `shell_screens.c` (P2-S4), extract
-  `shell_init(argc, argv)`, `shell_loop(s)` and event handlers (input/trusted/screenshot/status)
-  without changing loop order or behaviour.
-- **P2-S5-T4 Split large functions.** Break the named update/draw functions into static
-  sub-functions by section (navigation, actions, draw blocks). Preserve P2-S1 shared helpers,
-  P2-S2 copy/clipping changes, P2-S3 `shell_motion_ease()`/`shell_motion_enabled()` calls and
-  P2-S4 registry dispatch in `shell_screens.c`; split the remaining bodies (ranges above).
-- **P2-S5-T5 Tests.** Update `test_shell_state`/`test_shell_paths` if signatures move (new
-  suites via `add_shell_test()`); add no behaviour change.
+**Decisions locked:**
+1. **Raylib runtime blocks.** Keep `include/shell.h` raylib-free (tests include it without
+   raylib); add forward-declared pointers in `struct playos_shell`:
+   `struct shell_ui_audio *ui_audio;` (sounds + ready/defaults_applied/game_foreground/
+   boot_delta/next_retry) and `struct shell_capture *capture;` (Texture2D thumb + loaded),
+   defined in `main.c`, `calloc`ed once in `shell_init` (NULL-safe, features degrade) and
+   freed in `shell_shutdown` after unloading sounds/texture and `CloseWindow`. Convert
+   `shell_audio_*` helpers to take `struct playos_shell *s`; tone play/screenshot/cleanup use
+   `s->ui_audio`/`s->capture`; only `g_shell`/`g_screenshot_request`/`g_exit_signal` stay.
+2. **Settings context.** Add `struct shell_settings_ctx` in `src/settings.h` (`dir[256]`,
+   `sys_path[320]`, `profiles_root[256]`, `profile_id[33]`, `profile_dir[360]`,
+   `profile_path[400]`, `dirty`, `next_flush`, `time_zone[40]`), embedded as
+   `struct playos_shell.settings_ctx` (`shell.h` includes `settings.h`). Remove all `settings.c`
+   globals + static `zone`; static helpers take ctx (`*`/const). Keep
+   `settings_load/apply/mark_dirty/flush/flush_now(struct playos_shell *)`; add
+   `struct playos_shell *s` first arg to `settings_init`, `settings_set_profiles_root`,
+   `settings_set_profile`, `settings_profile_id`, `settings_canonical_profile_id`,
+   `settings_path`, `settings_profile_path`, `settings_is_dirty`, `settings_time_zone`,
+   `settings_set_time_zone`, `settings_write_hdmi_mode`, `settings_write_plain_file` (const for
+   read queries where simple). Update ~20 src call sites (main `settings_init(s, cfg_dir)`,
+   screen_time/profile time zone, screen_settings hdmi/plain writes, screen_users canonical id)
+   and `tests/test_settings.c` (use its `struct playos_shell s`; copy/restore `s.settings_ctx`
+   around its `memset(&s,0,…)` resets; init/set_profiles_root after initial memset).
+3. **Split `main()`.** Extract `static int shell_init(struct playos_shell *s, int argc,
+   char **argv, int *listener_fd_out)` (`:1250-1408`), `static void
+   shell_handle_trusted_event(struct playos_shell *s, const char *ev_type, const char *ev_json)`
+   (`:1595-1826`, `#ifdef PLAYOS_TRUSTED_IPC`), `static void shell_loop(struct playos_shell *s,
+   int shell_listener_fd)` (`:1409/1431-2006`, loop-local counters/PERF stay local), `static
+   void shell_shutdown(struct playos_shell *s, int shell_listener_fd)` (`:2007-2045`, preserving
+   shutdown order and freeing runtime blocks). `main()` keeps stack `struct playos_shell`,
+   memset and init → loop → shutdown (~30 lines).
+4. **Split large functions (static helpers, identical behaviour/draw order).**
+   `screen_settings_update`: `settings_update_hub`, `settings_update_font`,
+   `settings_update_tabs` (L1/R1 + DISPLAY `:540-586`, POWER `:587-652`, APPEARANCE
+   `:653-750`, BLUETOOTH `:751-754`), `settings_update_back` (`:756-762`).
+   `screen_network_view_draw`: `network_draw_overview` (`:1702-1736`), `network_draw_wifi`
+   (`:1737-1819`), `network_draw_downloads` (`:1820-1883`), `network_draw_cloud`
+   (`:1885-1901`). `screen_gallery_update`: `gallery_update_modal` (`:423-544`),
+   `gallery_update_viewer` (`:545-566`), `gallery_update_grid` (`:568-625`).
+   `screen_users_update`: `users_update_{picker,power,manage,color,delete}` by mode
+   (`:509,554,603,630,650`). `network_draw_download_row`: `download_row_draw_actions` +
+   `download_row_draw_state`.
+5. **Tests/docs.** Update `tests/test_settings.c`; `test_shell_state`/`test_shell_paths` only if
+   API changes; no new suite (`ctest` 37/37, flag audit 36). Audit: only signal trio remains in
+   `main.c`; no `g_*` statics in `settings.c`. Update `playos-shell/AGENTS.md`.
 
-**Acceptance criteria:**
-- [ ] Only signal-handler state remains as mutable file-scope globals in `main.c`, documented;
-      or the invariant text matches reality.
-- [ ] `main()` is under ~200 lines; the five named functions are split into named helpers.
-- [ ] All 37 host suites and wiring pass; debug-screen smoke shows no behavioural change.
-- [ ] Zero warnings.
+**Work packages (not started):** T1 runtime blocks/audio/capture; T2 settings context +
+callers/tests; T3 `main()` split; T4 five function splits; T5 tests/docs.
 
-**Risk:** broad mechanical refactor — land in small commits (globals first, then `main` split,
-then function splits) with tests/session smoke between each.
+**Acceptance criteria:** only `g_shell`/`g_screenshot_request`/`g_exit_signal` mutable
+file-scope globals in `main.c`; `settings.c` globals gone and context on `playos_shell`;
+`main()` <~40 lines with the four extracted functions; five large functions split without
+behaviour change; `ctest` 37/37, wiring OK (24), flag audit OK (36), `PLAYOS_WERROR=ON` clean.
+
+**Verification:** clean + Werror build, `ctest` 37/37, wiring/flag guards, grep audits, debug
+smoke + session check of settings display/appearance, gallery, users, network downloads, and
+trusted game start/exit events.
+
+**Gotchas:** keep `shell.h` raylib-free (never embed `Sound`/`Texture2D`); preserve
+`s.settings_ctx` across `test_settings` memsets; `settings_time_zone` returns ctx storage and
+`capture_store(s)` passes `s`; NULL-guard `s->ui_audio`/`s->capture`; free runtime blocks after
+unloading and `CloseWindow`; keep `#ifdef PLAYOS_TRUSTED_IPC` balanced; leave loop-local PERF
+counters in `shell_loop`.
+
+**Risk:** broad mechanical refactor — land in small commits (runtime blocks; settings context;
+main split; function splits) with tests/guards between each.
+**Required repositories:** `playos-shell`, `playos-refdistro` (pin), `playos-memorymap`.
 
 ---
 
