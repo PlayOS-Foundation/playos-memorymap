@@ -6,7 +6,7 @@
 > P4-S5 implementation-ready) ·
 > **source of truth** `playos-shell/` (P3-S5 tree `2b51adb`, P4-S1 `5001ebb`, P4-S4 `5e612e2`),
 > `playos-memorymap/MODULES/shell/maturity-phase{1,2,3}.md` parked lists ·
-> **cost** ~13k tokens
+> **cost** ~14k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
 [`maturity-phase1.md`](maturity-phase1.md), [`maturity-phase2.md`](maturity-phase2.md) and
@@ -38,7 +38,7 @@ items** from the first three phases; it adds no new design scope.
 | P4-S2 | ROG Ally device validation lane | Deploy the current build to the Ally (bind/update), run devd suites (`smoke`, game, bench), capture screenshots/streams, measure on-Ally scan timing and confirm/toast/modal states; run real s2idle resume (wake is human-assisted). | P1-S1/S2, P3-S4 device; device half of P1–P3 smoke items |
 | P4-S3 | Remote CI verification and green runs | Diagnose and fix GitHub Actions failures (`verify`/`werror`/`sanitize`/`smoke`/`license`), watch pushed commits to green, record run URLs/conclusions and close the CI parked items. | P1-S6, P3-S2..S5 remote CI |
 | P4-S4 | Input injection and interactive navigation smoke | Pick an input-injection path for headless sessions (dev-only scripted input hook or uinput helper), then script navigation flows: Library→Game Detail→launch/exit, Settings toggles, confirm hold cancel/confirm, Gallery move/delete, Users add/rename, Store sources; run in session smoke/CI and optionally Ally via `dev_input`. | P3-S2 navigation, P2-S4 matrix, interaction flows |
-| P4-S5 | Localization follow-up | Extract the remaining 31 allowlisted files through `shell_str()` (burn down `tools/check-strings.allowlist`), add the Appearance `language` row, add at least one non-English/partial locale table exercising fallback and glyph coverage, extend tests/docs. | P3-S5 parked items |
+| P4-S5 | Localization follow-up and residual P4 closure | Extract the remaining 31 allowlisted files through `shell_str()` (burn down `tools/check-strings.allowlist`), add the Appearance `language` row, add at least one non-English/partial locale table exercising fallback and glyph coverage, extend tests/docs; fold in the residual P4 items: OSK text-entry flows (Users add/rename, Store source add, Library search) and the dev-v0.3.60 ARP-retry-after-resume device check. | P3-S5 parked items + P4-S4 deferred OSK flows + P4-S2 ARP-retry follow-up |
 
 ---
 
@@ -633,100 +633,120 @@ exceed 1.5 s and release resets progress (assert the action log, not a mid-hold 
 
 ---
 
-## P4-S5 — Localization follow-up
+## P4-S5 — Localization follow-up and residual P4 closure
 
-**Goal:** finish the P3-S5 localization tail: remaining literals, language UI, locale tables.
+**Goal:** finish the P3-S5 localization tail (remaining literals, language UI, locale tables)
+and fold in the two residual items left outside P4-S1–S4: OSK text-entry flows deferred by
+P4-S4 and the dev-v0.3.60 ARP-retry-after-resume device check.
 
-**Covers:** P3-S5 parked items · **Status:** implementation-ready (reviewed and re-verified
-2027-01-02 against the current tree); not started. **Autonomous:** yes for code, tests and
-headless captures; translation wording QA benefits from a human pass.
+**Covers:** P3-S5 parked items · P4-S4 deferred OSK flows · P4-S2 ARP-retry follow-up ·
+**Status:** implementation-ready (reviewed and re-verified 2027-01-02); implementing.
+**Autonomous:** yes for localization code/tests/headless captures and for the Ally checks
+while the device is online on dev-v0.3.60; wording QA benefits from a human pass and a
+non-RTC wake would need a power-button press.
 
 **Readiness facts (verified 2027-01-02):**
-- `tools/check-strings.sh` currently reports `OK (9 audited, 31 allowlisted)`;
-  `tools/check-strings.allowlist` lists exactly 31 files (see batches below).
-- `src/shell_strings.[ch]` has `SHELL_STR_COUNT` 115 ids, `shell_str_en()`,
-  `shell_str_for_locale()` (already declared/defined but ignores the locale and returns
-  English), `shell_strings_lang_valid()` (only `"en"`), `shell_strings_set_locale()`,
-  `shell_strings_locale()`, and the pseudo-locale (`PLAYOS_PSEUDO_LOCALE`). `shell_str()` only
-  applies pseudo today, so wiring the active locale into it is required.
-- Settings already persist `"language"` (`src/settings.c:258-261`, `build_profile_json`) and
-  `apply_to_shell()` calls `shell_strings_set_locale(st->language)` (`:593`); `fr` becomes
-  usable once `shell_strings_lang_valid()` accepts it. There is no Appearance UI row yet.
-- Appearance rows today (`screen_settings.c`): Palette 0, Accent 1, Status bar 2, Time 3,
-  Wi-Fi 4, Battery 5, Profile 6, Hz 7, Reduce motion 8, UI sounds 9, Waves & stars 10,
-  Text size 11, Font 12, Icon pack 13; max cursor is 13 (`screen_settings.c:122`).
-  `settings_font_open`/`settings_font_cursor` live at `include/shell.h:303-304`.
+- `tools/check-strings.sh` reports `OK (9 audited, 31 allowlisted)`; the allowlist has 31
+  files; 26 carry literal args in audited calls (234 calls, 172 unique strings) while
+  `render_util`, `shell_bar`, `store_ui`, `ui_chrome`, `xmb_ui` have no literal args.
+- `src/shell_strings.[ch]`: `SHELL_STR_COUNT` 115 ids; `shell_str_for_locale()` is an
+  English-only stub, `shell_strings_lang_valid()` accepts only `"en"`; `shell_str()` only
+  applies pseudo today. `PLAYOS_PSEUDO_LOCALE` and its test coverage already exist.
+- Settings persist `"language"` (`src/settings.c:258-261`, `build_profile_json`);
+  `apply_to_shell()` calls `shell_strings_set_locale(st->language)` (`:593`). No Appearance
+  row yet. Appearance rows are Palette 0 … Text size 11, Font 12, Icon pack 13 with max
+  cursor 13; `settings_font_open`/`settings_font_cursor` at `include/shell.h:303-304`.
 - `tools/font-codepoints.txt` has 291 codepoints; `tools/subset-fonts.sh --check` exists.
-- `tests/test_strings.c` currently asserts `"fr"` is invalid (`:79`, `:82`) and
-  `shell_str_for_locale("fr", …)` falls back (`:89`); these need updating for a real `fr`
-  partial locale (invalid case becomes `"xx"`, `"EN"` stays invalid).
+  `tests/test_strings.c` asserts `"fr"` is invalid (`:79`, `:82`) and stub fallback (`:89`);
+  these become registry/partial-locale cases (`"xx"`/`"EN"` remain invalid).
+- **OSK residual:** `screen_users.c:243` (`users_open_osk`), `screen_store_sources.c:115`
+  (`sources_start_osk`, 4 fields) and `screen_library.c:521` (`library_search_start`) call
+  `playos_input_request_text()`. The OSK lives in `playos-overlay/osk.c` (LVGL); its keypad
+  indev is driven by gamepad A/B + d-pad left/right (`LV_KEY_ENTER/ESC/LEFT/RIGHT`), and the
+  overlay prefers the devd `PlayOS Virtual Gamepad`. `devd` provides `input`/`input_seq` via
+  `/dev/uinput` (`caps.input` true on the Ally). Headless `--no-overlay` sessions have no
+  overlay, so OSK flows stay device-only (P4-S4 decision 6).
+- **Ally state:** online at `192.168.0.115` on **dev-v0.3.60** (image shell `c4a4d9c`, spec
+  `c4dd7a2`); doctor green, but reports `bind_mounts 2/2 mounted` and shell sha `e5e3602…`
+  (differs from the 0.3.60 image shell) — inspect/rollback binds before device evidence.
+- **ARP residual:** `playos-init` `ecb1d4d` adds the 3-attempt gateway ARP probe in
+  `playos_supervisor_network_resume()` and is pinned in 0.3.60 (`c77eb95`). Suspend is
+  owned by init (`IPC Suspend` → `playos_suspend()` logs `suspend requested (s2idle)`,
+  `s2idle suspend entered/completed`, `system resumed`). The Ally exposes
+  `/sys/power/mem_sleep` `[s2idle]`, `/sys/power/state` `freeze mem` and a writable
+  `/sys/class/rtc/rtc0/wakealarm` (RTC wake possible; human press otherwise). The 0.3.60
+  log tail shows a running game (`com.playos.creepers-crawl`) and shell restart — clean that
+  state before testing.
 
 **Decisions locked:**
 1. **Locale registry + lookup.** Add `shell_strings_lang_count()`/`shell_strings_lang_at()`
-   with descriptors `{id,label}` (`en` + partial `fr`), make `shell_strings_lang_valid()`
-   registry-backed, implement `shell_str_for_locale()` over a per-locale override table with
-   English fallback for missing ids, and make `shell_str()` resolve the active locale before
-   pseudo expansion. Cover `shell_common`/About/Storage/font labels/Home in `fr` (≤20
-   well-known strings; all glyphs already in the 291-codepoint table).
-2. **Appearance `Language` row.** Insert Language at Appearance cursor 13 (between Font 12
-   and Icon pack), move Icon pack to 14, raise the down-navigation bound at
-   `screen_settings.c:122` to 14; add `settings_lang_open`/`settings_lang_cursor` in
-   `shell.h` and `settings_update_lang()` mirroring `settings_update_font()` (dropdown over
-   `shell_strings_lang_at(i)->label`, apply `shell_strings_set_locale`, `settings_mark_dirty`);
-   reset `settings_lang_open` wherever `settings_font_open` is reset (`:413`, `:779` etc.);
-   draw the row/dropdown like Font and verify the panel fits via an appearance capture.
-3. **Allowlist burn-down batches (exact current 31 files).**
-   - Batch A (16): `downloads_ui`, `screen_account_register`, `screen_developer`,
-     `screen_gallery`, `screen_game_detail`, `screen_installer`, `screen_leaderboard`,
-     `screen_library`, `screen_profile`, `screen_recovery`, `screen_splash`,
-     `screen_store_detail`, `screen_store_downloads`, `screen_system_view`, `shell_bar`,
-     `shell_probes`.
-   - Batch B (10): `screen_account`, `screen_media`, `screen_network_view`,
-     `screen_store_sources`, `screen_system`, `screen_time`, `screen_trophies`,
-     `screen_users`, `store_runtime`, `main`.
-   - Batch C (5): `render_util`, `screen_settings`, `store_ui`, `ui_chrome`, `xmb_ui`.
-   Append strings to `SHELL_STRINGS` (new ids) and remove each file from the allowlist per
-   batch; `check-strings.sh` stays green.
-4. **No new suite.** Extend `tests/test_strings.c` (`strings` suite: registry, partial `fr`
-   fallback, placeholder safety; update the invalid-`fr` cases) — counts become/remain
-   `ctest` 43/43, flags 42 after P4-S4.
-5. **Verification path.** Seed `{"language":"fr"}` through the existing smoke driver
-   `--seed-settings` (`_seed_settings()` in `smoke-session.py`; schema is the profile
-   `settings.json` payload) and capture `about,storage,home,appearance` (OCR shows French
-   strings + English fallback); `tools/subset-fonts.sh --check` remains green.
+   descriptors `{id,label}` (`en` + partial `fr`); make `shell_strings_lang_valid()`
+   registry-backed; implement `shell_str_for_locale()` over per-locale overrides with
+   English fallback; make `shell_str()` resolve the active locale before pseudo expansion.
+   Translate ≤20 well-known strings in `fr` (common values/About/Storage/font labels/Home).
+2. **Appearance `Language` row.** Insert at cursor 13 (between Font 12 and Icon pack 14),
+   raise the down bound to 14; add `settings_lang_open`/`settings_lang_cursor` and
+   `settings_update_lang()` mirroring Font; reset `settings_lang_open` wherever
+   `settings_font_open` resets (`:413`, `:779`, …); draw row/dropdown like Font and verify
+   via appearance capture.
+3. **Allowlist burn-down batches.** Batch A (16): `downloads_ui`, `screen_account_register`,
+   `screen_developer`, `screen_gallery`, `screen_game_detail`, `screen_installer`,
+   `screen_leaderboard`, `screen_library`, `screen_profile`, `screen_recovery`,
+   `screen_splash`, `screen_store_detail`, `screen_store_downloads`, `screen_system_view`,
+   `shell_bar`, `shell_probes`. Batch B (10): `screen_account`, `screen_media`,
+   `screen_network_view`, `screen_store_sources`, `screen_system`, `screen_time`,
+   `screen_trophies`, `screen_users`, `store_runtime`, `main`. Batch C (5): `render_util`,
+   `screen_settings`, `store_ui`, `ui_chrome`, `xmb_ui`. Append strings to `SHELL_STRINGS`
+   (new ids), replace audited-call literals with `shell_str()`, remove each file from the
+   allowlist per batch; `check-strings.sh` stays green.
+4. **No new suite.** Extend `tests/test_strings.c` (registry, partial `fr` fallback,
+   placeholder safety; update invalid-`fr` cases) — `ctest` 43/43, flags 42 stay.
+5. **Localization verification.** Seed `{"language":"fr"}` via smoke `--seed-settings` and
+   capture `about,storage,home,appearance`; `subset-fonts.sh --check` stays green.
+6. **OSK flows on device.** Keep headless smoke overlay-free; drive the Ally overlay OSK
+   with devd virtual gamepad for Users add/rename, Store source add and Library search
+   (d-pad left/right moves the LVGL key matrix, A enters, B escapes). Add only needed
+   assertion logs, a reusable sequence file and the headless limitation.
+7. **ARP retry device check.** Run a real s2idle cycle on 0.3.60 through the init `Suspend`
+   IPC path (RTC `wakealarm` auto-wake if supported, else human power press), record init
+   `post-resume`/ARP-probe/retry lines and post-wake connectivity, then restore binds/state.
 
 **Work packages:**
 - **P4-S5-T1 Allowlist burn-down.** Extract the 31 allowlisted files through `shell_str()`
-  in the Batch A/B/C order above, shrinking `tools/check-strings.allowlist` and extending
-  `SHELL_STRINGS`.
-- **P4-S5-T2 Language UI row.** Add the `language` row to Settings → Appearance next to Font
-  and Text size (registry-validated ids, English default, invalid falls back to `en`);
-  update `test_settings`/`test_strings`.
-- **P4-S5-T3 Locale tables.** Add the partial `fr` table with English fallback per missing
-  id (plus an optional full/pseudo table), exercising the extended Latin glyph set and
-  keeping `%s`/`%llu` placeholders identical.
-- **P4-S5-T4 Tests/docs.** Extend `strings` suite, keep `check-strings.sh` green with an
-  empty allowlist, update AGENTS/README and the `--seed-settings` capture docs.
+  in Batch A/B/C order, shrinking/emptying `tools/check-strings.allowlist`.
+- **P4-S5-T2 Language UI row.** Appearance `language` selector (registry-validated ids,
+  English default, invalid → `en`); update settings/strings tests.
+- **P4-S5-T3 Locale tables.** Partial `fr` table with English fallback, accents from the
+  291-codepoint set, identical `%s`/`%llu` placeholders.
+- **P4-S5-T4 Tests/docs.** Extend `strings` suite; keep `check-strings.sh` green; update
+  AGENTS/README and `--seed-settings` capture docs.
+- **P4-S5-T5 OSK text-entry device flows.** devd virtual-gamepad sequences for Users
+  add/rename, Store source add and Library search; assert state/toast logs; capture evidence.
+- **P4-S5-T6 ARP-retry device check.** Suspend/resume on dev-v0.3.60; capture init logs and
+  post-wake connectivity.
 
 **Acceptance criteria:**
 - [ ] `tools/check-strings.allowlist` empty (or a short documented set) and
       `check-strings.sh` green (expected `OK (40 audited, 0 allowlisted)`).
-- [ ] Appearance exposes the `language` selector; English remains the default and unchanged.
-- [ ] A non-English locale (`fr` partial) renders sample screens (seeded session captures)
-      with English fallback for missing ids; `ctest` 43/43 / flags 42 stay green with new
-      assertions; `subset-fonts.sh --check` green.
+- [ ] Appearance exposes the `language` selector; English remains default and unchanged.
+- [ ] Partial `fr` renders sample screens (seeded session captures) with English fallback;
+      `ctest` 43/43, flags 42, `subset-fonts.sh --check` green.
+- [ ] OSK flows verified on the Ally via devd virtual gamepad (Users add/rename, Store
+      source add, Library search) with logs/screenshots and the headless limitation noted.
+- [ ] ARP retry verified on dev-v0.3.60: suspend/resume shows `system resumed` plus the
+      gateway ARP probe/retry path and connectivity returns after wake.
 
-**Verification:** batch-by-batch `check-strings.sh` + `ctest`; appearance capture shows the
-Language row/dropdown and fits; seeded `language:fr` captures show translated strings with
-English fallback; `subset-fonts.sh --check` green; default English smoke 10/10 unchanged.
+**Verification:** batch-by-batch `check-strings.sh` + `ctest`; appearance capture fits the
+Language row/dropdown; seeded `language:fr` captures show translated strings with English
+fallback; `subset-fonts.sh --check` green; default English smoke 10/10 unchanged; Ally devd
+OSK sequences with logs/screenshots; init suspend/resume log evidence for ARP retry.
 
-**Gotchas:** all 31 allowlisted files (the exact list above — `shell_hud` is not in the
-allowlist and `render_util`/`store_ui`/`ui_chrome`/`xmb_ui` are) must be removed from
-`tools/check-strings.allowlist` as they are migrated (script fails on unknown/missing
-entries); `screen_settings.c` resets the font dropdown in several places — reset
-`settings_lang_open` in the same spots; `shell_strings_lang_valid("fr")` becomes valid
-(update the existing negative tests at `test_strings.c`); `shell_str_for_locale()` already
-exists as an English-only stub and must be replaced, not duplicated; `shell_str` pseudo
-expansion wraps the localized string; keep `%s`/`%llu` placeholders identical between `en`
-and `fr`; avoid glyphs outside the 291-codepoint table or run `tools/subset-fonts.sh
---update`.
+**Gotchas:** remove each allowlisted file as it is migrated (script fails on unknown
+entries); the five no-literal allowlisted files must either carry a real `shell_str()` use
+or be dropped from the audited set; reset `settings_lang_open` everywhere the font dropdown
+resets; `shell_str_for_locale()` is an existing stub (replace, do not duplicate);
+`shell_strings_lang_valid("fr")` becomes valid (update negative tests); keep `%s`/`%llu`
+placeholders identical between `en` and `fr`; avoid glyphs outside the 291-codepoint table
+or run `subset-fonts.sh --update`; the overlay OSK only consumes gamepad A/B/left/right and
+headless sessions have no overlay; clean the Ally's leftover binds, running game and shell
+hash drift before device evidence.
