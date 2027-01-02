@@ -1,8 +1,8 @@
 # playos-shell — Phase 2 sprint write-ups
 
 > **scope** detailed write-ups for the six Phase 2 (Wave 2) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P2-S1..P2-S5 implemented; P2-S6 realigned after P2-S5) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
-> **cost** ~9.7k tokens
+> **last-verified** 2027-01-02 (P2-S1..P2-S5 implemented; P2-S6 implementation-ready) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **cost** ~9.5k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
 [`maturity-phase1.md`](maturity-phase1.md). Every sprint below is a **placeholder write-up**:
@@ -428,66 +428,21 @@ loop locals; audio tones, capture preview and settings store live on `struct pla
 into static helpers. **Covers:** C2/C3 · **Status:** implemented 2027-01-02 (`playos-shell` `13f1162`, pin
 `playos-refdistro` `6b20f4a`). **Sequencing:** after P2-S4; before P2-S6.
 
-**Evidence (2027-01-02):**
-- `main.c` mutable globals: sounds/state `:96-100`, capture `:104-105`,
-  `g_game_foreground`/`g_audio_next_retry` `:112-113`, `g_audio_defaults_applied` `:187`,
-  `g_audio_boot_delta` `:218`; signal-handler `g_shell` `:83`, `g_screenshot_request` `:86`,
-  `g_exit_signal` `:90` (justified).
-- `settings.c:43-50` eight globals (`g_dir`, `g_sys_path`, `g_profiles_root`, `g_profile_id`,
-  `g_profile_dir`, `g_profile_path`, `g_dirty`, `g_next_flush`) + static `zone[40]` in
-  `settings_time_zone()` (`:954`).
-- `main()` `main.c:1250-2045` (~796): init `:1250-1408`, loop `:1409-2006` (trusted chain
-  `:1591-1826`), cleanup `:2007-2045`. P2-S3/P2-S4 added no globals/struct fields; P2-S4
-  removed dispatch switches.
-- Large functions: `screen_settings_update` `screen_settings.c:430-762`,
-  `screen_network_view_draw` `:1677-1901`, `screen_gallery_update` `:416-625`,
-  `screen_users_update` `:495-667`, `network_draw_download_row` `:1378-1527`.
-
-**Decisions locked:**
-1. **Raylib runtime blocks.** Keep `include/shell.h` raylib-free (tests include it without
-   raylib); add forward-declared pointers in `struct playos_shell`:
-   `struct shell_ui_audio *ui_audio;` (sounds + ready/defaults_applied/game_foreground/
-   boot_delta/next_retry) and `struct shell_capture *capture;` (Texture2D thumb + loaded),
-   defined in `main.c`, `calloc`ed once in `shell_init` (NULL-safe, features degrade) and
-   freed in `shell_shutdown` after unloading sounds/texture and `CloseWindow`. Convert
-   `shell_audio_*` helpers to take `struct playos_shell *s`; tone play/screenshot/cleanup use
-   `s->ui_audio`/`s->capture`; only `g_shell`/`g_screenshot_request`/`g_exit_signal` stay.
-2. **Settings context.** Add `struct shell_settings_ctx` in `src/settings.h` (`dir[256]`,
-   `sys_path[320]`, `profiles_root[256]`, `profile_id[33]`, `profile_dir[360]`,
-   `profile_path[400]`, `dirty`, `next_flush`, `time_zone[40]`), embedded as
-   `struct playos_shell.settings_ctx` (`shell.h` includes `settings.h`). Remove all `settings.c`
-   globals + static `zone`; static helpers take ctx (`*`/const). Keep
-   `settings_load/apply/mark_dirty/flush/flush_now(struct playos_shell *)`; add
-   `struct playos_shell *s` first arg to `settings_init`, `settings_set_profiles_root`,
-   `settings_set_profile`, `settings_profile_id`, `settings_canonical_profile_id`,
-   `settings_path`, `settings_profile_path`, `settings_is_dirty`, `settings_time_zone`,
-   `settings_set_time_zone`, `settings_write_hdmi_mode`, `settings_write_plain_file` (const for
-   read queries where simple). Update ~20 src call sites (main `settings_init(s, cfg_dir)`,
-   screen_time/profile time zone, screen_settings hdmi/plain writes, screen_users canonical id)
-   and `tests/test_settings.c` (use its `struct playos_shell s`; copy/restore `s.settings_ctx`
-   around its `memset(&s,0,…)` resets; init/set_profiles_root after initial memset).
-3. **Split `main()`.** Extract `static int shell_init(struct playos_shell *s, int argc,
-   char **argv, int *listener_fd_out)` (`:1250-1408`), `static void
-   shell_handle_trusted_event(struct playos_shell *s, const char *ev_type, const char *ev_json)`
-   (`:1595-1826`, `#ifdef PLAYOS_TRUSTED_IPC`), `static void shell_loop(struct playos_shell *s,
-   int shell_listener_fd)` (`:1409/1431-2006`, loop-local counters/PERF stay local), `static
-   void shell_shutdown(struct playos_shell *s, int shell_listener_fd)` (`:2007-2045`, preserving
-   shutdown order and freeing runtime blocks). `main()` keeps stack `struct playos_shell`,
-   memset and init → loop → shutdown (~30 lines).
-4. **Split large functions (static helpers, identical behaviour/draw order).**
-   `screen_settings_update`: `settings_update_hub`, `settings_update_font`,
-   `settings_update_tabs` (L1/R1 + DISPLAY `:540-586`, POWER `:587-652`, APPEARANCE
-   `:653-750`, BLUETOOTH `:751-754`), `settings_update_back` (`:756-762`).
-   `screen_network_view_draw`: `network_draw_overview` (`:1702-1736`), `network_draw_wifi`
-   (`:1737-1819`), `network_draw_downloads` (`:1820-1883`), `network_draw_cloud`
-   (`:1885-1901`). `screen_gallery_update`: `gallery_update_modal` (`:423-544`),
-   `gallery_update_viewer` (`:545-566`), `gallery_update_grid` (`:568-625`).
-   `screen_users_update`: `users_update_{picker,power,manage,color,delete}` by mode
-   (`:509,554,603,630,650`). `network_draw_download_row`: `download_row_draw_actions` +
-   `download_row_draw_state`.
-5. **Tests/docs.** Update `tests/test_settings.c`; `test_shell_state`/`test_shell_paths` only if
-   API changes; no new suite (`ctest` 37/37, flag audit 36). Audit: only signal trio remains in
-   `main.c`; no `g_*` statics in `settings.c`. Update `playos-shell/AGENTS.md`.
+**Pre-fix evidence & design (2027-01-02):** `main.c` had audio/capture/retry globals
+(`:96-100,104-105,112-113,187,218`) beside the signal trio (`:83,86,90`); `settings.c:43-50`
+had eight globals + static time-zone buffer (`:954`); `main()` was 796 lines (`:1250-2045`)
+and five update/draw functions exceeded ~150 lines (`screen_settings_update` 430-762,
+`screen_network_view_draw` 1677-1901, `screen_gallery_update` 416-625, `screen_users_update`
+495-667, `network_draw_download_row` 1378-1527). Decisions locked:
+`struct shell_ui_audio`/`shell_capture` pointers in `playos_shell` (calloc in `shell_init`,
+freed in `shell_shutdown`; `shell.h` raylib-free); `struct shell_settings_ctx` in
+`src/settings.h` embedded as `s->settings_ctx` with context APIs taking `s`
+(`settings_load/apply/mark_dirty/flush/flush_now` unchanged; `test_settings` preserves ctx
+across resets); `main()` -> `shell_init` (`:1250-1408`), `shell_handle_trusted_event`
+(`:1595-1826`), `shell_loop` (`:1409/1431-2006`), `shell_shutdown` (`:2007-2045`); helper
+splits for settings (hub/font/tabs/back), network (overview/wifi/downloads/cloud), gallery
+(modal/viewer/grid), users (picker/power/manage/color/delete) and download row
+(actions/state); no new suite (`ctest` 37/37, flag audit 36).
 
 **Work packages (done):** T1 runtime blocks/audio/capture; T2 settings context +
 callers/tests; T3 `main()` split; T4 five function splits; T5 tests/docs.
@@ -512,50 +467,78 @@ PERF counters stay in `shell_loop`.
 ## P2-S6 — Design-unit tokenization and flag hygiene
 
 **Goal:** replace recurring inline design-unit numbers with named tokens, drop the duplicate
-token, route logging through the API and tighten compiler flags where feasible.
+focus-scale token, route store logging through the logging API and tighten compiler flags.
+**Sequencing/status:** after P2-S5; **implementation-ready (reviewed 2027-01-02)**; not
+scheduled. P2-S5 added no `* u` and its split helpers (`settings_update_*`, `network_draw_*`,
+`gallery_update_*`, `users_update_*`, `download_row_draw_*`) are the token-pass targets.
 
-**Sequencing/status:** after P2-S5 (its function splits give token passes smaller helpers; it
-adds no design units and leaves the cited files unchanged); placeholder, not scheduled.
+**Evidence (2027-01-02):**
+- Inline `* u` in `src/*.c`: 1038 (`grep -o '\*[[:space:]]*u\b'`); top files:
+  `screen_network_view.c` 191, `screen_account.c` 89, `screen_library_view.c` 81,
+  `screen_store_sources.c` 73, `screen_profile.c` 70, `screen_trophies.c` 67,
+  `screen_store_detail.c` 58, `screen_store.c` 58, `screen_leaderboard.c` 57,
+  `screen_account_register.c` 51, `screen_store_downloads.c` 40, `screen_media.c` 40,
+  `screen_settings.c` 37, `xmb_ui.c` 27 (22 inside `xmb_draw_topbar` `:241-390`).
+- Topbar hardcodes `42.0f` pill/settings, `34.0f` nav height, `16.0f` padding/gaps, `6.0f`
+  radius, `24.0f`/`30.0f`/`20.0f` icons/avatar, `8.0f` user gap, `1.8f`/`3.2f` glow offsets.
+- `ui_chrome.c:182` modal radius `h * UI_CARD_RADIUS_FRAC * 1.8f`; bar track/fill alphas are
+  caller-supplied `struct ui_bar_colors` (no ui_chrome bar-alpha constants to tokenize).
+- Duplicate `UI_FOCUS_SCALE`/`UI_FOCUS_SCALE_MOTION` both `1.05f` (`shell_tokens.h:122-123`);
+  neither is referenced anywhere in `src/`, `include/` or `tests/`.
+- Logging: `downloads.c:583-588` `dl_store_log` calls `fprintf(stderr)` (only stderr logging
+  site; `main.c:715`, `settings.c:765,797` are file writes via `fprintf(f,…)`).
+- Flags/pixels: `CMakeLists.txt:341` sets `-Wno-unused-parameter`; compiling the shell with
+  `-Wunused-parameter` reports exactly 5 warnings (`screen_settings.c:822`,
+  `screen_about.c:113`, `screen_developer.c:224`, `screen_account.c:859`,
+  `screen_network_view.c:1402`). Hardcoded pixels at `render_util.c:255,310` (2 px SDF AA pad)
+  and `layout_math.c:17` (24 px HUD floor).
 
-**Evidence:**
-- 1038 inline `* u` occurrences in `src/*.c` (`grep -o '\*[[:space:]]*u\b'`, re-counted
-  2027-01-02); highest counts: `screen_network_view.c` (191), `screen_account.c` (89),
-  `screen_library_view.c` (81), `screen_store_sources.c` (73), `screen_profile.c` (70),
-  `screen_trophies.c` (67), `screen_store_detail.c` (58), `screen_store.c` (58),
-  `screen_leaderboard.c` (57), `screen_account_register.c` (51), `screen_store_downloads.c`
-  (40), `screen_media.c` (40), `screen_settings.c` (37), `xmb_ui.c` (27).
-- `xmb_ui.c:241-390` topbar hardcodes sizes/gaps/radii (`42.0f*u`, `16.0f*u`, `34.0f*u`,
-  `24.0f*u`, `30.0f*u`, `20.0f*u`, `6.0f*u`, `8.0f*u`).
-- Duplicate token: `UI_FOCUS_SCALE` and `UI_FOCUS_SCALE_MOTION` both `1.05f`
-  (`shell_tokens.h:122-123`).
-- Non-API logging: `downloads.c:583-588` `dl_store_log` calls `fprintf(stderr, …)`.
-- P2-S1's shared helpers (`ui_chrome.c:136-183`) centralize modal radius
-  (`UI_CARD_RADIUS_FRAC * 1.8f`) and bar track/fill alphas (0.10/0.30/0.35); these constants
-  and `ui_chrome` metrics are tokenization candidates (P2-S2 adds no geometry).
-- Compile flags: `-Wall -Wextra -Wno-unused-parameter` (`CMakeLists.txt:341`; `PLAYOS_WERROR`/
-  `PLAYOS_SANITIZE` exist since P1-S6); hardcoded pixel bits remain in `render_util.c:255,310`
-  (2 px AA margin) and `layout_math.c:17` (24 px HUD floor).
-- P2-S3/P2-S4 (`motion.*`, `shell_screens.*`) and P2-S5 state/function refactors add no
-  `* u`/design-unit constants or cited-file changes; the P2-S5 split helpers
-  (`settings_update_*`, `network_draw_*`, `gallery_update_*`, `users_update_*`,
-  `download_row_draw_*`) are the token-pass targets and per-file `* u` counts are unchanged.
+**Decisions locked:**
+1. **Tokens + helper.** In `shell_tokens.h` add `static inline float xmb_px(float design_px,
+   float u)` (`return design_px * u;`) and design-space tokens: `XMB_TOPBAR_PILL_H 42`,
+   `XMB_TOPBAR_NAV_H 34`, `XMB_TOPBAR_NAV_PAD_X 16`, `XMB_TOPBAR_GAP 16`,
+   `XMB_TOPBAR_RADIUS 6`, `XMB_TOPBAR_SETTINGS_ICON 24`, `XMB_TOPBAR_AVATAR 30`,
+   `XMB_TOPBAR_AVATAR_ICON 20`, `XMB_TOPBAR_USER_GAP 8`, `XMB_TOPBAR_GLOW_INNER 1.8`,
+   `XMB_TOPBAR_GLOW_OUTER 3.2`; add `UI_MODAL_RADIUS_FACTOR 1.8f`,
+   `UI_HUD_MIN_PX 24.0f`, `UI_SDF_AA_PAD_PX 2.0f`.
+2. **Topbar migration.** Rewrite `xmb_draw_topbar()` (`xmb_ui.c:241-390`) to use tokens via
+   `xmb_px(...)` for every size/gap/radius/icon/offset (normalize `32u` = 2×NAV_PAD_X, user
+   width = 2×NAV_PAD_X + AVATAR + USER_GAP + text); topbar emits 0 inline numeric `* u`.
+   Use `UI_MODAL_RADIUS_FACTOR` in `ui_chrome.c:182`; use `UI_HUD_MIN_PX` in
+   `layout_math.c:17` and `UI_SDF_AA_PAD_PX` in `render_util.c:255,310` (add
+   `#include "shell_tokens.h"`). Expected count: 1038 → 1016 (xmb_ui 27 → 5); record the
+   remaining per-screen counts as the follow-up wave backlog.
+3. **Duplicate token.** Delete `UI_FOCUS_SCALE_MOTION` (`shell_tokens.h:123`); keep
+   `UI_FOCUS_SCALE` (one token remains).
+4. **Logging.** Include `playos/playos_logging.h` in `downloads.c`; replace `dl_store_log` body
+   with `PLAYOS_LOG_W("downloads", "%s", line ? line : "");`. Update CMake `downloads` test
+   target (add `${PLAYOS_INCLUDE_DIR}` and `${PLAYOS_LIB}`) and `store_model` (add
+   `${PLAYOS_LIB}`); shell already links `PLAYOS_LIB`.
+5. **Flags.** Drop `-Wno-unused-parameter` from `CMakeLists.txt:341`; add `(void)<param>;` at
+   the five functions above (`settings_draw_header`, `about_row`, `dev_draw_card`,
+   `account_draw_actions`, `download_row_draw_state`).
+6. **Tests.** Extend `tests/test_theme.c` (token values, `xmb_px` scaling, modal factor, HUD/SDF
+   tokens) and `tests/test_layout_math.c` (HUD 24 px floor at small height); no new suite
+   (`ctest` 37/37, flag audit 36); `downloads`/`store_model` suites verify the logging link.
 
-**Work packages:**
-- **P2-S6-T1 Tokens for recurring metrics.** Add named tokens in `shell_tokens.h` for common
-  pill heights, icon sizes, gaps, radii and the topbar cluster; migrate `xmb_ui.c` topbar first
-  (plus P2-S1 `ui_chrome` constants), then per-screen waves; record before/after counts.
-- **P2-S6-T2 Duplicate token.** Remove or alias `UI_FOCUS_SCALE_MOTION`.
-- **P2-S6-T3 Logging.** Replace `dl_store_log`'s `fprintf` with the shared logging API
-  (`PLAYOS_LOG_*`); sweep shell sources for other direct `stderr` logging.
-- **P2-S6-T4 Flags / pixel constants.** Try removing `-Wno-unused-parameter` (fix or document),
-  and convert the 2 px AA margin and 24 px HUD floor to tokens/fractions where sensible.
-- **P2-S6-T5 Tests.** Token/theme tests where values are asserted; pure helper tests for any
-  extracted geometry (registered through `add_shell_test()`).
+**Work packages (not started):** T1 tokens+`xmb_px`+topbar/ui_chrome/pixel constants; T2 remove
+duplicate; T3 downloads logging + CMake test links; T4 remove flag + 5 fixes; T5 tests/docs.
 
-**Acceptance criteria:**
-- [ ] `xmb_ui.c` topbar uses tokens for all sizes/gaps; inline `* u` count reduced measurably
-      and the per-screen pass recorded.
-- [ ] Duplicate focus-scale token resolved.
-- [ ] No direct `fprintf`/`stderr` logging outside the logging API in shell sources (audited).
-- [ ] Compile-flag decision recorded; build remains zero warnings.
-- [ ] `ctest` 37/37, wiring green.
+**Acceptance criteria:** topbar 0 inline numeric `* u` and total ≤1016; new tokens/helper used,
+values identical (no visual change); duplicate removed; `downloads.c` has no `fprintf(stderr)`
+and logging sweep clean; `-Wno-unused-parameter` removed with zero warnings; 2 px/24 px tokens
+used; `ctest` 37/37, wiring OK (24), flag audit OK (36), `PLAYOS_WERROR=ON` clean.
+
+**Verification:** clean + Werror build (also after flag removal); `ctest` 37/37; wiring/flag
+guards; grep audits (`* u` count, `fprintf(stderr|perror`, token usage); debug/session
+screenshot smoke of Home topbar (all palettes) and a Settings modal.
+
+**Gotchas:** `xmb_px` avoids counting token×u as an inline literal and must preserve exact pixel
+output; `xmb_px` lives in the pure tokens header; `render_util.c` needs the tokens include;
+`downloads.c` test targets need `PLAYOS_LIB` + include path (they do not set
+`-Wno-unused-parameter`); keep one `UI_FOCUS_SCALE`; file writes using `fprintf(f,…)` stay;
+per-screen `* u` migration beyond the topbar is recorded follow-up backlog.
+
+**Risk:** token renames can drift pixels — values stay identical; screenshot the topbar.
+**Required repositories:** `playos-shell` (code, tests, `AGENTS.md`), `playos-refdistro` (pin),
+`playos-memorymap` (status).
