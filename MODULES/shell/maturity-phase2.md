@@ -483,30 +483,31 @@ oversized `main()` and update/draw functions.
 - `settings.c:43-50` eight module globals (`g_dir`, `g_sys_path`, `g_profiles_root`,
   `g_profile_id`, `g_profile_dir`, `g_profile_path`, `g_dirty`, `g_next_flush`) — a second
   global store outside `struct playos_shell`.
-- `main()` spans `main.c:1250-2045` (~796 lines; P2-S4 moved dispatch to `shell_screens.c`).
+- `main()` spans `main.c:1250-2045` (~796 lines).
 - Oversized functions: `screen_settings_update` `screen_settings.c:430-762` (~333 lines),
   `screen_network_view_draw` `:1677-1901` (~225), `screen_gallery_update` `:416-625` (~210),
   `screen_users_update` `:495-667` (~173), `network_draw_download_row` `:1378-1527` (~150).
-- P2-S3 added `src/motion.[ch]` + the `shell_motion_enabled()` inline (no struct fields or
-  globals) and moved Home/Media/Users easing through `shell_motion_ease()`; `screen_users.c`
-  gained 2 lines, shifting `screen_users_update` from `:493-665` to `:495-667`.
+- P2-S3 added `motion.[ch]` + `shell_motion_enabled()` (no struct fields/globals) and moved
+  Home/Media/Users easing through `shell_motion_ease()`; `screen_users.c` gained 2 lines
+  (`screen_users_update` `:495-667`). P2-S4 added `shell_screens.[ch]`/`.def` (no globals or
+  struct fields) and removed the dispatch switches from `main.c`.
 
 **Work packages:**
 - **P2-S5-T1 `main.c` globals → state.** Move sounds, audio foreground/retry state and the
-  capture thumbnail into `struct playos_shell`; keep `g_shell`/`g_screenshot_request` as the
-  documented signal-handler exceptions and update the AGENTS invariant note.
+  capture thumbnail into `struct playos_shell`; keep
+  `g_shell`/`g_screenshot_request`/`g_exit_signal` as the documented signal-handler exceptions
+  and update the AGENTS invariant note.
 - **P2-S5-T2 `settings.c` state.** Move the settings store into a context owned by the shell
   (or a `struct shell_settings_ctx *` parameter), or document and bound the exception; keep the
   public `settings_*` surface stable for tests and preserve P1-S2's canonical profile-id
   validation on the moved state.
-- **P2-S5-T3 Split `main()`.** Extract `shell_init(argc, argv)`, `shell_loop(s)` and event
-  handlers (input/trusted/screenshot/status) without changing loop order or behaviour.
+- **P2-S5-T3 Split `main()`.** With dispatch already in `shell_screens.c` (P2-S4), extract
+  `shell_init(argc, argv)`, `shell_loop(s)` and event handlers (input/trusted/screenshot/status)
+  without changing loop order or behaviour.
 - **P2-S5-T4 Split large functions.** Break the named update/draw functions into static
-  sub-functions by section (navigation, actions, draw blocks). P2-S1 already removed modal/bar
-  draw blocks from System/Installer/Recovery/Users/Gallery, P2-S2 removed the dead Settings
-  branch and placeholder/clipping code, and P2-S3 moved Home/Media/Users easing through
-  `shell_motion_ease()` (busy checks via `shell_motion_enabled()`); preserve those calls when
-  splitting the remaining bodies (current ranges above).
+  sub-functions by section (navigation, actions, draw blocks). Preserve P2-S1 shared helpers,
+  P2-S2 copy/clipping changes, P2-S3 `shell_motion_ease()`/`shell_motion_enabled()` calls and
+  P2-S4 registry dispatch in `shell_screens.c`; split the remaining bodies (ranges above).
 - **P2-S5-T5 Tests.** Update `test_shell_state`/`test_shell_paths` if signatures move (new
   suites via `add_shell_test()`); add no behaviour change.
 
@@ -546,8 +547,7 @@ token, route logging through the API and tighten compiler flags where feasible.
 - Compile flags: `-Wall -Wextra -Wno-unused-parameter` (`CMakeLists.txt:341`; `PLAYOS_WERROR`/
   `PLAYOS_SANITIZE` exist since P1-S6); hardcoded pixel bits remain in `render_util.c:255,310`
   (2 px AA margin) and `layout_math.c:17` (24 px HUD floor).
-- P2-S3 added `motion.c/.h` (pure easing, no `* u`/design-unit constants) and the `motion`
-  suite; P2-S4 adds `shell_screens.*` (also no `* u`/design-unit constants); neither adds token
+- P2-S3 (`motion.*`) and P2-S4 (`shell_screens.*`) add no `* u`/design-unit constants or token
   candidates beyond P2-S1's helpers.
 
 **Work packages:**
