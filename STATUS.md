@@ -14,7 +14,7 @@
 | 0–23 | Platform MVP: boot, init, compositor, shell, storage, lifecycle, power, updates, installer, A/B, profiles | done | archive |
 | 24–45 | Device Store client, dev companion/device-farm, cloud services, shell UX, profiles, screenshot/colour polish | done (parked device checks) | archive |
 | 46–103 | Boot manager, internet updates, web/cloud hardening, shell modernization, device profiles, SDL3/port, cloud services, SDK host tooling, DRM panic, Bluetooth, settings hub/icon pack | done | archive |
-| 104–140 | Shell modernization, web/cloud (S117–S140), microSD (S140 host+QEMU; Ally hardware parked), agent-native SDK, recipes/acceptance, cloud saves/desktop session, device profiles | done (S140 Ally HW parked) | archive |
+| 104–140 | Shell modernization, web/cloud (S117–S140), microSD (S140 host+QEMU+Ally), agent-native SDK, recipes/acceptance, cloud saves/desktop session, device profiles | done | archive |
 | 141–158 | Lane R public web (S141–S150, S158) + S154 licensing + S150/S158 delivery | done 2027-01-02 | archive |
 | 151–157, 172–173 | Operator/legal-gated Lanes S/T/U (email/social footprint, legal entity/funding, device certification + contributor porting programme) | 154 done 2027-01-02; rest specified — implementation-ready, operator/legal-gated | `playos-spec/src/sprints/roadmap.md` |
 | 174 | Guest glibc compatibility runtime (Lane X) | specified — implementation-ready, operator-gated (ADR-0028/signing/scope) | [glibc-guest-runtime-roadmap.md](glibc-guest-runtime-roadmap.md), spec Sprint-174 |
@@ -32,7 +32,7 @@ Parallel track: **P3-S1–P3-S5** shell maturity (parallel session) — see `MOD
 
 **Remaining implementation order (revised 2027-01-02; matches `playos-spec/src/sprints/roadmap.md`):**
 Lane R is complete (S141–S150, S158 done 2027-01-02), S154 licensing is done 2027-01-02,
-S140 microSD is implemented/verified host+QEMU with the Ally hardware evidence parked, and
+S140 microSD is implemented and verified host+QEMU+ROG Ally (2027-01-02; ext4/unsupported/error FS variants parked), and
 S20 is parked. Only optional S131 remains in the SDK track plus optional S65→S66; what remains
 in the product queue is the operator/legal-gated work:
 
@@ -131,7 +131,7 @@ Full text of every parked check (evidence, blockers, operator steps) lives in
 | 30 | S137 residual parked check | [full](STATUS-ARCHIVE-PARKED.md) |
 | 31 | S138 parked checks | [full](STATUS-ARCHIVE-PARKED.md) |
 | 32 | S139 parked checks | [full](STATUS-ARCHIVE-PARKED.md) |
-| 33 | S140 parked checks | [full](STATUS-ARCHIVE-PARKED.md) |
+| 33 | S140 parked checks (ext4/unsupported/error FS variants only) | [full](STATUS-ARCHIVE-PARKED.md) |
 | 34 | S144 parked check | [full](STATUS-ARCHIVE-PARKED.md) |
 | 35 | S101 residual device checks | [full](STATUS-ARCHIVE-PARKED.md) |
 
