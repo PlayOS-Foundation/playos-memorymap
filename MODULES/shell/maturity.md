@@ -10,9 +10,10 @@
 > pin `896fd39`), D4 in P1-S7 (`f32a7e7`/`555bca2`, pin `1b184b6`), P2-S1 (`a3d7827`,
 > pin `b3bc278`), P2-S2 (`2036817`, pin `9e813e4`), P2-S3 (`1efc668`, pin `8a06367`),
 > P2-S4 (`309937d`, pin `fb798a4`), P2-S5 (`13f1162`, pin `6b20f4a`), P2-S6 (`75bd80c`,
-> pin `c500b0b`), P3-S1 (`b66e69f`, pin `407eb6a`) and P3-S2 (`857926a`, pin `3830500`);
-> **Phase 1 is complete**, **Phase 2 is complete**, and Phase 3 S1–S2 are implemented; line
-> references in the original finding text describe the pre-fix tree.
+> pin `c500b0b`), P3-S1 (`b66e69f`, pin `407eb6a`), P3-S2 (`857926a`, pin `3830500`) and
+> P3-S3 (`806db3e`, pin `e8051ea`); **Phase 1 is complete**, **Phase 2 is complete**, and
+> Phase 3 S1–S3 are implemented; line references in the original finding text describe the
+> pre-fix tree.
 
 A read-only review of the whole shell tree on 2027-01-01: 24 enum screens, 28 `screen_*.c`,
 ~41k lines in `src/` + `include/`, 32 host suites (all green), zero compiler warnings on
@@ -149,11 +150,11 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    memory-map and workspace AGENTS; and `AGENTS.md`'s "do not read the filesystem for game
    metadata" contradicted the shell spec's Game Discovery and the `/data/games` scan in
    `screen_library.c`/`library_live.c`. Resolved in P1-S7 (35 suites / 24 screens everywhere).
-5. **Asset compliance.** `assets/xmb/library/*.png` are third-party game covers with no
-   license/attribution (2.2 MB of the 6 MB asset tree); `PressStart2P-Regular.ttf` and
-   `VT323-Regular.ttf` lack license files. Either license/replace the covers or swap to original
-   art. Fonts ship full TTFs while only ~96 ASCII codepoints load (`render_util.c:737-757`) —
-   subsetting is a straightforward ~2 MB win and a prerequisite for any localization.
+5. **Asset compliance.** Resolved in S154 + P3-S3 (2027-01-02): `assets/xmb/library/*.png` are
+   original MIT placeholder covers with LICENSE/README; `PressStart2P`/`VT323` were removed;
+   fonts are deterministic 96-codepoint subsets (`tools/subset-fonts.sh`, 2,623,680 → 249,248
+   B, originals in `tools/fonts/full/`; IBM Plex shipped as PlayOS Sans/Mono, Ubuntu as
+   "Ubuntu derivative PlayOS"); asset license gate + subset `--check` run in `license.yml`.
 6. **Long-run/power polish.** Backend timing uses `CLOCK_MONOTONIC` (`rcore_playos.c:585-591`), so
    `elapsed_time`-driven timers (toasts, retry timers) freeze across suspend — decide if
    `CLOCK_BOOTTIME` is wanted where wall-clock behavior matters.
@@ -227,5 +228,5 @@ close the remaining long-run/localization gaps.
 Detailed write-ups for each Phase 3 sprint: [`maturity-phase3.md`](maturity-phase3.md).
 **P3-S1 is implemented (2027-01-02, `b66e69f`, pin `407eb6a`)** and **P3-S2 is implemented
 (2027-01-02, `857926a`, pin `3830500`)** — evidence and parked checks in their write-ups.
-**P3-S3 is implementation-ready (reviewed 2027-01-02)** — decisions, verification and gotchas
-in its write-up.
+**P3-S3 is implemented (2027-01-02, `806db3e`, pin `e8051ea`)** — evidence and parked checks in
+its write-up.

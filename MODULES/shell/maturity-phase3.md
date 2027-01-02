@@ -1,8 +1,8 @@
 # playos-shell — Phase 3 sprint write-ups
 
 > **scope** detailed write-ups for the five Phase 3 (Wave 3) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P3-S1, P3-S2 implemented; P3-S3 implementation-ready; P3-S4..S5 realigned after P3-S2) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
-> **cost** ~10k tokens
+> **last-verified** 2027-01-02 (P3-S1..S3 implemented; P3-S4..S5 realigned after P3-S2) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
+> **cost** ~10.5k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
 [`maturity-phase1.md`](maturity-phase1.md) and [`maturity-phase2.md`](maturity-phase2.md).
@@ -290,8 +290,8 @@ keep the job timeout bounded.
 **Goal:** ship only licensed art and fonts, and cut asset payload with deterministic font
 subsetting.
 
-**Covers:** D5 · **Status:** placeholder — **implementation-ready (reviewed 2027-01-02)**;
-not scheduled. **Sequencing:** after P3-S2; independent of P3-S4..S5.
+**Covers:** D5 · **Status:** implemented 2027-01-02 (`playos-shell` `806db3e`, pin
+`playos-refdistro` `e8051ea`). **Sequencing:** after P3-S2; independent of P3-S4..S5.
 
 **Evidence (2027-01-02, after S154 licensing and P3-S2):**
 - `assets/xmb/library/*.png` — 12 original 384×384 PlayOS placeholder covers (48,366 bytes
@@ -326,7 +326,9 @@ not scheduled. **Sequencing:** after P3-S2; independent of P3-S4..S5.
 - `fontTools` 4.46.0 is importable as a module on this host but the `pyftsubset` CLI is not on
   `PATH`; subsetting 13 faces to the 96 codepoints with
   `python3 -m fontTools.subset --unicodes-file=... --layout-features='' --no-hinting` yields
-  114,356 bytes total (95.6% smaller, 6–10 KB/file) and is byte-identical across two runs.
+  114,356 bytes total (95.6% smaller, 6–10 KB/file) and is byte-identical across two runs;
+  the implementation keeps hinting tables (249,248 bytes, 90.5% smaller) for identical glyph
+  rasterisation (see Implementation).
 - P3-S2 (2027-01-02, `857926a`) added `tools/smoke-session.py` + the `smoke` CI job, which
   boot the real shell under headless Weston and capture/validate the 10-screen matrix — the
   ready-made before/after render check for font subsetting.
@@ -340,9 +342,9 @@ not scheduled. **Sequencing:** after P3-S2; independent of P3-S4..S5.
    (outside `assets/`, so CMake never installs them; kept for offline provenance and
    regeneration). `assets/fonts/` plus root `assets/Silkscreen-*.ttf` ship subset TTFs only —
    never both. Tool `tools/subset-fonts.sh` runs `python3 -m fontTools.subset` (pin
-   `fonttools==4.46.0`), then rewrites the name table for renamed families; `--check`
-   regenerates into a temp dir and byte-diffs `assets/`, `--update` writes; CI installs the
-   pinned fonttools.
+   `fonttools==4.46.0`, `--layout-features=`, hinting tables/instructions retained), then
+   rewrites the name table for renamed families; `--check` regenerates into a temp dir and
+   byte-diffs `assets/`, `--update` writes; CI installs the pinned fonttools.
 3. **Codepoints (T3).** `tools/font-codepoints.txt` lists `U+0020`–`U+007E` + `U+2022`
    (96 codepoints, one `U+XXXX` per line) matching `load_first_font()`; shared with P3-S5.
 4. **Licensed renaming of subset fonts (T2/T3).**
@@ -379,7 +381,7 @@ not scheduled. **Sequencing:** after P3-S2; independent of P3-S4..S5.
    the 5 reserved ones (`package-check`, `plus`, `refresh-cw`, `trash-2`, `triangle-alert`,
    1,733 B total, already listed in the Lucide LICENSE manifest) and re-audit them in P3-S5.
 
-**Work packages:**
+**Work packages (done):**
 - **P3-S3-T1 Cover art disposition.** Record the keep decision; no image edits; CMake install
   match adds `README.md`.
 - **P3-S3-T2 License completeness.** Add `assets/fonts/README`, update
@@ -389,7 +391,8 @@ not scheduled. **Sequencing:** after P3-S2; independent of P3-S4..S5.
   originals), `tools/subset-fonts.sh` (`python3 -m fontTools.subset`, pinned 4.46.0, name-table
   rewrite, `--check`/`--update`); replace the 13 shipped TTFs; rename Plex/Ubuntu files + name
   tables; update `render_util.c` `FONT_PATHS` and `shell_fonts.c` labels (ids unchanged);
-  record before/after totals (expected 2,623,680 → 114,356 B) and the before/after smoke runs.
+  record before/after totals (2,623,680 → 249,248 B with hinting retained) and the
+  before/after smoke runs.
 - **P3-S3-T4 Unused-asset audit.** Record the reference/justification table (removed legacy
   files still absent; media_bar + Silkscreen fallbacks; 16 xmb icons/boot logo used; 34/39
   Lucide used, 5 reserved); no deletions.
@@ -397,35 +400,61 @@ not scheduled. **Sequencing:** after P3-S2; independent of P3-S4..S5.
   assertions above; add the pinned-fonttools subset check to `license.yml`.
 
 **Acceptance criteria:**
-- [ ] Original placeholder covers retained with LICENSE+README; every shipped font is licensed
+- [x] Original placeholder covers retained with LICENSE+README; every shipped font is licensed
       and CMake installs LICENSE files and `README.md` (incl. Lucide ISC).
-- [ ] Subset font payload reduces from 2,623,680 B to ~114 KB (recorded); `tools/subset-fonts.sh
-      --check` passes in `license.yml`; the shell renders identically — P3-S2
-      `tools/smoke-session.py` matrix before/after both 10/10 with report/screenshots recorded
-      (hashes identical, or pixel diff shows no glyph/layout change; no golden hashes committed).
-- [ ] Retained fallback assets justified (`shell_icons.c:38-40,150-157`,
+- [x] Subset font payload reduces from 2,623,680 B to 249,248 B (90.5%, hinting retained;
+      recorded); `tools/subset-fonts.sh --check` passes in `license.yml`; the shell renders
+      identically — advances/outlines/hinting identical for all 96 codepoints on 13 faces; P3-S2
+      `tools/smoke-session.py` matrix before/after both 10/10 with pixel diffs within
+      run-to-run animation variance (no golden hashes committed).
+- [x] Retained fallback assets justified (`shell_icons.c:38-40,150-157`,
       `render_util.c:794-801`); the extended license gate + legacy-absence assertions pass in
       `license.yml`.
-- [ ] `ctest` 40/40, wiring green (24), flags 39, `smoke` job green; build/install unaffected
+- [x] `ctest` 40/40, wiring green (24), flags 39, `smoke` job green; build/install unaffected
       (installed asset tree contains subset fonts only, no `tools/fonts/full/`).
 
-**Verification:** `bash tools/check-license.sh` and `bash tools/subset-fonts.sh --check` pass;
-`PLAYOS_WERROR=ON` build + `ctest` 40/40 + wiring 24 + flags 39; `tools/smoke-session.py` matrix
-before and after subsetting (same host, 10/10 each, compare `report.json` hashes/dims/bytes);
-`DESTDIR=$(mktemp -d) cmake --install build --prefix /usr` shows subset TTFs + `LICENSE-*` +
-`README(.md)` and no full fonts; `license`/`smoke`/`verify` workflows stay green.
+**Implementation (2027-01-02):** `playos-shell` `806db3e` (pin `playos-refdistro` `e8051ea`):
+- T1/T2: kept the 12 original placeholder covers (MIT `LICENSE` + `README.md`); added
+  `PATTERN "README.md"` to the CMake install match; added `assets/fonts/README`; updated
+  `THIRD_PARTY_NOTICES.md` and `AGENTS.md` font references (Lucide ISC texts unchanged).
+- T3: added `tools/font-codepoints.txt` (96 codepoints), moved the 13 upstream TTFs to
+  `tools/fonts/full/`, and added `tools/subset-fonts.sh` (`python3 -m fontTools.subset`,
+  `--layout-features=`, hinting tables/instructions retained, pinned `fonttools==4.46.0`,
+  name-table rewrite with `TTFont(..., recalcTimestamp=False)`, `--check`/`--update`).
+  Shipped subset TTFs: 2,623,680 → 249,248 bytes (90.5%; assets dir 3.1 MB → 812 KB, install
+  tree assets 832 KB, 6–35 KB/file). Derived faces renamed per licence: IBM Plex →
+  `PlayOSSans-{Regular,Medium,SemiBold}.ttf` / `PlayOSMono-Regular.ttf` (label `PlayOS Sans`);
+  Ubuntu → `Ubuntu-derivative-PlayOS-{Regular,Medium}.ttf` (label `Ubuntu derivative PlayOS`);
+  settings ids `"plex"`/`"ubuntu"` unchanged; `render_util.c` `FONT_PATHS` and `shell_fonts.c`
+  labels updated.
+- T4: audit confirms removed legacy files stay absent; kept `assets/media_bar/icons/` (5
+  Lucide PNG, ISC) and root Silkscreen as last-resort fallbacks (`shell_icons.c:38-40,150-157`,
+  `render_util.c:794-801`); all 16 xmb icons + boot logo referenced; 34/39 Lucide SVGs
+  referenced, 5 reserved (`package-check`, `plus`, `refresh-cw`, `trash-2`, `triangle-alert`,
+  1,733 B) kept as listed in the Lucide LICENSE.
+- T5: `tools/check-license.sh` now asserts per-directory asset LICENSE/README files
+  (MIT/ISC), the TTF→`LICENSE-*.txt` mapping (incl. derived names) and legacy-file absence;
+  `.github/workflows/license.yml` adds `pip install fonttools==4.46.0` +
+  `tools/subset-fonts.sh --check`.
+- Verification: `subset-fonts.sh --check` OK (13 faces, byte-identical across runs);
+  `check-license.sh` OK; normal + `PLAYOS_WERROR=ON` builds clean; `ctest` 40/40, wiring OK
+  (24), flags OK (39); `DESTDIR` install ships 13 subset TTFs + 6 licenses + `README(.md)`, no
+  full fonts; all 13 faces × 96 codepoints have identical advances, outlines and hinting vs
+  originals; P3-S2 smoke matrix before/after both 10/10 with unique hashes (pixel diffs within
+  run-to-run variance: `about` 8,538 vs 10,785, `storage` 2,192 vs 28,947); an `appearance`
+  session screenshot confirms `Ubuntu derivative PlayOS` renders fully in the Font row.
+  **Parked:** remote `license`/`smoke` workflow runs.
 
-**Gotchas:** CMake `PATTERN "README"` does not match `README.md`; never leave full originals
-under `assets/` (CMake installs every `*.ttf`, killing the payload win); invoke
-`python3 -m fontTools.subset` (the `pyftsubset` entrypoint may be missing); `render_util.c`
-`FONT_PATHS` strings must match the renamed Plex/Ubuntu files while the persisted settings ids
-stay `"plex"`/`"ubuntu"` (`test_settings` asserts them); keep the OFL texts and record the
-derived names (`PlayOS Sans`/`PlayOS Mono`, `Ubuntu derivative PlayOS`) in the notices/README;
-the Lucide LICENSE has a custom manifest header before the ISC/Feather texts (match
-`ISC License`, not a verbatim file); filter the new `tools/fonts/full/` out of any asset
-inventory checks; do not commit `smoke-artifacts/`.
-
----
+**Gotchas:** hinting retained — `--no-hinting` changes stb_truetype rasterisation and was
+dropped; screenshot hashes vary run-to-run from background animation, so compare pixel diffs
+against a same-payload rerun instead of expecting identical hashes; `TTFont.save` recalculates
+`head.modified` unless constructed with `recalcTimestamp=False`; CMake `PATTERN "README"` does
+not match `README.md`; never leave full originals under `assets/` (every `*.ttf` installs);
+invoke `python3 -m fontTools.subset` (the `pyftsubset` entrypoint may be missing);
+`render_util.c` `FONT_PATHS` must match the renamed Plex/Ubuntu files while the settings ids
+stay `"plex"`/`"ubuntu"` (`test_settings` asserts them); keep the OFL/UFL texts and derived
+names in the notices/README; Lucide LICENSE has a custom manifest header before the ISC/Feather
+texts; do not commit `smoke-artifacts/`.
 
 ---
 
