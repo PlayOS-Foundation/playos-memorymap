@@ -1,14 +1,16 @@
 # playos-shell — review and maturity proposal
 
 > **scope** prioritized polish and maturity work for the shell module, derived from a full-tree review ·
-> **last-verified** 2027-01-01 · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **last-verified** 2027-01-02 · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
 > **cost** ~4k tokens
 >
-> **status (2027-01-01):** findings A1–A2 + SHELL-05 are implemented in P1-S1 (`ff7aaa6`),
+> **status (2027-01-02):** findings A1–A2 + SHELL-05 are implemented in P1-S1 (`ff7aaa6`),
 > A3–A5 in P1-S2 (`a2c092e`), A6–A7 in P1-S3 (`13d8755`), A8/B1 in P1-S4 (`561752e`,
 > pin `b57b136`), B2–B3 in P1-S5 (`2280a2f`, pin `9e7a0b3`), D1–D2 in P1-S6 (`afe3a8f`,
-> pin `896fd39`) and D4 in P1-S7 (`f32a7e7`/`555bca2`, pin `1b184b6`); **Phase 1 is
-> complete**; line references in the original finding text describe the pre-fix tree.
+> pin `896fd39`), D4 in P1-S7 (`f32a7e7`/`555bca2`, pin `1b184b6`), P2-S1 (`a3d7827`,
+> pin `b3bc278`), P2-S2 (`2036817`, pin `9e813e4`) and P2-S3 (`1efc668`, pin `8a06367`);
+> **Phase 1 is complete**, Phase 2 S1–S3 are implemented; line references in the original
+> finding text describe the pre-fix tree.
 
 A read-only review of the whole shell tree on 2027-01-01: 24 enum screens, 28 `screen_*.c`,
 ~41k lines in `src/` + `include/`, 32 host suites (all green), zero compiler warnings on
@@ -81,7 +83,9 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    Profile editing, Library sort. Either finish the cheap ones or standardize the "not available
    yet" presentation.
 6. **Reduce-motion coverage is partial.** Only home/settings/media/users honor `reduce_motion`;
-   animated store/network/gallery/account/trophies/splash screens ignore it.
+   animated store/network/gallery/account/trophies/splash screens ignore it. Resolved in P2-S3
+   (2027-01-02): only Home/Media/Users ease locally, the shared backdrop is frozen by the main
+   loop and the splash is skipped; contrast is asserted in `test_theme`.
 7. **Text clipping consistency.** Dozens of `%.40s`/`%.60s` truncations duplicate the `_clipped`
    renderer; pick one mechanism so names aren't silently cut at arbitrary widths.
 

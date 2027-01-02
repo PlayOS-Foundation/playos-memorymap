@@ -2,7 +2,7 @@
 
 > **module** `playos-shell` · **install** `/usr/bin/playos-shell` + `/usr/share/playos-shell/assets` ·
 > **language** C99 + CMake, links vendored Raylib 6.0 (`libraylib.so.600`) + `libplayos` ·
-> **runs as** root (trusted Wayland client) · **last-verified** 2027-01-01 ·
+> **runs as** root (trusted Wayland client) · **last-verified** 2027-01-02 ·
 > **contract** ADR-0006, ADR-0007, ADR-0013, ADR-0014,
 > `playos-spec/src/playos-shell-spec.md` · **cost** ~4.5k tokens
 
@@ -21,7 +21,7 @@ game transition — init spawns it once and restarts it only if it crashes.
 Rendering is Raylib 6.0 through the custom PlayOS Wayland/EGL backend
 (`external/raylib/src/platforms/rcore_playos.c`), with frame-callback 60 Hz pacing. The shell
 has no LVGL layer since Sprint 28/ADR-0014 (`playos-lvgl` serves only the overlay OSK).
-Current tree: 143 C/header files, ~41.4k lines (41369) in `src/` + `include/`, 35 host test suites,
+Current tree: 145 C/header files, ~41.4k lines (41442) in `src/` + `include/`, 36 host test suites,
 fonts/icons/library covers under `assets/` (plus retained `assets/media_bar/icons/` fallback).
 
 ## Boundaries
@@ -79,7 +79,7 @@ graph LR
 | `src/xmb_ui.c/.h` | OpenXMB backdrop/waves/glow/topbar kit |
 | `src/ui_chrome.c/.h`, `layout_math.c/.h` | classic glass/focus/chip/header helpers, shared bars/modals (`ui_bar_draw`/`ui_hold_gauge_draw`/`ui_modal_begin`), pure layout math |
 | `src/screen_users.c` | OpenXMB login picker carousel, add/manage/recolour/delete profiles, OSK entry, power menu |
-| `src/screen_splash.c` | PS5-style boot splash overlay: OpenXMB backdrop, ribbons/particles, SVG logo cache, hint, 1.8 s hold + 0.55 s fade, A skip |
+| `src/screen_splash.c` | PS5-style boot splash overlay: OpenXMB backdrop, ribbons/particles, SVG logo cache, hint, 1.8 s hold + 0.55 s fade, A skip; skipped under reduce-motion |
 | `src/screen_store.c` + `screen_store_detail.c` + `screen_store_sources.c` + `screen_store_downloads.c` | OpenXMB Store family: real S24 catalog/detail/sources/downloads over `playos_store_*` (S119); S121 real cached catalog icons with Library/Lucide fallback (`store_icon_cache.c`/`store_icon_model.c`) |
 | `src/screen_settings.c` | Five-tab Settings (Display/Audio/Power/Input/Appearance) in OpenXMB Kit; L1/R1 tabs, theme/accent/toggles/persistence preserved |
 | `src/screen_home.c` + `home_model.c` | OpenXMB Home carousel/hero/quick cards, recent list model |
@@ -95,6 +95,7 @@ graph LR
 | `src/fd_table.c/.h` | P1-S2 path-keyed reserved-evdev fd table (dedup / close-all) |
 | `src/render_math.c/.h` | P1-S3 pure gradient-span / uniform-validation shader helpers |
 | `src/hold_confirm.c/.h` | P1-S5 pure hold-to-confirm timing model (`shell_hold_confirm_*`) |
+| `src/motion.c/.h` | P2-S3 pure reduce-motion easing helper (`shell_motion_ease`); `shell_motion_enabled()` in `include/shell.h` |
 | `assets/` | fonts (Inter, Space Grotesk, Ubuntu, Space Mono; OFL/UFL), XMB icons + boot logo SVG (`assets/xmb/boot/playos-logo.svg`) + 12 library covers, README/LICENSE files |
 | `docs/stitch-screen-contract.md`, `tools/check-screen-wiring.sh`, `tools/check-test-flags.sh`, `.github/workflows/shell-verify.yml` | Stitch ↔ shell naming/token/component contract, screen skeleton/gap register, 24-screen wiring guard (ctest `screen_wiring`), `-UNDEBUG` audit and CI (verify/werror/sanitize) |
 | `protocols/playos-v1.xml` | mirror of the canonical XML in `playos-runtime` |
@@ -125,7 +126,7 @@ graph LR
 ```sh
 # libplayos + trusted IPC runtime must be discoverable first
 cmake -B build -DBUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON && cmake --build build -j$(nproc)
-ctest --test-dir build --output-on-failure     # 35/35 host suites
+ctest --test-dir build --output-on-failure     # 36/36 host suites
 bash tools/check-screen-wiring.sh && bash tools/check-test-flags.sh build/compile_commands.json
 # target package (ROG Ally rootfs)
 make -C ../playos-refdistro/buildroot BR2_EXTERNAL=../playos-refdistro/br2-external \

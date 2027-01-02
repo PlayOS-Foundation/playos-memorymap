@@ -1,8 +1,8 @@
 # playos-shell — Phase 2 sprint write-ups
 
 > **scope** detailed write-ups for the six Phase 2 (Wave 2) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P2-S1/P2-S2 implemented; P2-S3 implementation-ready; P2-S4..S6 realigned after P2-S2) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
-> **cost** ~9.0k tokens
+> **last-verified** 2027-01-02 (P2-S1/P2-S2/P2-S3 implemented; P2-S4..S6 realigned) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **cost** ~9.3k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
 [`maturity-phase1.md`](maturity-phase1.md). Every sprint below is a **placeholder write-up**:
@@ -285,8 +285,8 @@ and Store Sources.
 **Goal:** honour `reduce_motion` on every animated screen and record a contrast/focus review.
 
 **Covers:** B6 · **Sequencing:** after P1-S3 (single effective accent) and P2-S1/P2-S2
-(shared immediate UI helpers); independent of P2-S4..S6. **Status:** placeholder —
-**implementation-ready (reviewed 2027-01-02)**; not scheduled.
+(shared immediate UI helpers); independent of P2-S4..S6. **Status:** implemented 2027-01-02
+(`playos-shell` `1efc668`, pin `playos-refdistro` `8a06367`).
 
 **Evidence (re-verified 2027-01-02):**
 - Local continuous easing exists only in three screens, all already gated by `reduce_motion`:
@@ -352,7 +352,7 @@ and Store Sources.
    executable targets; extend `test_theme.c` for the contrast matrix; update counted
    references (`AGENTS.md`, module page, phase references).
 
-**Work packages (all not started):**
+**Work packages (done):**
 - **P2-S3-T1 Inventory closure.** Confirm the inventory above with a grep audit
    (`reduce_motion` readers, `expf|sinf|cosf` in `screen_*.c`, `bg_anim_time` gate) and record
    the splash/busy behaviour table in the sprint result.
@@ -367,13 +367,13 @@ and Store Sources.
   counts in `playos-shell/AGENTS.md` and memory-map test references.
 
 **Acceptance criteria:**
-- [ ] Inventory grep-audited: only Home/Media/Users ease locally, shared backdrop frozen by
+- [x] Inventory grep-audited: only Home/Media/Users ease locally, shared backdrop frozen by
       `main.c:2067`, splash skipped under reduce-motion, `shell_effects_draw_splash` frozen.
-- [ ] With reduce-motion enabled, Home/Media/Users jump to targets immediately and no screen
+- [x] With reduce-motion enabled, Home/Media/Users jump to targets immediately and no screen
       animates; with it off, easing durations match the pre-change values (0.09/0.085 tau).
-- [ ] `shell_motion_ease` unit-tested (enabled/disabled/edge cases); contrast thresholds
+- [x] `shell_motion_ease` unit-tested (enabled/disabled/edge cases); contrast thresholds
       asserted for all palettes × accents.
-- [ ] `ctest` 36/36, wiring green (24), `check-test-flags` OK (35), zero warnings.
+- [x] `ctest` 36/36, wiring green (24), `check-test-flags` OK (35), zero warnings.
 
 **Verification:** host tests for `motion` and `theme`; grep audit of `reduce_motion` coverage;
 session/device screenshots of Home, Media, Users and Splash with reduce-motion on/off
@@ -391,6 +391,19 @@ change; normal-motion behaviour must remain bit-identical in timing.
 
 **Required repositories:** `playos-shell` (code, tests, `AGENTS.md`), `playos-refdistro`
 (version pin on close-out), `playos-memorymap` (status/result).
+
+**Implementation (2027-01-02):** `playos-shell` `1efc668`: `src/motion.[ch]` adds
+`shell_motion_ease()` and `include/shell.h` adds `shell_motion_enabled()`; Home/Media/Users
+ease through the helper (tau 0.09/0.085) and gate busy/ready via it; `screen_splash_enter()`
+skips the splash under reduce-motion and `shell_effects_draw_splash()` freezes its phase;
+`tests/test_motion.c` (new `motion` suite) covers enabled/disabled/zero-dt/NaN/negative-tau/
+convergence; `test_theme.c` asserts the WCAG contrast thresholds across all palettes × accents
+(on_surf ≥7:1 vs bg, on_surf_var ≥4.5:1 vs surface, outline/focus ≥3:1, classic text/dim
+≥4.5:1; `XMB_OUTLINE_VAR` decorative divider accepted); `playos-shell/AGENTS.md` and test
+counts updated. Verification: clean build, `PLAYOS_WERROR=ON` build clean, `ctest` 36/36,
+wiring OK (24), `check-test-flags` OK (35), grep audit shows no `expf` easing in screens and no
+direct `reduce_motion` reads in Home/Media/Users. Close-out: pin `8a06367`. **Parked:**
+session/device screenshots of Home, Media, Users and Splash with reduce-motion on/off.
 
 ---
 
@@ -427,7 +440,7 @@ adding a screen touches one place.
       wiring guard catches omissions.
 - [ ] No per-screen switch/if-chain remains for scene/enter/update/draw/debug/hud_owns/busy.
 - [ ] Behaviour identical: all debug routes resolve; `screen_wiring` and all host suites pass.
-- [ ] `ctest` 35/35, zero warnings.
+- [ ] `ctest` 36/36, zero warnings.
 
 **Risk:** behaviour drift from mechanical dispatch changes — do it in one change set with the
 wiring guard updated in lock-step and a debug-screen smoke pass.
@@ -474,7 +487,7 @@ oversized `main()` and update/draw functions.
 - [ ] Only signal-handler state remains as mutable file-scope globals in `main.c`, documented;
       or the invariant text matches reality.
 - [ ] `main()` is under ~200 lines; the five named functions are split into named helpers.
-- [ ] All 35 host suites and wiring pass; debug-screen smoke shows no behavioural change.
+- [ ] All 36 host suites and wiring pass; debug-screen smoke shows no behavioural change.
 - [ ] Zero warnings.
 
 **Risk:** broad mechanical refactor — land in small commits (globals first, then `main` split,
@@ -525,4 +538,4 @@ token, route logging through the API and tighten compiler flags where feasible.
 - [ ] Duplicate focus-scale token resolved.
 - [ ] No direct `fprintf`/`stderr` logging outside the logging API in shell sources (audited).
 - [ ] Compile-flag decision recorded; build remains zero warnings.
-- [ ] `ctest` 35/35, wiring green.
+- [ ] `ctest` 36/36, wiring green.

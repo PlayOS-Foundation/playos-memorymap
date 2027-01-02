@@ -1,7 +1,7 @@
 # playos-shell — architecture
 
 > **scope** internal structure, control flow, state ownership and seams of the shell process ·
-> **last-verified** 2027-01-01 · **source of truth** `playos-shell/src/` + `include/` (read) ·
+> **last-verified** 2027-01-02 · **source of truth** `playos-shell/src/` + `include/` (read) ·
 > **cost** ~2.8k tokens
 
 The shell is one process, one thread, one event loop. After Sprints 68–73 it has one UI kit:
@@ -104,7 +104,9 @@ graph TD
   flow, power/restart/installer modals, animation hooks **guarded by current screen**
   (`screen_home_busy` only on `SCREEN_HOME`, `screen_users_busy` only on `SCREEN_USERS`),
   and the Settings Input live diagnostic. Background phase advances only while busy and not
-  `reduce_motion`.
+  `reduce_motion`. Motion easing goes through `shell_motion_enabled()`/`shell_motion_ease()`
+  (P2-S3); Home/Media/Users are the only local easing sites and the boot splash is skipped
+  under reduce-motion.
 - `SwapScreenBuffer()` in `rcore_playos.c` opts into frame-callback pacing: request
   `wl_surface_frame` before swap, wait with `poll()` bounded by the absolute 60 Hz deadline,
   sleep remainder with `clock_nanosleep(TIMER_ABSTIME)`, advance by 1/60 s; overlay and
