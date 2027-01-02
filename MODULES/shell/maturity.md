@@ -256,8 +256,10 @@ Detailed write-ups for each Phase 4 sprint: [`maturity-phase4.md`](maturity-phas
 `1bbab27`, pin `24cf13d`): extended 35-capture smoke, reduce-motion seeding + splash marker,
 `--game` lifecycle flow (driver-sent LaunchGame + SIGUSR1 captures), and the playos-init
 `TerminateGame` → `GameExited` fix; CI green (`Shell verify` run 53282966015,
-`license-check` run 53282966072). **P4-S3 implemented** — remote CI fixed and green
-(`d8d611b`, `d5f58d4`, refdistro `a96b0af`; runs 53280260090/53280259972). **P4-S2
+`license-check` run 53282966072). **P4-S3 implemented, readiness re-verified** — shell
+CI fixed and green through `5001ebb` (runs 53282966015/53282966072); scheduled device-test
+failure traced to a stale `smoke.json` `min_fps: 5` vs the 1 fps idle shell, fixed in
+`playos-tools` `912cbe2` (pin `cb4d1d7`) and confirmed green (run 53287282414). **P4-S2
 implementation-ready + partially executed (readiness re-verified 2027-01-02):** new shell
 deployed on the Ally (`b80d6a0`), doctor + devd smoke suite green, screenshot/perf captured;
 the Ally is currently offline (start with a reachability probe and park if unreachable);

@@ -302,7 +302,9 @@ wake the unit, and flashing/repartitioning always needs explicit authorization.
 - `dev_test suite=smoke` passed (user-picker screenshot + bench: 22.79 fps avg, p50 16 ms,
   p95 20 ms, CPU 6.99%, 114 frames/5 s); `dev_perf`: shell RSS 49.9 MB, compositor 40.7 MB,
   overlay 47.9 MB, GPU 42 °C / 800 MHz / 13% busy.
-- Device is now offline; remaining work starts once it is reachable again.
+- Device went offline, then came back after an external reboot (new `boot_id`; bind
+  mounts cleared; current shell sha `7ab93063…`, devd/doctor healthy, idle users 1 fps).
+  P4-S2 must redeploy the current build before per-screen captures.
 
 **Acceptance criteria:**
 - [x] Current shell build runs on the Ally; devd doctor/smoke suite green (online pass).
@@ -335,8 +337,10 @@ reports the image SHA, not the bind-mounted binary (`shell_sha256` is authoritat
 **Goal:** make the GitHub Actions checks actually run green and close the CI parked items.
 
 **Covers:** P1-S6, P3-S2..S5 remote CI · **Status:** implemented 2027-01-02 (`playos-shell`
-`d8d611b`, `d5f58d4`; refdistro `a96b0af`; runs `53280260090`/`53280259972` green).
-**Autonomous:** yes — `gh` is authenticated on this host; workflows trigger on push.
+`d8d611b`, `d5f58d4`, `5001ebb`; refdistro `a96b0af`, `24cf13d`, `cb4d1d7`; playos-tools
+`912cbe2`; `Shell verify`/`license-check`/device-test runs green), readiness re-verified
+2027-01-02. **Autonomous:** yes — `gh` is authenticated on this host; workflows trigger on
+push or `workflow_dispatch`.
 
 **Work packages:**
 - **P4-S3-T1 Fix verify/werror/sanitize.** Add the `playos-init` checkout so
@@ -372,6 +376,32 @@ soak) all green; `license-check` run
 [53280259972](https://github.com/PlayOS-Foundation/playos-shell/actions/runs/53280259972)
 success. Closed parked items: P1-S6 (Actions run) and the remote-CI items of P3-S2, P3-S3,
 P3-S4 and P3-S5.
+
+**Readiness review (2027-01-02):**
+- Latest shell runs on `5001ebb` (P4-S1 tree): `Shell verify` run
+  [53282966015](https://github.com/PlayOS-Foundation/playos-shell/actions/runs/53282966015)
+  success (verify, werror, sanitize, smoke — 10-screen matrix, resume-sim, extended 35-capture,
+  reduce-motion, game lifecycle, 120 s soak); `license-check` run 53282966072 success.
+  `playos-init` `1bbab27` license-check run 53282962627 success.
+- Refdistro workflows on `24cf13d`: `license-check` + `Device Profile Export Check` success;
+  the scheduled self-hosted `PlayOS Device Test` run 53284663310 failed at 10:28 (screenshot
+  timeout, then bench scene `home` at 1 fps/100% CPU — the device rebooted during/around that
+  window: new `boot_id`, uptime reset, bind mounts cleared, shell sha changed). A manual
+  `workflow_dispatch` run 53287169393 then failed on an idle shell for a different reason:
+  `tools/playos-dev/suites/smoke.json` still demanded `bench min_fps: 5` while the shell
+  intentionally idles at 1 fps (S14 P4).
+- Fixed the stale suite threshold in `playos-tools` `912cbe2` (`smoke.json min_fps` 5 → 0.5,
+  matching `bench-smoke.json`/`shell-scenes.json`), bumped the pin in refdistro `cb4d1d7`, and
+  re-ran `PlayOS Device Test` (`workflow_dispatch` run
+  [53287282414](https://github.com/PlayOS-Foundation/playos-refdistro/actions/runs/53287282414)):
+  **success** (preflight, smoke suite, artifact scan/upload).
+- Residual risks (documented, not blocking): shell-verify checks out dependency `main`
+  branches instead of `versions.lock` pins, so an upstream `main` regression can fail shell CI
+  independently of shell changes; `actions/checkout@v4`/`upload-artifact@v4` emit Node 20
+  deprecation annotations (non-fatal); the self-hosted device-test workflow has no explicit
+  offline-device park (a device reboot offline makes the schedule red rather than skipped);
+  image build workflows remain manual (`workflow_dispatch`/tags). The device currently reports
+  shell sha `7ab93063…` with no bind mounts after the reboot — P4-S2 should redeploy.
 
 ---
 
