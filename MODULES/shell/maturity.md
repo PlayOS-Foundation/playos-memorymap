@@ -258,4 +258,6 @@ Detailed write-ups for each Phase 4 sprint: [`maturity-phase4.md`](maturity-phas
 captures + 3/3 reduce-motion captures passed ad hoc (driver integration + stub-game flow open);
 P4-S2 new shell deployed on the Ally (`b80d6a0`), doctor + devd smoke suite green,
 screenshot/perf captured (remaining device states + real suspend open). **P4-S4/P4-S5
-implementation-ready (reviewed 2027-01-02)**, not yet started.
+implementation-ready (reviewed 2027-01-02)**, not yet started. P4-S1 readiness was re-verified
+against the code on 2027-01-02 (transport framing, lifecycle markers, CI SDK layout, splash
+ordering) with the driver decisions tightened.

@@ -2,9 +2,9 @@
 
 > **scope** closure of every parked verification, CI and follow-up item from Phases 1–3 ·
 > **last-verified** 2027-01-02 (P4-S3 implemented; P4-S1/S2 implementation-ready + partially
-executed; P4-S4/S5 implementation-ready) · **source of truth** `playos-shell/` (P3-S5 tree `2b51adb`),
+executed; P4-S1 readiness re-verified against code; P4-S4/S5 implementation-ready) · **source of truth** `playos-shell/` (P3-S5 tree `2b51adb`),
 > `playos-memorymap/MODULES/shell/maturity-phase{1,2,3}.md` parked lists ·
-> **cost** ~7k tokens
+> **cost** ~7.5k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
 [`maturity-phase1.md`](maturity-phase1.md), [`maturity-phase2.md`](maturity-phase2.md) and
@@ -53,13 +53,13 @@ input needed for debug presets.
 **Decisions locked:**
 1. **Driver surface.** Keep the default 10-screen matrix/CLI unchanged. Add `--extended`
    (the 25 extra presets below), allow `--screens` to accept those names, `--reduce-motion`
-   (seed `data/profiles/default/settings/settings.json` with
-   `{"v":1,"reduce_motion":true,"waves_stars":false}` before `playos session` starts),
-   `--seed-settings FILE` (generic JSON seed for P4-S5 locale runs), `--game DIR --no-build`
-   (stage/launch a session-built sample via the CLI dir argument), `--terminate-after S`
-   (send a `TerminateGame` PLOS JSON frame on `<root>/run/control.sock`), and repeatable
-   `--expect-log TEXT` (assert substrings in `shell.log`). Report records the options/capture
-   list; park/exit-code rules stay.
+   (seed `data/profile/...` → `data/profiles/default/settings/settings.json` with
+   `{"v":1,"reduce_motion":true,"waves_stars":false}` before `playos session` starts; verified
+   ad hoc 3/3), `--seed-settings FILE` (generic JSON seed for P4-S5 locale runs), `--game DIR`
+   (lifecycle mode, below), `--terminate-after S` (seconds after `async: game started` before
+   terminating), and repeatable `--expect-log TEXT` (assert in `shell.log`) /
+   `--expect-compositor-log TEXT` (assert in `compositor.log`). Report records the options and
+   capture list; park/exit-code rules stay.
 2. **Extra capture list (25).** `appearance`, `display`, `audio`, `power`, `input`,
    `bluetooth`, `gallery`, `time`, `profile`, `media`, `store-detail`, `store-downloads`,
    `installer_confirm`, `recovery_logs`, `recovery_confirm`, `trophies`, `leaderboard`,
@@ -70,15 +70,29 @@ input needed for debug presets.
    `screen_splash_enter()` when `!shell_motion_enabled(s)`; run
    `--reduce-motion --screens splash,users,home,media` and assert the marker on `splash` plus
    successful captures (no golden hashes; animated frames vary run-to-run).
-4. **Trusted event flow (T3).** Use the existing `playos-samples/sdk-reference` built for the
-   session profile (`playos build --profile session`; check out `playos-samples` in the CI
-   smoke job). Driver stages it with the dir argument, launches with `--launch`, asserts
-   `async: game started` (shell.log) and `GameStarted`/`GameSurfaceReady` (session.log);
-   `--terminate-after` sends `TerminateGame` and asserts `async: game exited` (shell.log),
-   `GameExited` (session.log) and `SHELL_FOREGROUND` (compositor.log) before the screenshot.
-5. **CI/docs.** Add an `--extended` capture run and a reduce-motion run to the smoke job
-   (~35 s extra; artifacts uploaded); document the new flags in README/AGENTS; no new C suite
-   (ctest unchanged).
+4. **Trusted event flow (T3 — `--game DIR` lifecycle mode).** Verified locally:
+   `PLAYOS_SDK=<sdk root> playos build playos-samples/sdk-reference --profile session` builds
+   `build-session/bin/game` in ~1 s (the session SDK root must contain both
+   `scripts/build-session.sh` and `session/`; in CI build the payload directly into
+   `_deps/playos-tools/sdk/session` and check out `playos-samples`). In `--game` mode the
+   driver does **not** pass CLI `--screenshot` (it races game exit): it launches
+   `playos session DIR --no-build --launch --no-overlay --size WxH`, polls `shell.log` for
+   `async: game started` (≤30 s), waits `--terminate-after` (default 0.5 s), then sends a
+   `TerminateGame` frame (`struct.pack("<II", 0x504C4F53, len)` + JSON `{"v":1,"type":
+   "TerminateGame"}` on `SOCK_SEQPACKET <root>/run/control.sock`; verified handler in
+   `playos-init/session/handlers.c:550`), polls for `async: game exited` (shell.log) and a
+   `foreground ... -> SHELL_FOREGROUND` transition (compositor.log, logged by
+   `state_machine.c:106`), locates the shell pid from the CLI's direct `/proc` children and
+   sends `SIGUSR1`, waits for `screenshot -> ... (ok=1)`, copies/validates the PNG, then
+   sends SIGTERM to the CLI and checks cleanup. Markers: `async: game started`/`exited`
+   (shell.log), `GameSurfaceReady from compositor` (session.log), `SHELL_FOREGROUND`
+   (compositor.log).
+5. **CI/docs.** In the smoke job build the session payload into
+   `_deps/playos-tools/sdk/session` (`PLAYOS_SESSION_OUT=...`; SDK root
+   `_deps/playos-tools/sdk`), check out `playos-samples`, build `sdk-reference` with
+   `playos build --profile session`, then add an `--extended` capture run, a reduce-motion
+   run and one `--game` lifecycle run (~40 s extra; artifacts uploaded). Document the new
+   flags in README/AGENTS; no new C suite (ctest stays 42/42, flags 41).
 
 **Work packages:**
 - **P4-S1-T1 Extra debug captures.** Extend the capture table with stateful presets and
@@ -116,16 +130,21 @@ seeded profile settings. Stub-game trusted-event flow (T3) still open.
       driver flags.
 
 **Verification:** `smoke-session.py --extended` (25/25 pass), `--reduce-motion --screens
-splash,users,home,media` (4/4 with splash marker), `--game <sdk-reference> --no-build --launch
---terminate-after 3 --expect-log 'async: game started' --expect-log 'async: game exited'`
-(screenshot + lifecycle logs), default 10-screen smoke 10/10, `ctest` unchanged.
+splash,users,home,media` (4/4 with splash marker), `--game <sdk-reference> --no-build
+--terminate-after 0.5 --expect-log 'async: game started' --expect-log 'async: game exited'
+--expect-compositor-log '-> SHELL_FOREGROUND'` (screenshot + lifecycle logs), default
+10-screen smoke 10/10, `ctest` 42/42 unchanged.
 
 **Gotchas:** every preset logs the final `debug screen override: <name>` (including tab
 aliases); `--no-overlay` is kept for all captures (no OSK); seeding settings requires the
-`data/profiles/default/settings/settings.json` path before CLI start; the control socket
-frame is `"PLOS"` + LE length + JSON `{"v":1,"type":"TerminateGame","game_id":...}`; a game
-without a Wayland surface leaves compositor in `GAME_STARTING`, so the fixture must be a real
-libplayos client; extended captures add ~1.3 s each.
+`data/profiles/default/settings/settings.json` path before CLI start (`settings_load` runs
+before `screen_splash_enter`, `main.c:1598`/`:1710`, so reduce-motion skips splash); the
+control frame is `u32` host/little-endian magic `0x504C4F53` + `u32` LE body length + JSON
+body (`le32_encode(PLAYOS_IPC_MAGIC)` — not ASCII `"PLOS"` bytes on the wire), sent on
+`SOCK_SEQPACKET` via same-uid peer check; a game without a Wayland surface leaves the
+compositor in `GAME_STARTING` (there is no first-frame timeout yet), so the fixture must be
+a real libplayos client; `--screenshot` with `--launch` races game termination, hence the
+driver-side SIGUSR1 path; extended captures add ~1.3 s each (25 ≈ 33 s).
 
 ---
 
