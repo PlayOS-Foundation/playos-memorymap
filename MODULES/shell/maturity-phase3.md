@@ -1,8 +1,8 @@
 # playos-shell — Phase 3 sprint write-ups
 
 > **scope** detailed write-ups for the five Phase 3 (Wave 3) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P3-S1 implemented; P3-S2..S5 realigned after P3-S1) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
-> **cost** ~5.3k tokens
+> **last-verified** 2027-01-02 (P3-S1 implemented; P3-S2 implementation-ready; P3-S3..S5 realigned after P3-S1) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
+> **cost** ~7.0k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
 [`maturity-phase1.md`](maturity-phase1.md) and [`maturity-phase2.md`](maturity-phase2.md).
@@ -141,45 +141,130 @@ compile without `-Wno-unused-parameter`.
 **Goal:** boot the real shell, navigate and screenshot it under headless Weston in CI, removing
 part of today's Ally-only verification burden.
 
-**Evidence:**
-- S135 desktop-hosted session exists: `playos-shell/src/shell_paths.h` overrides
-  `PLAYOS_DATA_DIR`/`PLAYOS_RUNTIME_DIR`; session mode comes from `StatusReport` `session:true`
-  or `PLAYOS_SESSION=1`, with honest gating (About "PlayOS Session", hw caps zeroed, System
-  update/install `unavailable`, Store/Network offline states).
-- Tooling: `playos-tools/sdk/py/playos_cli/session.py` (`playos session … --screenshot`),
-  `playos-tools/docs/session.md`, `playos-spec/src/desktop-session.md`; headless Weston
-  (`--backend=headless-backend.so`) is already used by S137/S139 verification.
-- `PLAYOS_DEBUG_SCREEN=<name>` selects a start screen for screenshots without controller input
-  (dev only, `shell_debug_screen_override()` `main.c:1145-1257`).
-- Today: `.github/workflows/shell-verify.yml` (P1-S6) has `verify`/`werror`/`sanitize` jobs
-  (host build + ctest + wiring/flags checks), but no host run of the shell screens in CI.
+**Covers:** D3 (harness) · **Status:** placeholder — **implementation-ready (reviewed
+2027-01-02)**; not scheduled. **Sequencing:** after P3-S1; independent of P3-S3..S5.
 
-**Work packages:**
-- **P3-S2-T1 Smoke driver.** Add a repo script (e.g. `tools/smoke-session.sh` or Python) that
-  starts headless Weston, runs the session launch with `--screenshot FILE`/debug screen,
-  validates `ok:true`/exit 0, PNG signature+IHDR dims+non-blank heuristic, and reaps all
-  processes; supports `--keep` for artifacts.
-- **P3-S2-T2 Screen matrix.** Pick a stable capture set (splash→users, home, library, settings,
-  store, network offline, about, system, storage) and assert per-screen expectations (non-blank,
-  expected accent/heading region or recorded hash with documented tolerance). Note: splash is
-  only shown on a normal (non-debug) launch, because `PLAYOS_DEBUG_SCREEN` bypasses it — capture
-  splash separately from the debug-screen captures.
-- **P3-S2-T3 Navigation smoke (best effort).** Where session-mode input injection is available
-  (virtual pad/uinput), exercise D-pad/A/B and assert the screen changes; document what stays
-  parked (overlay OSK, touch).
-- **P3-S2-T4 CI wiring.** Add a `smoke` job to the `shell-verify` workflow (P1-S6) with Weston
-  installed; park explicitly (not fail) when Weston is unavailable; upload screenshots/logs as
-  artifacts.
-- **P3-S2-T5 Docs.** Document the exact commands and the parked gaps in
-  `playos-tools/docs/session.md` and/or the shell README/AGENTS.
+**Evidence (2027-01-02):**
+- S135 session mode exists: `src/shell_paths.h` honours `PLAYOS_DATA_DIR`/`PLAYOS_RUNTIME_DIR`;
+  `PLAYOS_SESSION=1`/`StatusReport session:true` sets About "PlayOS Session", zeroed hw caps and
+  honest offline states. `session.py` runs `playos-session`/compositor/shell/overlay, waits for
+  `entering main loop`, supports `--size WxH`, `--no-overlay`, `--screenshot FILE`,
+  `--screenshot-timeout S` and `--json` (screenshot metadata: `width`, `height`, `bytes`,
+  `sha256`, `path`).
+- Session payload lives under `$PLAYOS_SDK/session/{bin,lib,share}` and is built by
+  `playos-refdistro/scripts/build-host-session.sh` (env `PLAYOS_WORKSPACE` with
+  `playos-shell`/`playos-compositor`/`playos-init`/`playos-platform-api`/`playos-runtime`/
+  `playos-refdistro`, plus `PLAYOS_DEPS_PREFIX` from `build-host-deps.sh` and
+  `PLAYOS_SESSION_OUT`). The CLI launcher `playos-tools/sdk/bin/playos` resolves runtime
+  binaries from `$PLAYOS_SDK/session/bin`.
+- `PLAYOS_DEBUG_SCREEN=<name>` selects a start screen in `shell_debug_screen_override()`
+  (`main.c:1145-1257`; stateful presets + registry lookup) and logs `debug screen override:
+  <name>`; `shell_debug_screen_present()` (`main.c:1112`) makes it skip the splash. Normal
+  (non-debug) launch enters USERS and `screen_splash_enter()` (`main.c:1641-1642`); shell
+  screenshots come from SIGUSR1 (`shell_take_screenshot()` `main.c:566`, log `screenshot ->
+  <path> (ok=1)`). Valid canonical debug names include `users`, `home`, `library`, `settings`,
+  `store`, `network`, `system`, `about`, `storage`.
+- Headless parent: `weston --backend=headless-backend.so --socket=wayland-0` with a 0700
+  `XDG_RUNTIME_DIR` and `WAYLAND_DISPLAY=wayland-0` (documented in
+  `playos-tools/docs/session.md`). Explicit `--size 1920x1080` avoids the smaller-request clamp
+  described in `desktop-session.md`.
+- CI: `.github/workflows/shell-verify.yml` has `verify`/`werror`/`sanitize` jobs but no smoke
+  job and no compositor/init/tools checkouts; `build-host-deps.sh` needs meson/ninja/git plus
+  the `setup-ubuntu.sh` library packages and `weston`.
+
+**Decisions locked:**
+1. **Smoke driver.** Add `playos-shell/tools/smoke-session.py` (Python 3 stdlib only; no
+   third-party modules); executable via `python3 tools/smoke-session.py`. Options: `--out DIR`
+   (default `smoke-artifacts`), `--size 1920x1080`, `--screenshot-timeout 20`, `--per-screen`
+   list subset, `--keep`, `--playos PATH` (default `$PLAYOS_BIN` or sibling
+   `../playos-tools/sdk/bin/playos`), `--sdk-root DIR` (default `$PLAYOS_SDK` or sibling
+   `../playos-tools/sdk`), `--use-parent-display` (default starts headless Weston). Writes
+   `report.json` (`playos-shell-smoke-v1`: status, size, per-capture png/bytes/dims/sha256/
+   distinct-bytes/duration, logs, parked_reason) and screenshots/logs under `--out`; exit 0 for
+   pass or explicit park, 1 for failure.
+2. **Headless Weston lifecycle.** Create a temp runtime dir (mode 0700), start
+   `weston --backend=headless-backend.so --socket=wayland-0 --log=<out>/weston.log` with
+   `XDG_RUNTIME_DIR`/`WLR_BACKENDS=headless`, wait up to 10 s for the socket, and terminate/reap
+   the Weston process group in `finally`. Each capture gets an isolated temp
+   `PLAYOS_SESSION_ROOT`; invoke `playos session --size 1920x1080 --no-overlay --screenshot
+   <png> --screenshot-timeout 20 --json` with `start_new_session=True`, a hard per-capture
+   timeout and process-group kill on timeout; assert the session pid file is gone and no CLI
+   child remains after exit. If `weston`, the CLI, or the session payload binaries are missing,
+   park by default (report `status=parked`, print `PARKED: <reason>`, exit 0); Weston start
+   failures, compositor/shell crashes and missing screenshots fail.
+3. **Screen matrix.** Default 10 captures: `splash` (normal launch, `PLAYOS_DEBUG_SCREEN`
+   unset: USERS picker + splash overlay), then debug screens `users`, `home`, `library`,
+   `settings`, `store`, `network`, `system`, `about`, `storage` (`--no-overlay`,
+   `PLAYOS_DEBUG_SCREEN=<name>`). Assert `shell.log` has `entering main loop` for all, plus
+   `debug screen override: <name>` for debug captures and no such line for `splash`.
+4. **PNG/evidence validation.** Pure-Python validation independent of the CLI: PNG signature;
+   IHDR length/type/CRC; dimensions equal 1920x1080; bit depth 8; color type 2/6; file ≥4096
+   bytes; collect IDAT chunks, `zlib.decompress`, expected inflated length
+   `height*(1+width*channels)`, and ≥16 distinct byte values (non-blank heuristic); recomputed
+   `sha256` equals the CLI metadata. Require all 10 screenshot hashes to be unique (pairwise
+   distinctness catches stuck navigation/failed screen switch). No golden pixel hashes (llvmpipe
+   and font rendering vary across hosts); record hashes/dims/bytes in `report.json`.
+5. **CI smoke job.** Add `smoke` to `.github/workflows/shell-verify.yml` (timeout ~45 min):
+   checkout shell + `_deps/{playos-platform-api,playos-runtime,playos-refdistro,
+   playos-compositor,playos-init,playos-tools}`; apt-install the `setup-ubuntu.sh` host
+   prerequisites plus `weston`; build host deps into `$RUNNER_TEMP/playos-deps`
+   (`actions/cache` keyed on refdistro `versions.lock` hash, skip when `env.sh` is cached);
+   arrange a temp workspace (`$RUNNER_TEMP/playos-ws`) with symlinks `playos-shell ->
+   $GITHUB_WORKSPACE` and sibling checkouts, then run
+   `PLAYOS_WORKSPACE=$ws PLAYOS_DEPS_PREFIX=... PLAYOS_SESSION_OUT=$RUNNER_TEMP/sdk/session
+   _deps/playos-refdistro/scripts/build-host-session.sh`; run
+   `python3 tools/smoke-session.py --playos _deps/playos-tools/sdk/bin/playos --sdk-root
+   $RUNNER_TEMP/sdk --out smoke-artifacts --keep`; upload `smoke-artifacts/` with
+   `actions/upload-artifact@v4` (`if: always()`). Missing weston/payload parks with a notice;
+   real failures fail the job.
+6. **Navigation smoke (best effort).** Session docs record that input injection/uinput is
+   unavailable; no navigation-injection work is required. Document the parked limitation in
+   the report/docs; screen-matrix coverage relies on debug-screen selection.
+7. **Docs.** Update `playos-tools/docs/session.md` with the shell smoke command/CI note and
+   `playos-shell/{README.md,AGENTS.md}` with the driver command, CI job and parked limitations
+   (also correct README's stale host-suite count). No new C test suite: `ctest` stays 40/40,
+   flags 39.
+
+**Work packages (not started):**
+- **P3-S2-T1 Smoke driver.** `tools/smoke-session.py` with Weston lifecycle, per-screen runs,
+  JSON report, exit codes and `--keep`.
+- **P3-S2-T2 Screen matrix + PNG validation.** Matrix/splash rules, log-marker assertions,
+  pure-Python PNG/IDAT non-blank and distinct-hash checks.
+- **P3-S2-T3 Navigation smoke.** Document input-injection parking; no driver requirement.
+- **P3-S2-T4 CI smoke job.** Add `smoke` job (checkouts, apt/Weston, host-deps cache/session
+  payload build, driver run, artifact upload).
+- **P3-S2-T5 Docs.** `session.md`, README, `AGENTS.md`, report schema/parked limits.
 
 **Acceptance criteria:**
-- [ ] CI boots the real shell in session mode under headless Weston and captures the full screen
-      matrix; every image validates (signature/IHDR/size/non-blank); process cleanup is clean.
-- [ ] The job fails on non-zero exit, blank frame, or unexpected screen; missing-Weston hosts
-      park explicitly.
-- [ ] `PLAYOS_DEBUG_SCREEN` selection works in the harness; commands documented.
-- [ ] No device dependency; run finishes in a few minutes and complements the Ally suites.
+- [ ] CI boots the real shell in session mode under headless Weston and captures the 10-image
+      matrix; each image passes signature/IHDR/1920x1080/size/non-blank and unique-hash checks.
+- [ ] Driver fails non-zero on CLI error, blank/uniform frame, wrong dimensions, duplicate
+      image, missing log marker or timeout; missing Weston/payload parks explicitly (`PARKED:`
+      + `status=parked`, exit 0).
+- [ ] Cleanup leaves no Weston/session processes, no session pid file and no temp roots unless
+      `--keep`; artifacts/report uploaded even on failure.
+- [ ] `PLAYOS_DEBUG_SCREEN` selection is verified in the harness; commands/parked gaps
+      documented; no device dependency; `ctest` 40/40, wiring/flags unchanged.
+
+**Verification:** local run against a built session payload (`/opt/playos-deps` +
+`build-host-session.sh`) and headless Weston; CI smoke job produces `smoke-artifacts/` with all
+10 PNGs + `report.json` + logs; error-path checks (parked without weston; forced timeout kills
+process group). A run finishes in a few minutes after dependency/payload build.
+
+**Gotchas:** `--screenshot` waits for `entering main loop` then SIGUSR1 and exits the session
+itself; debug screens skip splash, so `splash` must be a separate normal launch; use explicit
+`--size 1920x1080` to avoid output clamping; `--no-overlay` avoids OSK startup; `PLAYOS_SDK`
+must contain `session/` (CLI launcher keeps its own `py/`); `PLAYOS_WORKSPACE` needs the sibling
+layout via symlinks in CI; Weston `XDG_RUNTIME_DIR` must be 0700; kill process groups on timeout;
+do not commit artifacts (put `smoke-artifacts/` in `.gitignore`); avoid golden pixel hashes;
+only missing weston/payload may park.
+
+**Risk:** host-deps + payload build is heavy for CI — cache `/opt/playos-deps` by lockfile hash
+and keep the job timeout bounded; parking must stay limited to missing prerequisites.
+
+**Required repositories:** `playos-shell` (driver, workflow, README/AGENTS), `playos-tools`
+(`docs/session.md`), `playos-refdistro` (reuse `build-host-deps.sh`/`build-host-session.sh`;
+pin), `playos-memorymap` (status).
 
 ---
 
