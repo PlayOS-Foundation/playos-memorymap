@@ -3,7 +3,7 @@
 # AGENTS.md — playos-memorymap
 
 > **scope** entry point and routing rules for the PlayOS memory map ·
-> **last-verified** 2026-12-24 · **source of truth** `playos-spec/` (what), `versions.lock` (which commits), this repo (where + state + how) ·
+> **last-verified** 2027-01-02 · **source of truth** `playos-spec/` (what), `versions.lock` (which commits), this repo (where + state + how) ·
 > **cost** ~2k tokens
 
 This file exists so that a question costs **two reads** (this file + one target) and under
