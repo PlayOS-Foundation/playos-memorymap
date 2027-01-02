@@ -252,8 +252,10 @@ and the localization follow-up. No new design scope.
 | P4-S5 | Localization follow-up | Extract the 31 allowlisted files, add Appearance `language` row, add non-English/partial locale tables, extend tests/docs. | P3-S5 parked items |
 
 Detailed write-ups for each Phase 4 sprint: [`maturity-phase4.md`](maturity-phase4.md).
-**P4 in progress (2027-01-02, autonomous):** **P4-S3 done** — remote CI green on `d5f58d4`
+**P4 status (2027-01-02):** **P4-S3 implemented** — remote CI green on `d5f58d4`
 (`Shell verify` run 53280260090: verify/werror/sanitize/smoke; `license-check` run
-53280259972). P4-S1: 25/25 extra debug captures + 3/3 reduce-motion captures passed (stub-game
-flow open). P4-S2: new shell deployed on the Ally (`b80d6a0`), doctor + devd smoke suite green,
-screenshot/perf captured (remaining device states + real suspend open). P4-S4/P4-S5 queued.
+53280259972). **P4-S1/S2 implementation-ready + partially executed:** P4-S1 25/25 extra debug
+captures + 3/3 reduce-motion captures passed ad hoc (driver integration + stub-game flow open);
+P4-S2 new shell deployed on the Ally (`b80d6a0`), doctor + devd smoke suite green,
+screenshot/perf captured (remaining device states + real suspend open). **P4-S4/P4-S5
+implementation-ready (reviewed 2027-01-02)**, not yet started.

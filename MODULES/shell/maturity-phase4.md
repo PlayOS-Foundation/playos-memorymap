@@ -1,9 +1,10 @@
 # playos-shell — Phase 4 sprint write-ups (parked-item closure)
 
 > **scope** closure of every parked verification, CI and follow-up item from Phases 1–3 ·
-> **last-verified** 2027-01-02 · **source of truth** `playos-shell/` (P3-S5 tree `2b51adb`),
+> **last-verified** 2027-01-02 (P4-S3 implemented; P4-S1/S2 implementation-ready + partially
+executed; P4-S4/S5 implementation-ready) · **source of truth** `playos-shell/` (P3-S5 tree `2b51adb`),
 > `playos-memorymap/MODULES/shell/maturity-phase{1,2,3}.md` parked lists ·
-> **cost** ~5.5k tokens
+> **cost** ~7k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
 [`maturity-phase1.md`](maturity-phase1.md), [`maturity-phase2.md`](maturity-phase2.md) and
@@ -44,8 +45,40 @@ items** from the first three phases; it adds no new design scope.
 **Goal:** cover the parked session-side UI states with the existing headless Weston harness,
 without new product code.
 
-**Autonomous:** yes — host headless session (`tools/session_harness.py` +
-`tools/smoke-session.py`), no device or user input needed for debug presets.
+**Covers:** session half of P1–P3 smoke items · **Status:** implementation-ready (reviewed
+2027-01-02; T1/T2 ad-hoc verified, driver integration + T3 open). **Autonomous:** yes — host
+headless session (`tools/session_harness.py` + `tools/smoke-session.py`), no device or user
+input needed for debug presets.
+
+**Decisions locked:**
+1. **Driver surface.** Keep the default 10-screen matrix/CLI unchanged. Add `--extended`
+   (the 25 extra presets below), allow `--screens` to accept those names, `--reduce-motion`
+   (seed `data/profiles/default/settings/settings.json` with
+   `{"v":1,"reduce_motion":true,"waves_stars":false}` before `playos session` starts),
+   `--seed-settings FILE` (generic JSON seed for P4-S5 locale runs), `--game DIR --no-build`
+   (stage/launch a session-built sample via the CLI dir argument), `--terminate-after S`
+   (send a `TerminateGame` PLOS JSON frame on `<root>/run/control.sock`), and repeatable
+   `--expect-log TEXT` (assert substrings in `shell.log`). Report records the options/capture
+   list; park/exit-code rules stay.
+2. **Extra capture list (25).** `appearance`, `display`, `audio`, `power`, `input`,
+   `bluetooth`, `gallery`, `time`, `profile`, `media`, `store-detail`, `store-downloads`,
+   `installer_confirm`, `recovery_logs`, `recovery_confirm`, `trophies`, `leaderboard`,
+   `account`, `account_register`, `developer`, `games_search`, `games_nomatch`, `detail`,
+   `login`, `downloads`. Each asserts PNG validation + `debug screen override: <name>` +
+   `entering main loop` + `screenshot -> ... (ok=1)`.
+3. **Reduce-motion (T2).** Add one log marker `boot splash skipped (reduce motion)` in
+   `screen_splash_enter()` when `!shell_motion_enabled(s)`; run
+   `--reduce-motion --screens splash,users,home,media` and assert the marker on `splash` plus
+   successful captures (no golden hashes; animated frames vary run-to-run).
+4. **Trusted event flow (T3).** Use the existing `playos-samples/sdk-reference` built for the
+   session profile (`playos build --profile session`; check out `playos-samples` in the CI
+   smoke job). Driver stages it with the dir argument, launches with `--launch`, asserts
+   `async: game started` (shell.log) and `GameStarted`/`GameSurfaceReady` (session.log);
+   `--terminate-after` sends `TerminateGame` and asserts `async: game exited` (shell.log),
+   `GameExited` (session.log) and `SHELL_FOREGROUND` (compositor.log) before the screenshot.
+5. **CI/docs.** Add an `--extended` capture run and a reduce-motion run to the smoke job
+   (~35 s extra; artifacts uploaded); document the new flags in README/AGENTS; no new C suite
+   (ctest unchanged).
 
 **Work packages:**
 - **P4-S1-T1 Extra debug captures.** Extend the capture table with stateful presets and
@@ -73,12 +106,26 @@ validation + `debug screen override` markers (`appearance`, `display`, `audio`, 
 seeded profile settings. Stub-game trusted-event flow (T3) still open.
 
 **Acceptance criteria:**
-- [ ] Extra debug captures pass PNG/log validation headlessly (distinct hashes, no crashes).
-- [ ] Reduce-motion captures launch and pass; no-motion screenshots differ as expected.
+- [ ] Extra debug captures pass PNG/log validation headlessly (distinct hashes, no crashes)
+      through the committed `--extended` driver path and CI.
+- [ ] Reduce-motion captures launch and pass; splash logs the skipped marker; captures are
+      recorded in the report.
 - [ ] Scripted game launch/exit session shows `GameStarted`/`GameExited` and returns to
       `SHELL_FOREGROUND` (logs), with a screenshot captured.
-- [ ] Existing 10-screen smoke and `ctest` counts unchanged; docs/AGENTS updated for any new
-      driver flag.
+- [ ] Existing 10-screen smoke and `ctest` counts unchanged; docs/AGENTS updated for the new
+      driver flags.
+
+**Verification:** `smoke-session.py --extended` (25/25 pass), `--reduce-motion --screens
+splash,users,home,media` (4/4 with splash marker), `--game <sdk-reference> --no-build --launch
+--terminate-after 3 --expect-log 'async: game started' --expect-log 'async: game exited'`
+(screenshot + lifecycle logs), default 10-screen smoke 10/10, `ctest` unchanged.
+
+**Gotchas:** every preset logs the final `debug screen override: <name>` (including tab
+aliases); `--no-overlay` is kept for all captures (no OSK); seeding settings requires the
+`data/profiles/default/settings/settings.json` path before CLI start; the control socket
+frame is `"PLOS"` + LE length + JSON `{"v":1,"type":"TerminateGame","game_id":...}`; a game
+without a Wayland surface leaves compositor in `GAME_STARTING`, so the fixture must be a real
+libplayos client; extended captures add ~1.3 s each.
 
 ---
 
@@ -87,9 +134,36 @@ seeded profile settings. Stub-game trusted-event flow (T3) still open.
 **Goal:** close the device-only parked checks on the live ROG Ally (`192.168.0.115`, devd/MCP
 reachable).
 
-**Autonomous:** partly — devd `dev_test`/`dev_input`/`dev_screenshot`/`dev_perf` are scriptable
-without user interaction once the current build is deployed; real s2idle suspend/resume needs
-a human to wake the unit, and flashing/repartitioning always needs explicit authorization.
+**Covers:** P1-S1/S2, P3-S4 device, P1–P3 device smoke items · **Status:** implementation-ready
+(reviewed 2027-01-02; deploy + devd smoke/doctor/perf done). **Autonomous:** partly — devd
+`dev_test`/`dev_input`/`dev_screenshot`/`dev_perf` and root SSH (`ssh root@192.168.0.115`
+BatchMode works) are scriptable without user interaction; real s2idle suspend/resume needs a
+human to wake the unit, and flashing/repartitioning always needs explicit authorization.
+
+**Decisions locked:**
+1. **Build/deploy loop.** Rebuild with Buildroot
+   (`make -C playos-refdistro/buildroot BR2_EXTERNAL=.../br2-external O=.../output/ally
+   playos-shell-rebuild`), delete stale removed font assets from
+   `output/ally/target/usr/share/playos-shell/assets/fonts/` (Buildroot keeps removed files),
+   then MCP `dev_deploy(binary, assets, restart=true)`; rollback via
+   `dev_rollback service=shell`. Verify `dev_status`/`dev_doctor`/shell log (`291 glyphs`,
+   `entering main loop`).
+2. **Screen capture path.** Use MCP `dev_input` for button-driven flows; for deterministic
+   per-screen captures on the dev image write the debug name to `/data/config/shell-debug-screen`
+   over SSH and `dev_restart shell` (dev image reads it), then `dev_screenshot`; clear the file
+   when done. Record all screenshot paths/hashes in the close-out.
+3. **State coverage.** Capture Library, Time, profile switch, Media, Network, Profile, Store
+   Sources, Settings/topbar modal, Gallery, Installer disk list, Users, System/Power; drive
+   hold-confirm cancel/confirm and toasts via `dev_input`; toggle reduce-motion via the
+   Settings row (or write `shell-debug-screen` + seeded settings over SSH/restart).
+4. **On-Ally scan timing (P1-S1).** Measure Library/storage scan deltas from `dev_logs`
+   timestamps (or `dev_profile`) and record them; confirm no render-thread stall.
+5. **s2idle (P1-S2/P3-S4).** Unplug/trigger suspend, require a human wake, then verify
+   `system resumed after` log, audio reinit, evdev recovery and timer behavior; park with the
+   human-wake reason if no one is present.
+6. **Foreground game note.** If a sample game is left running it owns the display and
+   `dev_screenshot` times out; terminate it via `dev_games terminate` before shell captures
+   (done in the initial pass).
 
 **Work packages:**
 - **P4-S2-T1 Deploy current build.** Build the Ally shell/rootfs (or bind-mount the current
@@ -125,12 +199,23 @@ a human to wake the unit, and flashing/repartitioning always needs explicit auth
 - [ ] Confirm/toast/reduce-motion states exercised via `dev_input`.
 - [ ] Real suspend/resume verified (or explicitly parked with the human-wake reason).
 
+**Verification:** deployed sha matches `output/ally` build; `dev_status`/`dev_doctor` OK;
+`dev_test suite=smoke` green; captured screenshots listed with sizes/hashes; `dev_perf`
+recorded; scan timing and resume log entries quoted.
+
+**Gotchas:** Buildroot install does not delete removed assets (old Plex/Ubuntu TTFs stayed in
+the target until cleaned); a foreground game blocks shell screenshots; `dev_input` needs the
+shell in the foreground; `/data/config/shell-debug-screen` is dev-image only; always keep the
+`dev_rollback` path ready; never flash/repartition without explicit user authorization.
+
 ---
 
 ## P4-S3 — Remote CI verification and green runs
 
 **Goal:** make the GitHub Actions checks actually run green and close the CI parked items.
 
+**Covers:** P1-S6, P3-S2..S5 remote CI · **Status:** implemented 2027-01-02 (`playos-shell`
+`d8d611b`, `d5f58d4`; refdistro `a96b0af`; runs `53280260090`/`53280259972` green).
 **Autonomous:** yes — `gh` is authenticated on this host; workflows trigger on push.
 
 **Work packages:**
@@ -175,8 +260,37 @@ P3-S4 and P3-S5.
 **Goal:** make button/interaction smoke testable without a physical controller, then cover the
 flows that debug-screen selection cannot reach.
 
-**Autonomous:** mostly — design, implementation and headless testing are autonomous; validating
-the virtual pad on the Ally may need devd/root permissions (`dev_input` already exists).
+**Covers:** P3-S2 navigation, P2-S4 matrix, interaction flows · **Status:** implementation-ready
+(reviewed 2027-01-02); not scheduled. **Autonomous:** yes for headless development/tests; the
+device `dev_input` check needs the Ally (reachable) and OSK text-entry flows remain
+overlay-dependent.
+
+**Decisions locked:**
+1. **In-process scripted input (no uinput).** Env `PLAYOS_DEBUG_INPUT_SCRIPT=<file>` is parsed
+   once in `shell_input_init()` into a fixed array (`SHELL_INPUT_SCRIPT_MAX` 256 events, no
+   malloc); format: one event per line `<t_ms> press|release <BUTTON>`, `#` comments, absolute
+   milliseconds from the first `shell_input_poll()`. Tokens map to `PLAYOS_BUTTON_*`
+   (`SOUTH/EAST/WEST/NORTH`, `DPAD_UP/DOWN/LEFT/RIGHT`, `L1/R1/L3/R3`, `START/SELECT`,
+   `SYSTEM/QUICK_MENU`; `POWER` excluded). Unknown lines warn and skip; unset env is a no-op
+   (production unaffected).
+2. **Pure parser + suite.** Put parsing/due checks in `src/input_script.[ch]`
+   (`shell_input_script_parse`, `shell_input_script_due`) with `tests/test_input_script.c` via
+   `add_shell_test()` → `ctest` 43/43, `check-test-flags` 42 (on top of P3-S4/S5's 42/41).
+3. **Injection point and wakeups.** In `shell_input_poll()` after evdev draining, apply due
+   events (set `controller.buttons`, edge `buttons_pressed`, `last_input_activity`; log
+   `input: script <press|release> <NAME>`); add `shell_input_script_wait_ms()` and cap the
+   idle-skip poll timeout in `main.c` so scheduled events fire on time. No change to the
+   suspended-behind-game wait.
+4. **Transition visibility.** Log `shell: screen -> <scene>` in `shell_switch_screen()`
+   (`shell_screen_scene`), low-volume INFO, so scripts assert navigation via `--expect-log`.
+5. **Driver and fixtures.** Smoke driver adds `--input-script FILE` (sets the env + requires
+   the standard markers) and uses `--expect-log`; flow scripts live in
+   `tools/input-scripts/` (navigation: `home→library→detail→back`; toggles: Settings
+   appearance; hold-confirm cancel vs complete with 1.6 s vs 0.4 s `SOUTH` hold; gallery
+   non-OSK actions). CI adds one navigation capture + one hold-confirm capture.
+6. **OSK-dependent flows deferred.** Users add/rename, Store source add, and search text entry
+   need the overlay OSK; keep them out of the `--no-overlay` headless scope (device/overlay
+   follow-up).
 
 **Work packages:**
 - **P4-S4-T1 Input path decision.** Evaluate a dev-only scripted input source in the shell or
@@ -192,10 +306,22 @@ the virtual pad on the Ally may need devd/root permissions (`dev_input` already 
   apply; document any true device-only gaps (real controller hotplug/uinput).
 
 **Acceptance criteria:**
-- [ ] Dev-only input injection works in a headless session capture (no uinput required).
-- [ ] Scripted flows trigger the expected screen/state logs and screenshots.
-- [ ] CI covers at least one navigation + confirm-hold flow; docs updated.
-- [ ] Device `dev_input` limitation recorded (or verified on Ally).
+- [ ] Dev-only input injection works in a headless session capture (no uinput required) with
+      parser/due unit tests (`ctest` 43/43, flags 42).
+- [ ] Scripted flows trigger the expected `screen ->`/action logs and screenshots.
+- [ ] CI covers at least one navigation + one hold-confirm flow; docs updated.
+- [ ] Device `dev_input` limitation (OSK text-entry flows) recorded or verified on Ally.
+
+**Verification:** `ctest` 43/43 + flags 42; scripted `smoke-session.py --input-script
+tools/input-scripts/nav-home-library.txt --expect-log 'screen -> library'` passes; cancel
+hold leaves modal active, complete hold fires the action log; default matrix/soak unchanged.
+
+**Gotchas:** schedule times are relative to the first poll (after `entering main loop`), not
+process start; the idle loop must cap `poll()` at the next event or a 1 s idle tick delays
+input; `POWER` is reserved/destructive and stays out of scripts; `shell_input_button_pressed`
+consumes both edge forms (`controller_prev` vs `buttons_pressed`), so injected presses must
+set both; keep scripts deterministic (avoid startup-dependent screens without
+`PLAYOS_DEBUG_SCREEN`).
 
 ---
 
@@ -203,8 +329,42 @@ the virtual pad on the Ally may need devd/root permissions (`dev_input` already 
 
 **Goal:** finish the P3-S5 localization tail: remaining literals, language UI, locale tables.
 
-**Autonomous:** yes for code, tests and headless captures; translation wording QA benefits
-from a human pass.
+**Covers:** P3-S5 parked items · **Status:** implementation-ready (reviewed 2027-01-02); not
+scheduled. **Autonomous:** yes for code, tests and headless captures; translation wording QA
+benefits from a human pass.
+
+**Decisions locked:**
+1. **Locale registry + lookup.** Extend `shell_strings` with a locale registry
+   (`shell_strings_lang_count/lang_at`, descriptor `{id,label}`; ids `en` and partial `fr`),
+   `shell_strings_lang_valid` backed by the registry, and `shell_str_for_locale()` using a
+   per-locale override table with English fallback for missing ids; `shell_str()` resolves the
+   active locale (then applies pseudo expansion when enabled). Cover `shell_common`/About/
+   Storage/font labels/Home in `fr` (≤20 well-known strings; all glyphs already in the 291
+   codepoints); remaining ids fall back to English. Existing `test_strings` swaps its invalid
+   `"fr"` case to `"xx"` and adds partial-fallback assertions.
+2. **Appearance `Language` row.** Insert Language at Appearance cursor 13 (between Font 12 and
+   Icon pack), move Icon pack to 14, max cursor 14; add `settings_lang_open`/
+   `settings_lang_cursor` in `shell.h` and `settings_update_lang()` mirroring
+   `settings_update_font()` (dropdown with `shell_strings_lang_at(i)->label`, apply
+   `shell_strings_set_locale`, `settings_mark_dirty`); reset `settings_lang_open` with the
+   font overlay; draw the row/dropdown like Font and verify the panel fits via the appearance
+   capture (adjust layout if needed).
+3. **Allowlist burn-down batches.** Batch A (small screens/helpers ≤~19 literals):
+   `downloads_ui`, `screen_account_register`, `screen_developer`, `screen_gallery`,
+   `screen_game_detail`, `screen_installer`, `screen_leaderboard`, `screen_library`,
+   `screen_profile`, `screen_recovery`, `screen_splash`, `screen_store_detail`,
+   `screen_store_downloads`, `screen_system_view`, `shell_bar`, `shell_probes`; Batch B:
+   `screen_account`, `screen_media`, `screen_store_sources`, `screen_system`, `screen_time`,
+   `screen_trophies`, `screen_users`, `store_runtime`, `main`; Batch C: `screen_settings`,
+   `screen_network_view` (append strings to `SHELL_STRINGS` and remove from the allowlist
+   per batch; `check-strings.sh` stays green).
+4. **No new suite.** Extend `strings` assertions (registry, partial fallback, `%` safety on
+   `fr` strings; `shell_font_codepoints` table unchanged unless a new glyph is added) —
+   counts stay `ctest` 43/43, flags 42 after P4-S4.
+5. **Verification path.** Seed `{"language":"fr"}` through the smoke driver's
+   `--seed-settings` and capture `about,storage,home,appearance` (OCR shows French strings +
+   English fallback); `tools/subset-fonts.sh --check` remains green (no font regeneration
+   expected).
 
 **Work packages:**
 - **P4-S5-T1 Allowlist burn-down.** Extract the remaining 31 files in
@@ -226,5 +386,17 @@ from a human pass.
 - [ ] `tools/check-strings.allowlist` empty (or reduced to a short documented set) and
       `check-strings.sh` green.
 - [ ] Appearance exposes the `language` selector; English remains the default and unchanged.
-- [ ] A non-English locale renders sample screens (pseudo/session captures) with English
-      fallback for missing ids; `ctest` stays green with new assertions.
+- [ ] A non-English locale (`fr` partial) renders sample screens (seeded session captures)
+      with English fallback for missing ids; `ctest` 43/43 / flags 42 stay green with new
+      assertions; `subset-fonts.sh --check` green.
+
+**Verification:** batch-by-batch `check-strings.sh` + `ctest`; appearance capture shows the
+Language row/dropdown and fits; seeded `language:fr` captures show translated strings with
+English fallback; `subset-fonts.sh --check` green; default English smoke 10/10 unchanged.
+
+**Gotchas:** all 31 allowlisted files must be removed from `tools/check-strings.allowlist`
+as they are migrated (script fails on unknown/missing entries); `screen_settings.c` resets
+both dropdown flags in several places; `shell_strings_lang_valid("fr")` becomes valid (update
+the existing negative test); `shell_str` pseudo expansion wraps the localized string; keep
+`%s`/`%llu` placeholders identical between `en` and `fr`; avoid glyphs outside the 291
+codepoint table or run `tools/subset-fonts.sh --update`.
