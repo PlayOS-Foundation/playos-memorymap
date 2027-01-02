@@ -522,6 +522,32 @@ P4-S2; OSK text-entry flows remain overlay-dependent.
   Ally in P4-S2 (Library toast/sidebar, profile switch, recovery confirm/cancel, game
   lifecycle); OSK text-entry (Users add/rename, Store source add, search) is not covered
   headlessly.
+- **Critical headless detail (reviewed 2027-01-02):** the session has **no gamepad
+  device**. `shell_input_init()` returns `-1` at `src/input.c:846` when `evdev_fd < 0`
+  (main.c logs a warning and continues), and `shell_input_poll()` early-returns at
+  `src/input.c:1391` when `evdev_fd < 0 && reserved_fd_count == 0 && touch_fd < 0 &&
+  !touch_path[0]`. The script parser must therefore run before that `return -1` (or not
+  depend on a gamepad) and injection must happen **before** the early-return guard (or
+  the guard must consider an active script). Injecting only at the end of
+  `shell_input_poll()` would silently no-op in every headless session.
+- **Env propagation verified:** `smoke-session.py::_session_env()` → `playos session`
+  (`playos-tools/sdk/py/playos_cli/session.py` copies the env into `shell_env`) reaches the
+  shell (already proven by `PLAYOS_DEBUG_SCREEN`/`PLAYOS_DEBUG_RESUME_S`); setting
+  `PLAYOS_DEBUG_INPUT_SCRIPT` there works without new IPC.
+- **Hold-confirm fixture requirement:** a fresh session data root has an empty
+  `screenshots/` directory (`gallery_scan()` finds 0), so the Gallery delete-confirm flow
+  (`screen_gallery.c:602` NORTH opens `confirm_kind=1`; `screenshots` are deleted only if
+  the hold completes; B cancels) needs a seeded PNG in
+  `<root>/data/profiles/default/screenshots/playos-<epoch>.png`. Add a tiny fixture seed to
+  the driver (e.g. `--seed-screenshot`) or use the Users delete confirm on a seeded
+  non-active profile; do **not** use System/Recovery/Installer confirms (destructive).
+  Hold timings: `shell_hold_confirm_update(..., SHELL_HOLD_CONFIRM_DEFAULT_S)` 1.5 s —
+  cancel with a 0.4 s `SOUTH` press, complete with ~1.6 s (release resets the gauge, so
+  the check is the action log after the hold, not a mid-hold screenshot).
+- Scene names come from `shell_screens.def` (`library`, `settings`, `gallery`, `home`,
+  …) via `shell_screen_scene()`; `shell_switch_screen()` (`main.c:1116`) is the single
+  place to log `shell: screen -> <name>` (`main.c:2075` already uses
+  `shell_screen_scene(s->current_screen)` for PERF).
 
 **Decisions locked:**
 1. **In-process scripted input (no uinput).** Env `PLAYOS_DEBUG_INPUT_SCRIPT=<file>` is parsed
@@ -546,8 +572,11 @@ P4-S2; OSK text-entry flows remain overlay-dependent.
    `PLAYOS_DEBUG_INPUT_SCRIPT` in `_session_env()`, drop it when unset; require the standard
    markers) and use the existing `--expect-log`. Flow scripts live in `tools/input-scripts/`
    (navigation: `home→library→detail→back`; toggles: Settings appearance/text-size;
-   hold-confirm cancel vs complete with 1.6 s vs 0.4 s `SOUTH` hold; gallery non-OSK actions).
-   CI adds one navigation capture + one hold-confirm capture step to
+   hold-confirm cancel vs complete using a seeded screenshot in an isolated session root
+   with 1.6 s vs 0.4 s `SOUTH` holds; gallery non-OSK actions). Add a minimal fixture seed
+   (e.g. `--seed-screenshot` writing a valid PNG under
+   `<root>/data/profiles/default/screenshots/playos-<epoch>.png`) so the delete confirm has
+   an entry. CI adds one navigation capture + one hold-confirm capture step to
    `.github/workflows/shell-verify.yml`'s `smoke` job.
 6. **OSK-dependent flows deferred.** Users add/rename, Store source add/remove, and search
    text entry need the overlay OSK; keep them out of the `--no-overlay` headless scope
@@ -556,7 +585,9 @@ P4-S2; OSK text-entry flows remain overlay-dependent.
 **Work packages:**
 - **P4-S4-T1 Input path decision.** Implement the dev-only in-process timed-button hook in
   `src/input_script.[ch]` + `shell_input_init()`/`shell_input_poll()`; keep it env-gated
-  (session/dev builds only).
+  (session/dev builds only). Parse before the no-gamepad return in `shell_input_init()` and
+  inject before the no-device early return in `shell_input_poll()` so headless sessions
+  (no evdev gamepad) actually receive scripted buttons.
 - **P4-S4-T2 Scripted flows.** Non-OSK flows only: Library→Game Detail→back; Settings
   appearance toggles/text-size; hold-confirm cancel vs complete; Gallery non-OSK actions;
   assert screen transitions via logs and screenshots. OSK-dependent flows stay deferred.
@@ -584,7 +615,11 @@ input; `POWER` is reserved/destructive and stays out of scripts; `shell_input_bu
 consumes both edge forms (`controller_prev` vs `buttons_pressed`), so injected presses must
 set both; keep scripts deterministic (avoid startup-dependent screens without
 `PLAYOS_DEBUG_SCREEN`); `PLAYOS_DEBUG_INPUT_SCRIPT` must be stripped when unset so default
-captures stay unaffected; `--expect-log` and `--seed-settings` already exist in the driver.
+captures stay unaffected; `--expect-log` and `--seed-settings` already exist in the driver;
+headless session has no gamepad — bypass the `shell_input_init()` `-1` return and the
+`shell_input_poll()` no-device early return; the Gallery delete-confirm flow needs a seeded
+screenshot PNG in the isolated session root; hold-complete must exceed 1.5 s and release
+resets progress (assert the action log, not a mid-hold image).
 
 ---
 
