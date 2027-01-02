@@ -1,11 +1,11 @@
 # playos-shell — Phase 4 sprint write-ups (parked-item closure)
 
 > **scope** closure of every parked verification, CI and follow-up item from Phases 1–3 ·
-> **last-verified** 2027-01-02 (P4-S1 + P4-S3 implemented; P4-S2 implementation-ready +
-partially executed, readiness re-verified — Ally currently offline; P4-S4/S5
-implementation-ready) · **source of truth** `playos-shell/` (P3-S5 tree `2b51adb`),
+> **last-verified** 2027-01-02 (P4-S1, P4-S2 and P4-S3 implemented — P4-S2 device validation
+> complete except real s2idle parked for human-assisted wake; P4-S4/S5 implementation-ready) ·
+> **source of truth** `playos-shell/` (P3-S5 tree `2b51adb`, P4-S1 `5001ebb`),
 > `playos-memorymap/MODULES/shell/maturity-phase{1,2,3}.md` parked lists ·
-> **cost** ~9k tokens
+> **cost** ~10k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
 [`maturity-phase1.md`](maturity-phase1.md), [`maturity-phase2.md`](maturity-phase2.md) and
@@ -198,9 +198,10 @@ driver-side SIGUSR1 path; extended captures add ~1.3 s each (25 ≈ 33 s).
 **Goal:** close the device-only parked checks on the live ROG Ally (`192.168.0.115`, devd/MCP
 + root SSH when online).
 
-**Covers:** P1-S1/S2, P3-S4 device, P1–P3 device smoke items · **Status:** implementation-ready
-(reviewed 2027-01-02; deploy + devd smoke/doctor/perf already passed this session; the device
-is currently **offline** and must be back online for the remaining work). **Autonomous:**
+**Covers:** P1-S1/S2, P3-S4 device, P1–P3 device smoke items · **Status:** implemented
+2027-01-02 — device validation complete on the Ally (deployed `5001ebb` bind sha
+`3873ca6…`; real s2idle parked for human-assisted wake; no product code changes this
+sprint). **Autonomous:**
 partly — devd `dev_test`/`dev_input`/`dev_screenshot`/`dev_stream`/`dev_perf`/`dev_config` and
 root SSH are scriptable without user interaction; real s2idle suspend/resume needs a human to
 wake the unit, and flashing/repartitioning always needs explicit authorization.
@@ -217,8 +218,10 @@ wake the unit, and flashing/repartitioning always needs explicit authorization.
   (`src/main.c:1179-1237`, called at `:1708`) and `shell_debug_screen_present()` skips the
   splash; the file is dev-image only and needs a shell restart to take effect.
 - `dev_config` accepts `theme`, `accent`, `hdmi_mode`, `status_bar`, `screenshot`,
-  `reduce_motion`, `ui_sounds` (`playos-devd/main.c:1273-1306`) — reduce-motion can be toggled
-  via MCP without SSH edits.
+  `reduce_motion`, `ui_sounds` (`playos-devd/main.c:1273-1306`). **Correction (2027-01-02
+  close-out):** `dev_config` reads/writes the raw settings file root, but profile settings
+  live in a crc-wrapped `playos-store` envelope (`data` payload), so `config_set
+  reduce_motion` is ignored by the shell — toggle via the shell UI instead (see Finding).
 - `dev_input` attaches a uinput pad + keyboard (`playos-devd/main.c:3908-3980`): buttons
   `SOUTH/EAST/WEST/NORTH`, `TL/TR/TL2/TR2`, `SELECT/START/MODE`, `THUMBL/THUMBR`,
   `DPAD_UP/DOWN/LEFT/RIGHT`; axes `LEFT_X/Y`, `RIGHT_X/Y`, triggers, `DPAD_X/Y`; keyboard keys
@@ -306,13 +309,62 @@ wake the unit, and flashing/repartitioning always needs explicit authorization.
   mounts cleared; current shell sha `7ab93063…`, devd/doctor healthy, idle users 1 fps).
   P4-S2 must redeploy the current build before per-screen captures.
 
+**Close-out (2027-01-02, Ally online):**
+- **Deploy (T1):** rebuilt `playos-shell` for the Ally from `5001ebb`
+  (`make -C playos-refdistro/buildroot ... playos-shell-rebuild`), removed stale removed
+  fonts from `output/ally/target/usr/share/playos-shell/assets/fonts/`, deployed via
+  `dev_deploy` (new pid, bind mounts 2/2, `shell_sha256=3873ca629abc…`), `dev_doctor` all
+  checks OK, log `291 glyphs` + `entering main loop`; `dev_test suite=smoke` passed (bench
+  45.33 fps avg, p50 16 ms, p95 20 ms, CPU 6.48%; re-run after cleanup 31.09 fps avg — the
+  window mixes busy and 1 fps idle frames; `min_fps: 0.5` threshold passes).
+- **Static matrix (T2):** 25/25 presets captured 1920×1080 via `/data/config/shell-debug-screen`
+  + `dev_restart shell` + `shot --out` (local `/tmp/p4s2-captures/`, `captures.json`):
+  `settings`, `appearance`, `display`, `audio`, `power`, `input`, `bluetooth`, `library`,
+  `time`, `profile`, `media`, `network`, `store_sources`, `installer`, `installer_confirm`,
+  `recovery_confirm`, `system`, `gallery`, `users`, `trophies`, `leaderboard`, `account`,
+  `developer`, `storage`, `splash`. All non-blank; OCR spot-checks matched (e.g. Storage
+  "Internal 466.8 GB free of 493.9 GB / Card Unavailable"); shader compile lines present.
+  Observation: `installer_confirm` rendered the same "No suitable internal disk found." card
+  as `installer` (identical sha `c2bb4cfa…`) because the async disk probe overwrote the
+  debug preset's synthetic 1-disk confirm state — debug-preset race, no product impact.
+- **Input flows (T3, `/tmp/p4s2-flows/`):** Library `NORTH` → toast "Library sorting is not
+  available yet" (`949cbadd…`); `WEST` → sidebar "Search games… FILTERS" (`33cb8f9e…`); Users
+  `DPAD_RIGHT` switched profile (`2b5a0681…`→`8fd55cf3…`); Home `DPAD_UP`+3×`DPAD_RIGHT`
+  +`SOUTH` → User Profile (`8642fd0c…`); recovery confirm modal rendered ("Factory reset? /
+  Erases games, saves, screenshots and settings."), timed mid-hold capture (`input_seq`
+  press + `wait 1200`, `SIGUSR1` at 0.75 s) showed the gauge ~49 % filled (`4533a0b1…`),
+  `EAST` cancel returned to Recovery root (`2b252957…`); game lifecycle: `games launch
+  com.playos.sdk-reference` → `async: game started` + audio release, capture shows "PlayOS
+  SDK Reference 1.0.3" (`76a0a5b5…`, game metrics 53.27 fps / p95 20 ms), `games terminate`
+  → `async: game crashed` on SIGTERM (observation: signal termination is reported as a
+  crash) + audio re-acquire, shell back on users (`2b5a0681…`), `games list` running=false.
+- **Reduce-motion (T4):** `dev_config set reduce_motion true` did not reach the shell.
+  Finding: `playos-devd` `config`/`config_set` parse/save the raw settings file root
+  (`settings_parse_file`, `main.c:3231`/`:3420`), while the shell reads a crc-wrapped
+  `playos-store` envelope (`data` payload) — `config get` only returns
+  `hdmi_mode`/`profile_id` and `config set` writes a stray top-level key. Validated through
+  the shell UI instead: debug `appearance` → 8×`DPAD_DOWN` (Reduce motion) → `SOUTH`:
+  payload `reduce_motion=true`; normal boot logs `boot splash skipped (reduce motion)`;
+  captures `rm_boot` (`2b5a0681…`), `rm_home` (`71a5776c…`), `rm_media` (`f3f4bf1b…` =
+  static media hash); toggled back to `false` (shell save rewrites a clean envelope).
+- **Timing/perf (T4):** shell start→`entering main loop` 444–564 ms across 6 restarts (window
+  ready +380–498 ms, fonts/init 40–70 ms); `devd` restart request wall 1.77/1.84/2.24 s; boot
+  → shell start 6.81 s → main loop 7.81 s uptime; idle settings scene 1.0 fps (S14 P4 idle
+  throttle, expected), shell RSS 49.7 MB, no render-thread stalls.
+- **s2idle:** parked — real suspend/resume needs a human to wake the unit; not triggered.
+- **Cleanup:** debug file removed, `input destroy`, shell restarted (normal users picker,
+  `2b5a0681…`), `reduce_motion=false`, `dev_doctor` OK (`shell_hash 3873ca6…`,
+  `bind_mounts 2/2`). Device left with the current bind-mounted build.
+
 **Acceptance criteria:**
 - [x] Current shell build runs on the Ally; devd doctor/smoke suite green (online pass).
-- [ ] Screenshot/stream evidence for every parked device screen/state (current commit build).
-- [ ] Confirm/toast/reduce-motion states exercised via `dev_input`/`dev_config`.
-- [ ] Real suspend/resume verified (or explicitly parked with the human-wake reason).
-- [ ] Reachability park recorded when offline; no debug file, `reduce_motion` or virtual pad
-      left dirty at the end.
+- [x] Screenshot/stream evidence for every parked device screen/state (25/25 static presets,
+  current commit build).
+- [x] Confirm/toast/reduce-motion states exercised: confirm modal + mid-hold gauge and toasts
+  via `dev_input`; reduce-motion via shell UI `dev_input` (`dev_config` defect above).
+- [ ] Real suspend/resume verified — **PARKED**: requires a human to wake the unit.
+- [x] Reachability park recorded when offline; no debug file, `reduce_motion` or virtual pad
+  left dirty at the end.
 
 **Verification:** `dev_status` shows the deployed `shell_sha256` and 2/2 bind mounts;
 `dev_doctor` + `dev_test suite=smoke` green; each captured screen listed with path/hash/OCR

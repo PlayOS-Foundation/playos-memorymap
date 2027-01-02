@@ -14,8 +14,9 @@
 > P3-S3 (`806db3e`, pin `e8051ea`), P3-S4 (`e7d93c5`, pin `0e2f660`) and P3-S5 (`2b51adb`,
 > pin `4a69e82`); **Phase 1 is complete**, **Phase 2 is complete**, and Phase 3 S1–S5 are
 > implemented (Phase 3 complete). **Phase 4** closes the parked verification/CI/localization
-> items from Phases 1–3 (in progress 2027-01-02); line references in the original finding text
-> describe the pre-fix tree.
+> items from Phases 1–3: P4-S1, P4-S2 and P4-S3 implemented 2027-01-02 (P4-S2 device
+> validation complete; real s2idle parked for human-assisted wake); P4-S4/P4-S5
+> implementation-ready. Line references in the original finding text describe the pre-fix tree.
 
 Part of the [Maturity index](../../MATURITY/README.md) (OS review: [`playos-maturity.md`](../../playos-maturity.md)).
 
@@ -260,7 +261,11 @@ Detailed write-ups for each Phase 4 sprint: [`maturity-phase4.md`](maturity-phas
 CI fixed and green through `5001ebb` (runs 53282966015/53282966072); scheduled device-test
 failure traced to a stale `smoke.json` `min_fps: 5` vs the 1 fps idle shell, fixed in
 `playos-tools` `912cbe2` (pin `cb4d1d7`) and confirmed green (run 53287282414). **P4-S2
-implementation-ready + partially executed (readiness re-verified 2027-01-02):** new shell
-deployed on the Ally (`b80d6a0`), doctor + devd smoke suite green, screenshot/perf captured;
-the Ally is currently offline (start with a reachability probe and park if unreachable);
-remaining device states + real suspend open. **P4-S4/P4-S5 implementation-ready (reviewed 2027-01-02)**, not yet started.
+implemented 2027-01-02 (device validation complete):** current `5001ebb` shell deployed on
+the Ally (bind sha `3873ca6…`), doctor + smoke green, 25/25 static screens captured, input
+flows (toast, sidebar, profile switch, recovery confirm + mid-hold gauge, game
+launch/terminate lifecycle), reduce-motion via shell UI (boot splash skipped), timing/perf
+recorded, device state restored. Real s2idle suspended **parked** (needs a human to wake the
+unit). Finding: `playos-devd` `config`/`config_set` read/write the raw settings root while
+the shell uses the crc-wrapped `playos-store` payload, so `dev_config` profile keys are
+ignored — follow-up fix in `playos-devd`. **P4-S4/P4-S5 implementation-ready (reviewed 2027-01-02)**, not yet started.
