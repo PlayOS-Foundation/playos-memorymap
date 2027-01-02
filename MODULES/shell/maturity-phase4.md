@@ -2,9 +2,10 @@
 
 > **scope** closure of every parked verification, CI and follow-up item from Phases 1–3 ·
 > **last-verified** 2027-01-02 (P4-S1 + P4-S3 implemented; P4-S2 implementation-ready +
-partially executed; P4-S4/S5 implementation-ready) · **source of truth** `playos-shell/` (P3-S5 tree `2b51adb`),
+partially executed, readiness re-verified — Ally currently offline; P4-S4/S5
+implementation-ready) · **source of truth** `playos-shell/` (P3-S5 tree `2b51adb`),
 > `playos-memorymap/MODULES/shell/maturity-phase{1,2,3}.md` parked lists ·
-> **cost** ~8k tokens
+> **cost** ~9k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
 [`maturity-phase1.md`](maturity-phase1.md), [`maturity-phase2.md`](maturity-phase2.md) and
@@ -195,81 +196,137 @@ driver-side SIGUSR1 path; extended captures add ~1.3 s each (25 ≈ 33 s).
 ## P4-S2 — ROG Ally device validation lane
 
 **Goal:** close the device-only parked checks on the live ROG Ally (`192.168.0.115`, devd/MCP
-reachable).
++ root SSH when online).
 
 **Covers:** P1-S1/S2, P3-S4 device, P1–P3 device smoke items · **Status:** implementation-ready
-(reviewed 2027-01-02; deploy + devd smoke/doctor/perf done). **Autonomous:** partly — devd
-`dev_test`/`dev_input`/`dev_screenshot`/`dev_perf` and root SSH (`ssh root@192.168.0.115`
-BatchMode works) are scriptable without user interaction; real s2idle suspend/resume needs a
-human to wake the unit, and flashing/repartitioning always needs explicit authorization.
+(reviewed 2027-01-02; deploy + devd smoke/doctor/perf already passed this session; the device
+is currently **offline** and must be back online for the remaining work). **Autonomous:**
+partly — devd `dev_test`/`dev_input`/`dev_screenshot`/`dev_stream`/`dev_perf`/`dev_config` and
+root SSH are scriptable without user interaction; real s2idle suspend/resume needs a human to
+wake the unit, and flashing/repartitioning always needs explicit authorization.
+
+**Readiness facts (verified 2027-01-02):**
+- Earlier this session the Ally (`192.168.0.115`) answered devd + root SSH (`BatchMode` OK):
+  rebuilt/deployed the shell via `dev_deploy` (`b80d6a0…`), `dev_doctor` OK, `dev_test
+  suite=smoke` passed, `dev_screenshot`/`dev_perf` captured. At review time it is unreachable
+  (`ping` 100% loss, SSH `No route to host`, `dev_status` fails fetching `/run/playos/devd.token`,
+  target `last_seen` stale) — implementation starts with a reachability check and parks if it
+  stays offline.
+- Deterministic dev-screen capture is supported in the shell: when `PLAYOS_DEBUG_SCREEN` is
+  unset, `shell_debug_screen_override()` reads `/data/config/shell-debug-screen`
+  (`src/main.c:1179-1237`, called at `:1708`) and `shell_debug_screen_present()` skips the
+  splash; the file is dev-image only and needs a shell restart to take effect.
+- `dev_config` accepts `theme`, `accent`, `hdmi_mode`, `status_bar`, `screenshot`,
+  `reduce_motion`, `ui_sounds` (`playos-devd/main.c:1273-1306`) — reduce-motion can be toggled
+  via MCP without SSH edits.
+- `dev_input` attaches a uinput pad + keyboard (`playos-devd/main.c:3908-3980`): buttons
+  `SOUTH/EAST/WEST/NORTH`, `TL/TR/TL2/TR2`, `SELECT/START/MODE`, `THUMBL/THUMBR`,
+  `DPAD_UP/DOWN/LEFT/RIGHT`; axes `LEFT_X/Y`, `RIGHT_X/Y`, triggers, `DPAD_X/Y`; keyboard keys
+  `A-Z`, `0-9`, `ENTER/ESC/SPACE/TAB/BACKSPACE`, arrows. devd also has `input_seq` (timed steps
+  via `playos-dev` CLI); destroying the pad while the shell runs leaves its fd hung-up (restart
+  the shell after destroy).
+- `dev_screenshot` returns metadata + a device-relative path only; host-retrievable PNGs come
+  from `dev_stream` (frames written under the local `out` dir) or an SSH pull from
+  `/data/profiles/<id>/screenshots/<file>`.
+- The device `build_info.shell` in `dev_status` shows the **image** SHA (`0b98444`), not the
+  bind-mounted shell (`shell_sha256`/`mounts` do); the device `playos-init` is from the image
+  and does not include the session-only `1bbab27` fix (not needed on device).
+- The Ally currently runs the P3-S5 build `b80d6a0…` (09:46); `playos-shell` is now `5001ebb`
+  (P4-S1 splash marker). Rebuild + redeploy before capturing so evidence matches the current
+  tree (`playos-shell-rebuild` took ~17 s; clean stale removed font files from the target
+  assets).
 
 **Decisions locked:**
-1. **Build/deploy loop.** Rebuild with Buildroot
-   (`make -C playos-refdistro/buildroot BR2_EXTERNAL=.../br2-external O=.../output/ally
-   playos-shell-rebuild`), delete stale removed font assets from
-   `output/ally/target/usr/share/playos-shell/assets/fonts/` (Buildroot keeps removed files),
-   then MCP `dev_deploy(binary, assets, restart=true)`; rollback via
-   `dev_rollback service=shell`. Verify `dev_status`/`dev_doctor`/shell log (`291 glyphs`,
-   `entering main loop`).
-2. **Screen capture path.** Use MCP `dev_input` for button-driven flows; for deterministic
-   per-screen captures on the dev image write the debug name to `/data/config/shell-debug-screen`
-   over SSH and `dev_restart shell` (dev image reads it), then `dev_screenshot`; clear the file
-   when done. Record all screenshot paths/hashes in the close-out.
-3. **State coverage.** Capture Library, Time, profile switch, Media, Network, Profile, Store
-   Sources, Settings/topbar modal, Gallery, Installer disk list, Users, System/Power; drive
-   hold-confirm cancel/confirm and toasts via `dev_input`; toggle reduce-motion via the
-   Settings row (or write `shell-debug-screen` + seeded settings over SSH/restart).
-4. **On-Ally scan timing (P1-S1).** Measure Library/storage scan deltas from `dev_logs`
-   timestamps (or `dev_profile`) and record them; confirm no render-thread stall.
-5. **s2idle (P1-S2/P3-S4).** Unplug/trigger suspend, require a human wake, then verify
-   `system resumed after` log, audio reinit, evdev recovery and timer behavior; park with the
-   human-wake reason if no one is present.
-6. **Foreground game note.** If a sample game is left running it owns the display and
-   `dev_screenshot` times out; terminate it via `dev_games terminate` before shell captures
-   (done in the initial pass).
+1. **Reachability + parking.** Start with `dev_targets(refresh=true)` and a short-timeout
+   `dev_status`/SSH probe; if the Ally is offline, record `PARKED: ally offline` in the
+   close-out (no device change, no failure). Never flash/repartition or update the device
+   without explicit user authorization.
+2. **Build/deploy.** Rebuild with Buildroot (`make -C playos-refdistro/buildroot
+   BR2_EXTERNAL=.../br2-external O=.../output/ally playos-shell-rebuild`), remove stale removed
+   fonts from `output/ally/target/usr/share/playos-shell/assets/fonts/`, deploy MCP
+   `dev_deploy(binary, assets, restart=true)`, verify `dev_status` (`shell_sha256` = built
+   hash, new pid, bind mounts 2/2), `dev_doctor`, and shell log (`entering main loop`,
+   `291 glyphs`). Keep `dev_rollback service=shell` as the rollback.
+3. **Deterministic screen captures.** Over SSH write the debug name to
+   `/data/config/shell-debug-screen`, `dev_restart shell`, wait for `entering main loop` +
+   `debug screen override: <name>` in `dev_logs`, capture via `dev_stream` (host-side frames)
+   or `dev_screenshot` + SSH pull, validate dimensions/non-blank/hash locally; clear the file
+   and restart the shell at the end. Capture names map to the parked device items:
+   - P1-S3 Settings/shader: `settings`, `appearance`, `display`, `audio`, `power`, `input`,
+     `bluetooth` (check shader compile lines in shell log for "shader smoke").
+   - P1-S4/P2-S2: `library`, `time`, `profile`, `media`, `network`, `store_sources`, plus
+     Library sidebar via `dev_input` (`WEST`/X) and profile switch from `users`/top bar.
+   - P1-S5/P2-S1/P2-S6: `installer_confirm`, `recovery_confirm`, `system` with `power_confirm`
+     via `dev_input` hold; toasts via actions (e.g. Store unavailable/Library sort).
+   - P3-S1: `installer`, `gallery`, `users`, `system` (plus `dev_input` gallery/users actions
+     where keyboard/OSK allows; OSK text-entry is best-effort with `kind=keyboard`).
+   - P2-S5 trusted event flow: `dev_games launch`/`terminate` + logs (`async: game started/
+     exited`).
+4. **Input injection.** `dev_input action=attach` once per flow; press `value=1` / release
+   `value=0` with `hold_ms` (or `playos-dev` `input seq` for timed sequences); keep the virtual
+   pad attached across captures; `action=destroy` only at the end followed by `dev_restart
+   shell` (fd hung-up gotcha).
+5. **Reduce-motion captures (P2-S3).** `dev_config set reduce_motion true` + `dev_restart
+   shell`, capture `splash` (clear debug file; normal boot) and `home`, `users`, `media`;
+   restore `reduce_motion false` + restart afterwards.
+6. **On-Ally scan timing (P1-S1).** Measure boot-to-`entering main loop` and screen/probe
+   latencies from `dev_logs` timestamps (start shell, enter `library`/`storage`/`installer`,
+   record timestamp deltas + `dev_perf` frame p95/CPU); record numbers, confirm no render-thread
+   stall; no code change expected.
+7. **s2idle (P1-S2/P3-S4).** Trigger only when the user is present to wake the unit (device
+   suspension drops SSH/devd); after wake verify `system resumed after` log, audio reinit,
+   evdev recovery and timer behavior; otherwise park with the human-wake reason.
+8. **Evidence + cleanup.** Record deployed SHA, suite results, screenshot paths/hashes/OCR
+   notes, perf numbers and latency deltas in the close-out; do not commit device PNGs; finish
+   with debug file removed, `reduce_motion` restored, virtual pad destroyed + shell restarted.
 
 **Work packages:**
-- **P4-S2-T1 Deploy current build.** Build the Ally shell/rootfs (or bind-mount the current
-  shell + assets with matching libraylib) and restart the shell; verify `dev_status`/doctor.
-- **P4-S2-T2 Suites and screenshots.** Run devd `smoke` + `shell-scenes` suites, capture
-  `dev_screenshot`/`dev_stream` for Library, Time, profile switch, Media, Network, Profile,
-  Store Sources, Settings/topbar modal, Gallery, Installer disk list, Users, System/Power;
-  record FPS/CPU evidence and on-Ally scan timing (P1-S1).
-- **P4-S2-T3 Confirm/toast and reduce-motion states.** Drive hold-confirm modals and toasts
-  with `dev_input`; toggle reduce-motion and capture Home/Media/Users/Splash.
-- **P4-S2-T4 Real suspend/resume.** Park or trigger s2idle; verify resume log/audio/evdev
-  recovery and timers post-wake (human-assisted wake).
-- **P4-S2-T5 Evidence.** Record device build SHA, suite results, screenshot list and any
-  gotchas.
+- **P4-S2-T1 Reachability + deploy current build.** Probe device; rebuild Ally shell at the
+  current commit; clean stale assets; `dev_deploy`; verify status/doctor/logs.
+- **P4-S2-T2 Suites and per-screen/state captures.** Run `dev_test suite=smoke` (+
+  `shell-scenes` if reasonable); capture the screen matrix in decision 3 via debug file +
+  `dev_stream`/SSH pull; record hashes and OCR checks.
+- **P4-S2-T3 Input-driven states.** Confirm/toast holds, Library sidebar/profile switch, game
+  launch/exit lifecycle, keyboard/OSK best-effort flows.
+- **P4-S2-T4 Reduce-motion + timing + suspend.** Toggle `reduce_motion` via `dev_config`,
+  capture; measure scan/boot timing; run s2idle only with user assistance.
+- **P4-S2-T5 Evidence/close-out.** Record everything in the sprint close-out; clean device
+  state; update memorymap.
 
 **Progress (2027-01-02, autonomous):**
-- Rebuilt `playos-shell` for the Ally (`output/ally`, `playos-shell-rebuild`), cleaned stale
-  full TTFs from the target assets, deployed via MCP `dev_deploy` (binary sha256
-  `b80d6a0da7937d1e…`, new pid, bind mounts 2/2). Shell log confirms `291 glyphs` fonts loaded
-  on device and `entering main loop`; `dev_doctor` all checks OK.
-- Terminated the leftover foreground sample game (`com.playos.sample-jungle-cave`, which was
-  blocking screenshots); `dev_screenshot` then succeeded (1920×1080, 254,540 B, sha256
-  `01270de9…`).
+- Earlier online pass: rebuilt `playos-shell` for the Ally, cleaned stale full TTFs, deployed
+  via `dev_deploy` (`b80d6a0…`, new pid, bind mounts 2/2); shell log showed `291 glyphs` loaded
+  and `entering main loop`; `dev_doctor` all checks OK.
+- Terminated the leftover foreground sample game (`com.playos.sample-jungle-cave`, blocking
+  screenshots); `dev_screenshot` then succeeded (1920×1080, 254,540 B, sha256 `01270de9…`).
 - `dev_test suite=smoke` passed (user-picker screenshot + bench: 22.79 fps avg, p50 16 ms,
-  p95 20 ms, CPU 6.99%, 114 frames/5 s); `dev_perf` captured shell RSS 49.9 MB, compositor
-  40.7 MB, overlay 47.9 MB, GPU 42 °C / 800 MHz / 13% busy.
-- Remaining: per-screen parked device screenshots/streams, confirm/toast/reduce-motion via
-  `dev_input`, on-Ally scan timing, real s2idle resume (human wake).
+  p95 20 ms, CPU 6.99%, 114 frames/5 s); `dev_perf`: shell RSS 49.9 MB, compositor 40.7 MB,
+  overlay 47.9 MB, GPU 42 °C / 800 MHz / 13% busy.
+- Device is now offline; remaining work starts once it is reachable again.
 
 **Acceptance criteria:**
-- [x] Current shell build runs on the Ally; devd doctor/smoke suite green.
-- [ ] Screenshot/stream evidence for every parked device screen/state.
-- [ ] Confirm/toast/reduce-motion states exercised via `dev_input`.
+- [x] Current shell build runs on the Ally; devd doctor/smoke suite green (online pass).
+- [ ] Screenshot/stream evidence for every parked device screen/state (current commit build).
+- [ ] Confirm/toast/reduce-motion states exercised via `dev_input`/`dev_config`.
 - [ ] Real suspend/resume verified (or explicitly parked with the human-wake reason).
+- [ ] Reachability park recorded when offline; no debug file, `reduce_motion` or virtual pad
+      left dirty at the end.
 
-**Verification:** deployed sha matches `output/ally` build; `dev_status`/`dev_doctor` OK;
-`dev_test suite=smoke` green; captured screenshots listed with sizes/hashes; `dev_perf`
-recorded; scan timing and resume log entries quoted.
+**Verification:** `dev_status` shows the deployed `shell_sha256` and 2/2 bind mounts;
+`dev_doctor` + `dev_test suite=smoke` green; each captured screen listed with path/hash/OCR
+result; `dev_perf`/timing numbers recorded; device state restored and checklist complete;
+or an explicit `PARKED: ally offline` if the device stays unreachable.
 
-**Gotchas:** Buildroot install does not delete removed assets (old Plex/Ubuntu TTFs stayed in
-the target until cleaned); a foreground game blocks shell screenshots; `dev_input` needs the
-shell in the foreground; `/data/config/shell-debug-screen` is dev-image only; always keep the
-`dev_rollback` path ready; never flash/repartition without explicit user authorization.
+**Gotchas:** the device can be offline/asleep between sessions (probe first, park if
+unreachable); Buildroot install does not delete removed assets (old Plex/Ubuntu TTFs lingered);
+a foreground game blocks shell screenshots (`dev_games terminate` first); debug-screen file is
+dev-image only and requires a shell restart; deleting it + restart returns to normal boot;
+`dev_input destroy` while the shell runs leaves a hung-up fd (restart shell after); `dev_config
+reduce_motion` is per active profile and must be restored; `dev_screenshot` returns only
+metadata/device path — use `dev_stream` or SSH to get bytes; `dev_status`'s `build_info.shell`
+reports the image SHA, not the bind-mounted binary (`shell_sha256` is authoritative).
+
+---
 
 ---
 

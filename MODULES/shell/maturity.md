@@ -258,6 +258,7 @@ Detailed write-ups for each Phase 4 sprint: [`maturity-phase4.md`](maturity-phas
 `TerminateGame` → `GameExited` fix; CI green (`Shell verify` run 53282966015,
 `license-check` run 53282966072). **P4-S3 implemented** — remote CI fixed and green
 (`d8d611b`, `d5f58d4`, refdistro `a96b0af`; runs 53280260090/53280259972). **P4-S2
-implementation-ready + partially executed:** new shell deployed on the Ally (`b80d6a0`),
-doctor + devd smoke suite green, screenshot/perf captured (remaining device states + real
-suspend open). **P4-S4/P4-S5 implementation-ready (reviewed 2027-01-02)**, not yet started.
+implementation-ready + partially executed (readiness re-verified 2027-01-02):** new shell
+deployed on the Ally (`b80d6a0`), doctor + devd smoke suite green, screenshot/perf captured;
+the Ally is currently offline (start with a reachability probe and park if unreachable);
+remaining device states + real suspend open. **P4-S4/P4-S5 implementation-ready (reviewed 2027-01-02)**, not yet started.
