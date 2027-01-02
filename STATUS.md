@@ -24,6 +24,7 @@
 | 178–181 | PlayOSUniverse public web front + playos.dev IA (Lane AA: public read APIs + privacy model, `/account` + `/u/<handle>` profiles, Store app-page Leaderboards/Trophies sections, playos.dev grouped nav + `universe.html`) | specified 2027-01-02 — implementation-ready; S178 operator-gated only for opening `PLAYOS_UNIVERSE_PUBLIC=1` | spec Sprint-178 … Sprint-181 |
 | 182 | Account link eligibility gate + shell account state on local sign-in (Early Bird blocked at `/activate` and by the `playos-account` daemon; `shell_account_refresh()` loads the profile link state at sign-in/System enter — fixes "Not linked although linked") | done 2027-01-02 (`playos-cloud` `d62fb26`, `playos-platform-api` `e1dd504`, `playos-shell` `0f6188d`; BFF live, shell hot-swapped + daemon/libplayos bind-mounted on Ally; permanent dev image pending) | spec Sprint-182 |
 | 183 | Account activation: Early Bird → active Player (admin Accounts tab at `auth.playos.dev/publisher`, accountd `/api/v1/admin/accounts` list/activate, publisher approval also clears `earlybird` → publisher + player, audit migration 0005, `activate-earlybird.sh` bulk script) | specified 2027-01-02 — implementation-ready; no operator gate | spec Sprint-183 |
+| 185 | Local profile ↔ PlayOSUniverse username match on device link (daemon reads the local name from `profiles.json` and rejects `name_mismatch`/`profile_name_unavailable` at link seal + refresh; shell pre-start validation, registration prefill, rename guard; libplayos `-EPERM` mapping; `login_hint`) | specified 2027-01-02 — implementation-ready; no operator gate | spec Sprint-185 |
 | — | Emulation & simulation support (Lane Y) | **roadmap only** 2027-01-02 — no sprint; integration model (D1) and policy decision pending | [emulation-roadmap.md](emulation-roadmap.md), spec `emulation-roadmap.md` |
 | — | **PlayOS Foundation consolidated roadmap** | all tracks/phases/gates 2027-01-02 | [foundation-roadmap.md](foundation-roadmap.md) — one view over spec lanes + device/glibc/emulation/ARM/OS-maturity roadmaps |
 | 159–170 | Lane V OS maturity & polish (Phase 1–3 S159–S168; optional S169–S170) | specified 2027-01-02 — implementation-ready | `playos-memorymap/playos-maturity.md`, `playos-roadmap.md`, spec roadmap Lane V |
@@ -50,7 +51,7 @@ value/dependencies with parallel groups (**G0–G7**):
   with S175; S179 extends S176 `/account`; S181 static site-only).
 - **G4 identity/social/legal code (parallel with G1–G3; shared site files serialize):**
   S151 → S153; S152 → S172; S176 Part B code now (legal wording after S155; email T8 after
-  S151→S153); **S183** account activation (after S182; no operator gate); S155 → S156;
+  S151→S153); **S183** account activation (after S182; no operator gate); **S185** username-match link rule (after S182/S183; no operator gate); S155 → S156;
   S172 after S152-T2..T5.
 - **G5 device programme:** S157 (code early; marks after S155/S153) → S173 (after S157-T3/T4/T6
   + S172 + S156 + S155).
