@@ -1,8 +1,8 @@
 # playos-shell — Phase 2 sprint write-ups
 
 > **scope** detailed write-ups for the six Phase 2 (Wave 2) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-01 (P2-S1 implemented; realigned after P1) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
-> **cost** ~5.3k tokens
+> **last-verified** 2027-01-02 (P2-S1 implemented; P2-S2..S6 realigned after P2-S1) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **cost** ~5.5k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
 [`maturity-phase1.md`](maturity-phase1.md). Every sprint below is a **placeholder write-up**:
@@ -157,7 +157,8 @@ and one display-clipping mechanism.
 - **P2-S2-T1 Stale Settings branch.** Remove the unreachable storage toast branch (or map the
   index to `SCREEN_STORAGE`); keep the hub index mapping and `settings_hub_model` tests aligned.
 - **P2-S2-T2 One placeholder pattern.** Define one presentation for parked surfaces (single
-  wording + action feedback), apply to Media/Network/Profile/Library, and keep the
+  wording + action feedback, delivered through P1-S5 `shell_toast_push()` / shared
+  `ui_chrome` helpers where visual), apply to Media/Network/Profile/Library, and keep the
   `docs/stitch-screen-contract.md` gap register in sync. Implement cheap wins or label honestly.
 - **P2-S2-T3 Clipping unification.** Display clipping is done by the `_clipped` renderer;
   `snprintf` widths cover full field capacity (buffer safety) only. Fix the audited sites and
@@ -191,11 +192,15 @@ and one display-clipping mechanism.
   `screen_developer.c`, `screen_installer.c`, `screen_recovery.c`, `screen_splash.c`,
   `screen_game_detail.c`, `screen_library_view.c`.
 - Per-screen easing/pulsing/scrolling/fades exist independently (e.g. scroll interpolation,
-  focus scale, splash hold+fade, progress spinners).
+  focus scale, splash hold+fade, progress spinners). P2-S1's shared `ui_bar_draw()`/
+  `ui_hold_gauge_draw()`/`ui_modal_begin()` (`ui_chrome.c:136-181`) are immediate (no
+  animation): hold/progress bars report functional state and must stay visible under
+  reduce-motion, while callers' easing/pulse/fade animations respect the flag.
 
 **Work packages:**
 - **P2-S3-T1 Animation inventory.** Enumerate every animation per screen with `file:line`
-  (easing, pulse, scroll, fade, spinner, splash) and record the intended reduce-motion state.
+  (easing, pulse, scroll, fade, spinner, splash; exclude immediate P2-S1 bar/modal drawing)
+  and record the intended reduce-motion state.
 - **P2-S3-T2 Shared motion policy.** Add `shell_motion_enabled(s)` and a factored
   `motion_lerp(s, current, target, k)` (instant when disabled); adopt across all screens from
   the inventory.
@@ -287,7 +292,9 @@ oversized `main()` and update/draw functions.
 - **P2-S5-T3 Split `main()`.** Extract `shell_init(argc, argv)`, `shell_loop(s)` and event
   handlers (input/trusted/screenshot/status) without changing loop order or behaviour.
 - **P2-S5-T4 Split large functions.** Break the named update/draw functions into static
-  sub-functions by section (navigation, actions, draw blocks).
+  sub-functions by section (navigation, actions, draw blocks). P2-S1 already removed modal/bar
+  draw blocks from System/Installer/Recovery/Users/Gallery; split the remaining bodies (current
+  ranges above: `screen_gallery_update`/`screen_users_update` unchanged).
 - **P2-S5-T5 Tests.** Update `test_shell_state`/`test_shell_paths` if signatures move (new
   suites via `add_shell_test()`); add no behaviour change.
 
@@ -319,14 +326,18 @@ token, route logging through the API and tighten compiler flags where feasible.
 - Duplicate token: `UI_FOCUS_SCALE` and `UI_FOCUS_SCALE_MOTION` both `1.05f`
   (`shell_tokens.h:122-123`).
 - Non-API logging: `downloads.c:583-588` `dl_store_log` calls `fprintf(stderr, …)`.
+- P2-S1's shared helpers (`ui_chrome.c:136-181`) centralize modal radius
+  (`UI_CARD_RADIUS_FRAC * 1.8f`) and bar track/fill alphas (0.10/0.30/0.35); these constants
+  and the new `ui_chrome` metrics are tokenization candidates now that they occur once.
 - Compile flags: `-Wall -Wextra -Wno-unused-parameter` (`CMakeLists.txt:339`; `PLAYOS_WERROR`/
   `PLAYOS_SANITIZE` exist since P1-S6); hardcoded pixel bits remain in `render_util.c:255,310`
   (2 px AA margin) and `layout_math.c:17` (24 px HUD floor).
 
 **Work packages:**
 - **P2-S6-T1 Tokens for recurring metrics.** Add named tokens in `shell_tokens.h` for common
-  pill heights, icon sizes, gaps, radii and the topbar cluster; migrate `xmb_ui.c` topbar first,
-  then per-screen passes in waves; record before/after inline counts.
+  pill heights, icon sizes, gaps, radii and the topbar cluster; migrate `xmb_ui.c` topbar first
+  (and the P2-S1 `ui_chrome.c` modal radius/bar alpha constants), then per-screen passes in
+  waves; record before/after inline counts.
 - **P2-S6-T2 Duplicate token.** Remove or alias `UI_FOCUS_SCALE_MOTION`.
 - **P2-S6-T3 Logging.** Replace `dl_store_log`'s `fprintf` with the shared logging API
   (`PLAYOS_LOG_*`); sweep shell sources for other direct `stderr` logging.
