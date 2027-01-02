@@ -5,7 +5,7 @@
 > **last-verified** 2027-01-02 · **source of truth**
 > [`MODULES/compositor/`](../MODULES/compositor/index.md) pages,
 > [`CODE-REVIEW.md`](../CODE-REVIEW.md), `STATUS.md` parked checks, spot-checks of
-> `playos-compositor/src/` · **cost** ~1.0k tokens
+> `playos-compositor/src/` · **cost** ~1.1k tokens
 
 **Verdict: functionally complete and shipping (grade B−).** The session, DRM/KMS ownership,
 foreground state machine, reserved-button interception, GPU discovery, display policy and OSK
@@ -31,6 +31,7 @@ check and an event loop/state machine with no CI tests.
 | COMP-04 | Low | open | `fprintf(stderr)` bypasses the logging layer in several files; `trusted_client.c` logs an fd as "pid". |
 | COMP-05 | Low | open, confirmed | `PLAYOS_BACKEND` maps only `wayland`/`drm` (`main.c:14-18`); `nested` and typos silently become headless (repo AGENTS.md still documents `nested`). |
 | COMP-07 | Low | open | Extra globals (`g_compositor`, `diag_logfile`/`diag_initialized`) break the one-state-struct convention. |
+| COMP-08 | Medium | open, confirmed | **xdg-toplevel fullscreen state not advertised.** `game-window-contract.md` tells clients to call `xdg_toplevel_set_fullscreen`, but the compositor only sends output-size `set_size`; SDL/raylib therefore report `SDL_WINDOW_FULLSCREEN` false despite an output-sized surface (Taisei needed a patch; S148 workaround). Add the fullscreen configure state for the game role (spec + test). |
 
 ## Completeness
 
@@ -52,5 +53,8 @@ Gaps are security enforcement, tests and documentation.
   and add unit tests for state transitions, IPC JSON parsing and first-frame rule.
 - **compositor: backend/config hygiene** — reject unknown `PLAYOS_BACKEND` values with a clear
   error instead of silent headless; route stderr prints through the logging layer.
+- **compositor: advertise xdg fullscreen state for game surfaces** — send the xdg-toplevel
+  fullscreen configure state (and update `game-window-contract.md` + tests) so SDL/raylib
+  games see true fullscreen; coordinate with `sdk: playos_sdl parity` / `session --size`.
 
 See [`MATURITY/README.md`](README.md) · OS review [`playos-maturity.md`](../playos-maturity.md).

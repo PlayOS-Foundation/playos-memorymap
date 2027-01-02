@@ -92,9 +92,17 @@ architecture.
   compositor state machine and headless/nested tests are not run in CI (`compositor` COMP-03);
   samples have no behavioural lifecycle test; `sync-playos-protocol.sh --check` and
   `check-large-deletions.sh` are not wired into CI.
+- **SDK build gates / evidence:** SDK build scripts do not fail on a non-musl binary and
+  `build-device.sh` only warns on a missing `bin/game` (`MATURITY/sdk.md` SDK-01); PR CI
+  (`sdk-verify.yml`) validates CLI/docs/manifests without an exported SDK — exported-SDK
+  `smoke.sh`/template builds run only in release/dev-release workflows (SDK-02); Rust/Zig FFI
+  starters are parked by `check-ffi-starters.sh` (SDK-03); agent surface and asset/acceptance
+  lack a recorded on-device pass; the local host suite ran 224 tests with 1 failure
+  (real-session acceptance expects 1280×720 while the compositor nested output floors at
+  1920×1080, `cee1811` — SDK-09); S131 optional/unshipped. Module page/SDK docs carry stale
+  pin/template/date claims (SDK-06).
 - **Coverage / evidence:** only one device profile hardware-validated (`device-profiles`);
-  SDL3 path has one port and parked audio/controller/soak checks; S131 optional/unshipped;
-  Rust/Zig FFI starters never compiled; agent surface lacks an on-device acceptance pass.
+  SDL3 path has one port and parked audio/controller/soak checks.
 - **Documentation freshness:** module pages for init/runtime/platform-api/compositor/refdistro/
   samples/tools predate December/January sprints (stale line counts, test counts, ABI versions,
   sample/package counts, new embedded programs) — a module-page refresh sprint placeholder is

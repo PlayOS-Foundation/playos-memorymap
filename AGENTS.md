@@ -69,9 +69,10 @@ for the sprint number or the `G-###` from `INTENTS.md`.
 | `ARCHITECTURE.md` | system context, boot, game lifecycle, IPC, storage, updates, build — mermaid | ~2.6k | 2026-12-24 |
 | `MODULES/` | one page per code repo: boundaries, entry points, interfaces, invariants, gaps; cross-cutting pages include `device-profiles.md`, `sdl3-porting.md` and `sdk/{index,current-state,target-design}.md` | ~1.5k each | 2026-12-24 (sdk 2026-12-28) |
 | `CODE-REVIEW.md` | quality grades, cross-cutting defects, ranked fixes | ~3.3k | 2026-12-24 (counts; snapshot body 2026-11-12) |
-| `MATURITY/` | maturity review index + lightweight per-module reviews (2027-01-02: init, compositor, platform-api, runtime, refdistro, samples, tools, sdk, device-profiles, sdl3-porting) with sprint placeholders; OS review `playos-maturity.md`, shell `MODULES/shell/maturity.md` | ~0.8k–1.5k each | 2027-01-02 |
+| `MATURITY/` | maturity review index + lightweight per-module reviews (2027-01-02: init, compositor, platform-api, runtime, refdistro, samples, tools, sdk, device-profiles, sdl3-porting; sdk review 2.4k) with sprint placeholders; OS review `playos-maturity.md`, shell `MODULES/shell/maturity.md` | ~0.8k–2.4k each | 2027-01-02 |
 | `playos-maturity.md` | OS maturity review, completeness snapshot, evidence and proposed polish sprints S159+ | ~3.7k | 2027-01-02 |
-| `playos-roadmap.md` | PlayOS maturity/polish roadmap in three phases + module polish sprint placeholders | ~2.8k | 2027-01-02 |
+| `playos-roadmap.md` | PlayOS maturity/polish roadmap in three phases + module polish sprint placeholders | ~3.1k | 2027-01-02 |
+| `sdk-roadmap.md` | PlayOS SDK maturity roadmap in four phases + bundled-framework policy + sprint placeholders (placeholders only) | ~2.4k | 2027-01-02 |
 | `arm-roadmap.md` | ARM64 device support initial roadmap: verdict, triggers, phases A0–A6, effort, hardware, risks | ~3.2k | 2027-01-02 |
 | `glibc-guest-runtime-roadmap.md` | glibc guest runtime: musl-only system, runtime package + compat root + SDK profile, phases G0–G6, effort, risks | ~2.7k | 2027-01-02 |
 | `emulation-roadmap.md` | emulator/simulator support roadmap: legal floor, D1 integration model open, waves E0–E3, enablers, effort, gates | ~2.7k | 2027-01-02 |

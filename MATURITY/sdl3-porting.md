@@ -4,7 +4,7 @@
 > porting path and the Taisei worked example · **last-verified** 2027-01-02 ·
 > **source of truth** [`MODULES/sdl3-porting.md`](../MODULES/sdl3-porting.md),
 > `MODULES/sdk/index.md`, `STATUS.md` parked checks, `playos-tools/` spot-checks ·
-> **cost** ~0.7k tokens
+> **cost** ~0.8k tokens
 
 **Verdict: narrow, honest lane — mature as a worked example, lightly proven as a generic path.**
 S104–S108 shipped the SDL3 framework/bridge and one real port (Taisei v1.4.6), but a single
@@ -46,5 +46,8 @@ port backs the checklist and on-device audio/controller/soak checks remain parke
   soak and production-image boot for an SDL3 game; close §Parked 23/26 where possible.
 - **sdl3: emulator input verification** — verify SDL3 input path in the emulator profile and
   document the limitation or fix.
+- **sdl3: playos_sdl parity follow-through** — track the SDK placeholder for bridge rumble,
+  controller identity/hotplug and the compositor fullscreen-state placeholder; update
+  `docs/sdl3-porting.md` and the parked audio/controller checks.
 
 See [`MATURITY/README.md`](README.md) · OS review [`playos-maturity.md`](../playos-maturity.md).

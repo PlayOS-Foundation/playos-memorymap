@@ -4,7 +4,7 @@
 > phases, plus proposed module-level polish sprint **placeholders** (2027-01-02) ·
 > **last-verified** 2027-01-02 · **source of truth** `playos-spec/src/sprints/Sprint-159.md` … `Sprint-170.md`;
 > evidence in [`playos-maturity.md`](playos-maturity.md) and [`MATURITY/`](MATURITY/README.md),
-> shipped/gated tracks in `playos-spec/src/sprints/roadmap.md` · **cost** ~2.8k tokens
+> shipped/gated tracks in `playos-spec/src/sprints/roadmap.md` · **cost** ~3.1k tokens
 
 > **Status: specified 2027-01-02 in `playos-spec`** — sprint docs S159–S170 are written,
 implementation-ready, implementation not started. The existing operator/legal-gated queue
@@ -73,6 +73,8 @@ reviews behind the sprint placeholders in the last section.
 **Placeholders only — no sprint documents are written and no `playos-spec` sprint IDs are
 allocated.** Each comes from the 2027-01-02 per-module reviews in [`MATURITY/`](MATURITY/README.md);
 promote a placeholder to a real sprint (`playos-spec/src/sprints/Sprint-NNN.md`) when scheduled.
+The SDK placeholders below are expanded into phases, ordering and gates in
+[`sdk-roadmap.md`](sdk-roadmap.md).
 
 | Module (review) | Placeholder sprint | One-line scope |
 |---|---|---|
@@ -82,6 +84,7 @@ promote a placeholder to a real sprint (`playos-spec/src/sprints/Sprint-NNN.md`)
 | [compositor](MATURITY/compositor.md) | compositor: trust boundary enforcement | `SO_PEERCRED` gid check at `playos_manager_bind`, stale docblocks, tests (G-036) |
 | [compositor](MATURITY/compositor.md) | compositor: state-machine test coverage | register headless/nested tests with `add_test`; state machine/IPC parser tests |
 | [compositor](MATURITY/compositor.md) | compositor: backend/config hygiene | reject unknown `PLAYOS_BACKEND`; route stderr through logging layer |
+| [compositor](MATURITY/compositor.md) | compositor: advertise xdg fullscreen state for game surfaces | send xdg-toplevel fullscreen configure state for the game role per game-window-contract; spec + test; fixes SDL/raylib `SDL_WINDOW_FULLSCREEN` |
 | [platform-api](MATURITY/platform-api.md) | platform-api: ABI and build hygiene | touch prototypes inside `extern "C"`, `-Wall -Wextra`, C++ header smoke test |
 | [platform-api](MATURITY/platform-api.md) | platform-api: storage durability | `fsync` in atomic write or correct the crash-safety contract |
 | [platform-api](MATURITY/platform-api.md) | platform-api: IPC reply parsing | frame magic/length validation instead of substring match |
@@ -97,9 +100,15 @@ promote a placeholder to a real sprint (`playos-spec/src/sprints/Sprint-NNN.md`)
 | [tools](MATURITY/tools.md) | sdk: ABI gate | fail device/emulator builds on non-musl ELF interpreter (TOOLS-01) |
 | [tools](MATURITY/tools.md) | tools: CI guards and id parsing | wire protocol-sync + large-deletion guards, Python `GAME_ID` parse, fail missing `bin/game` |
 | [tools](MATURITY/tools.md) | tools: module page refresh | sync ABI/commands/templates/CI facts (close TOOLS-08/03) |
-| [sdk](MATURITY/sdk.md) | sdk: truth refresh and FFI closure | refresh pin/counts, compile Rust/Zig starters, on-device agent re-baseline |
-| [sdk](MATURITY/sdk.md) | sdk: S131 decision | promote crash diagnostics/support bundles or formally park it |
+| [sdk](MATURITY/sdk.md) | sdk: ABI gate and build-script correctness | fail non-musl binaries/missing `bin/game` in build scripts; safe `GAME_ID` parse |
+| [sdk](MATURITY/sdk.md) | sdk: exported-SDK PR CI smoke | cached exported SDK runs `smoke.sh`/template matrix; wire orphan guards + doc check |
+| [sdk](MATURITY/sdk.md) | sdk: FFI and template closure | compile/link Rust + Zig starters, prove 9-template build matrix in CI |
+| [sdk](MATURITY/sdk.md) | sdk: playos_sdl parity (rumble, controller identity/hotplug) | wire SDL virtual-joystick `Rumble`/`RumbleTriggers` → `playos_input_*`, vendor/product/name from `PlayOSControllerInfo`, generation hotplug |
+| [sdk](MATURITY/sdk.md) | sdk: framework policy and decision guide | document optional raylib/SDL3/raw-GL choice matrix, pinned-framework policy, no-new-engines rule (S174 for glibc games) |
+| [sdk](MATURITY/sdk.md) | sdk: truth refresh | sync SDK module pages/docs/AGENTS (pin, version, template/MCP/doc counts, dates) |
+| [sdk](MATURITY/sdk.md) | sdk: session/acceptance size alignment | reconcile compositor 1920×1080 nested floor with `session --size` + S139 expectation (SDK-09) |
 | [sdk](MATURITY/sdk.md) | sdk: on-device acceptance pass | record context/explain/mcp, session `--screenshot`, asset/locale, pixel baseline |
+| [sdk](MATURITY/sdk.md) | sdk: S131 decision | promote crash diagnostics/support bundles or formally park it |
 | [device-profiles](MATURITY/device-profiles.md) | device-profiles: cross-device verification | build/boot/exercise `generic-desktop` + `asus-ultrabook`; record evidence |
 | [device-profiles](MATURITY/device-profiles.md) | device-profiles: conformance CI smoke | per-profile `playos device check`/schema validation; link S157 registry flow |
 | [device-profiles](MATURITY/device-profiles.md) | device-profiles: parked-check closure | close/re-park §Parked 19/22; refresh page to 2027-01 |

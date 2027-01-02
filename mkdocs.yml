@@ -119,7 +119,9 @@ nav:
       - refdistro: MATURITY/refdistro.md
       - samples: MATURITY/samples.md
       - tools: MATURITY/tools.md
-      - sdk: MATURITY/sdk.md
+      - sdk:
+          - Maturity review: MATURITY/sdk.md
+          - Roadmap: sdk-roadmap.md
       - device-profiles: MATURITY/device-profiles.md
       - sdl3-porting: MATURITY/sdl3-porting.md
   - Modules:
