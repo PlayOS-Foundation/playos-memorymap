@@ -1,8 +1,8 @@
 # playos-shell — Phase 2 sprint write-ups
 
 > **scope** detailed write-ups for the six Phase 2 (Wave 2) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P2-S1/P2-S2/P2-S3 implemented; P2-S4..S6 realigned after P2-S3) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
-> **cost** ~9.5k tokens
+> **last-verified** 2027-01-02 (P2-S1/P2-S2/P2-S3 implemented; P2-S4 implementation-ready; P2-S5..S6 realigned after P2-S3) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **cost** ~10.0k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
 [`maturity-phase1.md`](maturity-phase1.md). Every sprint below is a **placeholder write-up**:
@@ -409,51 +409,71 @@ session/device screenshots of Home, Media, Users and Splash with reduce-motion o
 
 ## P2-S4 — Screen registry and dispatch table
 
-**Goal:** replace the ~8 parallel dispatch lists in `main.c` with one screen descriptor table so
-adding a screen touches one place.
+**Goal:** one descriptor registry (`src/shell_screens.[ch]` + `.def`) replaces `main.c`'s eight
+per-screen lists; lookups drive dispatch; guard + metadata test.
+**Status:** placeholder — **implementation-ready (reviewed 2027-01-02)**; not scheduled.
+**Sequencing:** after P2-S3; before P2-S5.
 
-**Evidence:**
-- Eight parallel lists in `main.c` (current after P1): scene names `:77-106`;
-  `shell_switch_screen` enter switch `:1092-1117` (function `:1082-1118`); update dispatch
-  `:1999-2024`; draw dispatch `:2091-2116`; `hud_owns` chain `:2120-2152`; busy predicates
-  `:2034-2063` (P1-S5 added gallery confirm); `topbar_section_for_screen` `:998-1008`;
-  debug-route `strcmp` chain `:1203-1394`.
-- `tools/check-screen-wiring.sh` (registered as CMake test at `CMakeLists.txt:554`) is the only
-  guard: for each enum screen it resolves the main.c enter/update/draw cases, verifies the
-  prototype/definition, `shell_perf_scene()` mapping and debug route, and checks every
-  `struct shell_*_state` reset hook; wiring 24 enum screens currently.
-- Adding a screen (e.g. SCREEN_STORAGE in S140) requires edits in all these lists.
-- P2-S3 added the pure `motion` module/suite and `shell_motion_enabled()` inline in
-  `include/shell.h`; no new screen or dispatch list changed. The table's busy callbacks must
-  keep the P2-S3 reduce-motion return-false behaviour (`screen_home_busy`/`screen_media_busy`/
-  `screen_users_busy`).
+**Evidence (2027-01-02):**
+- `main.c` lists: scene `:77-106`; topbar `:998-1008`; enter `:1082-1118` (`:1093-1116`);
+  update `:1999-2024`; draw `:2091-2116`; `hud_owned` `:2120-2152` (16 screens, 8 NULL); busy
+  `:2034-2063` (Trophies/Leaderboard/Home/Media/Users + `screen_settings_wants_full_rate`;
+  global `shell_store_busy`/probes/update stay); debug chain `:1203-1394`.
+- `enum playos_screen` (`include/shell.h:43-68`, 24 values, no sentinel); prototypes
+  `shell.h:469-716`; `check-screen-wiring.sh` (CMake `:554`) guards wiring + reset hooks;
+  24 screens.
+- Debug override keeps stateful presets (`:1203-1394`): `downloads`, `store-detail`,
+  `store-downloads` origin, `users/login`, `settings` + 6 tabs, `recovery`,
+  `detail/game_detail`, `games_search`/`games_nomatch`, `installer_confirm`,
+  `recovery_logs`/`recovery_confirm`.
+- P2-S3 added `motion` module/suite + `shell_motion_enabled()`; dispatch unchanged; busy hooks
+  stay reduce-motion-gated. New `screen_registry` suite → `ctest` 37/37, flags 36.
 
-**Work packages:**
-- **P2-S4-T1 Descriptor table.** Define `struct shell_screen_desc` (`id`, `name`, `scene`,
-  debug aliases, `enter`/`update`/`draw`, `hud_owns`, `busy` (nullable; only screens with a
-  busy hook), `topbar_section`) and a single `k_shell_screens[]` table (new
-  `src/shell_screens.c` or in `main.c`).
-- **P2-S4-T2 Lookup-based dispatch.** Replace every switch/if-chain with lookups:
-  `shell_screen_desc(id)`, name/debug-alias lookup, and table-driven calls for
-  enter/update/draw/hud_owns/busy.
-- **P2-S4-T3 Wiring guard update.** Update `check-screen-wiring.sh` to validate the table
-  (every enum row exists, unique names/aliases, handlers/reset present) and keep it a ctest.
-- **P2-S4-T4 Tests.** Add a host test for the pure descriptor metadata
-  (id/name/scene/aliases/topbar completeness/uniqueness, no raylib) via `add_shell_test()`, in
-  addition to the script check for handler/reset completeness.
+**Decisions locked:**
+1. **Registry.** `src/shell_screens.def` is the single row list: `SHELL_SCREEN(id, "name",
+   topbar, enter, update, draw, hud, busy)` + `SHELL_SCREEN_ALIAS("alias", SCREEN_X)`.
+   `shell_screens.c` expands it to `k_shell_screens[]` (`struct shell_screen_desc { id, name,
+   topbar_section, enter, update, draw, hud_owns, busy }`) and `k_shell_screen_aliases[]`; the
+   test expands `.def` metadata-only. Add `SCREEN_COUNT` sentinel to the enum (lookup bound;
+   guard excludes it).
+2. **Fields.** `name` = canonical PERF scene + debug name (all scene strings are debug names); `topbar_section` (Media 1, Network 2, Profile 3, Settings 4, System -1, else 0);
+   `hud_owns` 16 screens (`main.c:2120-2152`), NULL for Game Detail/About/Time/Gallery/
+   Recovery/Installer/Users/Storage; `busy` Home/Media/Users/Trophies/Leaderboard/Settings
+   (`screen_settings_wants_full_rate`), else NULL; `shell_store_busy`/probes/update/
+   `screen_splash_busy` stay global.
+3. **API/dispatch.** Add `shell_screen_desc(id)` (bounds-checked),
+   `shell_screen_lookup_debug(name)` (canonical + plain aliases), `shell_screen_scene(id)` (NULL
+   unknown), `shell_screen_topbar_section(id)` (0 default),
+   `shell_screen_enter/update/draw/hud_owns/busy(s)`; delete `shell_perf_scene()`/
+   `topbar_section_for_screen()`. `shell_switch_screen()` keeps pre-enter writes then calls row
+   `enter`; update/draw switch become lookups (splash/topbar/suspended guards, Users
+   status-bar exception unchanged); busy/hud use row hooks. `shell_debug_screen_override()` runs
+   presets first, then table lookup; unknown warns; debug comment updated.
+4. **Guard/tests.** `check-screen-wiring.sh` parses `.def`: one row per enum, unique
+   names/aliases, valid alias ids, handler prototypes+definitions, non-NULL hud/busy prototypes,
+   reset hooks. New `tests/test_screen_registry.c`
+   (`add_shell_test(screen_registry ...)`, `shell.h` + `.def`, no raylib): `count ==
+   SCREEN_COUNT`, ids 0..n-1, unique names/aliases, alias/name disjoint, topbar in {-1,0..4}, hud/busy NULLs.
 
-**Acceptance criteria:**
-- [ ] One table row per enum screen; adding a screen is one table edit plus its module; the
-      wiring guard catches omissions.
-- [ ] No per-screen switch/if-chain remains for scene/enter/update/draw/debug/hud_owns/busy.
-- [ ] Behaviour identical: all debug routes resolve; `screen_wiring` and all host suites pass.
-- [ ] `ctest` 36/36, zero warnings.
+**Work packages (not started):** T1 registry + `.def` + `SCREEN_COUNT`; T2 rewire dispatch in
+`main.c`; T3 update `check-screen-wiring.sh`; T4 `screen_registry` suite + AGENTS/memory-map
+counts.
 
-**Risk:** behaviour drift from mechanical dispatch changes — do it in one change set with the
-wiring guard updated in lock-step and a debug-screen smoke pass.
+**Acceptance criteria:** one `.def` row per enum (new screen = enum + row + module; guard
+catches missing/dups); no per-screen switch left for scene/topbar/enter/update/draw/plain-debug/
+hud/busy; all debug names resolve as before; `test_screen_registry` passes; `ctest` 37/37,
+wiring OK (24), flag audit OK (36), zero warnings.
 
----
+**Verification:** clean + `PLAYOS_WERROR=ON` build; `ctest` 37/37; wiring/flag guards; debug
+smoke (home/detail/settings/recovery/users/unknown) + PERF scene check.
 
+**Gotchas:** keep switch state writes before enter; splash stays outside the
+table; keep `shell_store_busy` global (per-screen wrappers differ); preset canonical names
+(`users`/`settings`/`recovery`/`game_detail`/`store_detail`/`store_downloads`) precede lookup;
+test needs only `shell.h` + `.def`.
+
+**Risk:** mechanical swap — land with guard+tests; debug smoke. **Required repositories:**
+`playos-shell`, `playos-refdistro` (pin), `playos-memorymap`.
 ## P2-S5 — State ownership and `main.c` decomposition
 
 **Goal:** restore the "one mutable state struct" invariant where practical and split the
