@@ -397,15 +397,15 @@ reports the image SHA, not the bind-mounted binary (`shell_sha256` is authoritat
 ---
 
 **Residual parked / follow-ups after close-out (2027-01-02):**
-- **ext4-mount variant on the Ally** — `unsupported` and `error` states are verified
-  (reversible header tests on the healthy 512 GB card); real ext4 mounting still needs a
-  healthy formattable card (the old 8 GB card formatted ext4 then failed to initialise on
-  dying media). Tracked in `playos-spec` Sprint-140.
-- **`playos-devd` `config`/`config_set` envelope mismatch** — devd reads/writes the raw
-  settings file root while the shell uses the crc-wrapped `playos-store` `data` payload, so
-  `dev_config` profile keys are ignored; follow-up fix in `playos-devd`.
-- **`installer_confirm` debug preset race** — the async disk probe overwrites the debug
-  preset's synthetic 1-disk confirm state (identical capture to `installer`); debug-only.
+- **ext4-mount variant** — QEMU ext4 now verified 2027-01-02 (`qemu-boot-check.sh --sdcard`
+  with an ext4 image: `removable state=mounted device=/dev/mmcblk0 fs=ext4 label=PLAYOSEXT`);
+  the **Ally physical ext4 card** remains parked (needs a healthy formattable card — the old
+  8 GB card formatted ext4 then failed to initialise on dying media). `unsupported` and
+  `error` states are verified on the Ally via reversible header tests.
+- **`playos-devd` `config`/`config_set` envelope mismatch** — fixed in refdistro `d5a9f97`
+  (devd now reads/writes the `playos-store` `data` payload and recomputes the CRC32).
+- **`installer_confirm` debug preset race** — fixed in `playos-shell` `c4a4d9c` (debug
+  override invalidates the pending async disk probe generation).
 - **S2idle Wi‑Fi L2 follow-up** — a second wake recovered DHCP in 10.6 s but the station was
   TX-only until a manual reconnect; fixed in `playos-init` `8fca4c7` (gateway ARP probe after
   resume, stack restart on failure, gotcha G-063).
@@ -478,13 +478,11 @@ P3-S4 and P3-S5.
   re-ran `PlayOS Device Test` (`workflow_dispatch` run
   [53287282414](https://github.com/PlayOS-Foundation/playos-refdistro/actions/runs/53287282414)):
   **success** (preflight, smoke suite, artifact scan/upload).
-- Residual risks (documented, not blocking): shell-verify checks out dependency `main`
-  branches instead of `versions.lock` pins, so an upstream `main` regression can fail shell CI
-  independently of shell changes; `actions/checkout@v4`/`upload-artifact@v4` emit Node 20
-  deprecation annotations (non-fatal); the self-hosted device-test workflow has no explicit
-  offline-device park (a device reboot offline makes the schedule red rather than skipped);
-  image build workflows remain manual (`workflow_dispatch`/tags). The device currently reports
-  shell sha `7ab93063…` with no bind mounts after the reboot — P4-S2 should redeploy.
+- Residual risks (re-verified 2027-01-02): shell-verify dependency checkouts now resolve
+  `versions.lock` pins (`playos-shell` `c4a4d9c`); the self-hosted device-test workflow now
+  parks cleanly when the Ally is unreachable (`playos-refdistro` `d5a9f97`); `checkout@v4`/
+  `upload-artifact@v4` still emit non-fatal Node 20 deprecation annotations (GitHub forces them
+  onto Node 24); image build workflows remain manual by design (`workflow_dispatch`/tags).
 
 ---
 
