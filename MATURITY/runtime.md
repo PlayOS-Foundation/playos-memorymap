@@ -34,11 +34,9 @@ client defects (leak, error-reply-as-success) and JSON-escaping debt remain.
 Feature surface is complete for trusted control, verification and the shared store; no missing
 protocol/API capability. Gaps are robustness/leak fixes and test coverage of error paths.
 
-## Stale claims to refresh in [MODULES/runtime/](../MODULES/runtime/index.md)
+## Page refresh (2027-01-02)
 
-- `trusted_control.c` is ~1461 lines (page says ~749).
-- Test count is 8 files (page says 2 tests); page `last-verified` 2026-12-24.
-- RT-07 (header naming) is resolved.
+- [MODULES/runtime/](../MODULES/runtime/index.md) refreshed: `trusted_control.c` ~1.4k lines, 8 host test files, `last-verified` 2027-01-02.
 
 ## Proposed polish sprints (placeholders — no sprint doc yet)
 

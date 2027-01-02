@@ -3,7 +3,7 @@
 > **scope** index of per-module and OS-level maturity reviews and their polish roadmaps ·
 > **last-verified** 2027-01-02 · **source of truth** the linked review pages plus
 > `playos-spec/src/sprints/roadmap.md` (Lanes V/W and the current queue) ·
-> **cost** ~1.1k tokens
+> **cost** ~1.2k tokens
 
 A maturity review looks at one module (or the OS as a whole), records evidence from the tree
 and from parked checks, prioritizes the gaps, and proposes the polish/maturity sprints that
@@ -21,7 +21,7 @@ close them. It complements [`CODE-REVIEW.md`](../CODE-REVIEW.md) (is the code he
 ## Per-module pages
 
 Every module now has a lightweight maturity review written 2027-01-02 (verdict, evidence,
-findings table, completeness, stale-claims list and proposed polish-sprint placeholders);
+findings table, completeness, page-refresh note and proposed polish-sprint placeholders);
 the shell has the full phased review + sprint write-ups. Proposed sprint placeholders are
 listed per module and consolidated in [`playos-roadmap.md`](../playos-roadmap.md) — they are
 names/scopes only, no sprint documents are written yet.
@@ -35,7 +35,7 @@ names/scopes only, no sprint documents are written yet.
 | runtime — protocol + trusted client | [`runtime.md`](runtime.md) | C correct-on-wire; leak + error leak | [`MODULES/runtime/`](../MODULES/runtime/index.md) |
 | refdistro — image and services | [`refdistro.md`](refdistro.md) | B mature; RD-01 Critical installer bug | [`MODULES/refdistro/`](../MODULES/refdistro/index.md) |
 | samples — reference games | [`samples.md`](samples.md) | B− 21 samples; lifecycle/warnings open | [`MODULES/samples/`](../MODULES/samples/index.md) |
-| tools — SDK and tooling | [`tools.md`](tools.md) | B coverage broad; stale page, musl ABI gate + CI guards missing | [`MODULES/tools/`](../MODULES/tools/index.md) |
+| tools — SDK and tooling | [`tools.md`](tools.md) | B coverage broad; page refreshed; musl ABI gate + CI guards missing | [`MODULES/tools/`](../MODULES/tools/index.md) |
 | sdk — cross-cutting developer experience | [`sdk.md`](sdk.md) · roadmap [`sdk-roadmap.md`](../sdk-roadmap.md) | B complete through S139; ABI gate, exported-SDK CI, FFI unverified, S131 unshipped, SDK-09 size-contract test failure | [`MODULES/sdk/index.md`](../MODULES/sdk/index.md) |
 | device-profiles — cross-cutting | [`device-profiles.md`](device-profiles.md) | implemented; 1/3 profiles HW-validated | [`MODULES/device-profiles.md`](../MODULES/device-profiles.md) |
 | sdl3-porting — cross-cutting | [`sdl3-porting.md`](sdl3-porting.md) | worked example; one port, device checks parked | [`MODULES/sdl3-porting.md`](../MODULES/sdl3-porting.md) |

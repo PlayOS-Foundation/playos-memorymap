@@ -4,11 +4,12 @@
 > `playos` CLI, templates, packaging/store tooling, dev tooling) · **last-verified** 2027-01-02 ·
 > **source of truth** [`MODULES/tools/`](../MODULES/tools/index.md) pages,
 > [`CODE-REVIEW.md`](../CODE-REVIEW.md), `STATUS.md` parked checks, spot-checks of
-> `playos-tools/` · **cost** ~0.9k tokens
+> `playos-tools/` · **cost** ~1.0k tokens
 
-**Verdict: broad coverage, stale module page (grade B).** S93/S95/S130/S137–S139/S154 landed a
-large tooling surface (CLI, packaging, templates, docs, CI) that the 2026-12-24 module page
-predates. The main functional gap is that the SDK build scripts still do not enforce the musl ABI.
+**Verdict: broad coverage (grade B), page refreshed 2027-01-02.** S93/S95/S130/S137–S139/S154
+landed a large tooling surface (CLI, packaging, templates, docs, CI); the module page and issues
+register are now synced to `playos-tools` `912cbe2`. The main functional gap is that the SDK build
+scripts still do not enforce the musl ABI.
 
 ## Shipped / evidence
 
@@ -40,11 +41,9 @@ predates. The main functional gap is that the SDK build scripts still do not enf
   smoke/bench/crash validity remains parked on the device (§Parked 22g/26).
 - SDK export/desktop profile wiring is documented and exercised in CI (`sdk-verify.yml`).
 
-## Stale claims to refresh in [MODULES/tools/](../MODULES/tools/index.md)
+## Page refresh (2027-01-02)
 
-- Page claims libplayos 0.3.0 — now 0.13.0; TOOLS-08 (packaging/templates missing) obsolete.
-- TOOLS-03 "no CI" half outdated (CI exists since S93/S130/S154); several subpages
-  `last-verified` 2026-12-24.
+- [MODULES/tools/](../MODULES/tools/index.md) + [issues.md](../MODULES/tools/issues.md) refreshed: libplayos 0.13.0, CLI/templates/docs/CI facts added, TOOLS-01/03/04/06 line numbers updated, TOOLS-08 marked obsolete/fixed, `last-verified` 2027-01-02.
 
 ## Proposed polish sprints (placeholders — no sprint doc yet)
 

@@ -1,12 +1,15 @@
-# playos-tools — SDK profiles and the two shared utilities
+# playos-tools — SDK, `playos` CLI and shared utilities
 
 > **module** `playos-tools` · **install** nothing · **language** POSIX shell + CMake/pkg-config
-> scaffolding, no compiled code · **last-verified** 2026-12-24 ·
-> **contract** `playos-spec/src/platform-api.md`, `build-guide.md` · **cost** ~1k tokens
+> scaffolding, no compiled code · **last-verified** 2027-01-02 ·
+> **contract** `playos-spec/src/platform-api.md`, `build-guide.md` · **cost** ~2.0k tokens
 
 ## What it is
 
-The developer-facing toolchain glue. Since Sprint 57 the SDK is layered: Platform Core
+The developer-facing toolchain glue (`playos-tools` HEAD/pin `912cbe2`): `sdk/bin/playos` +
+`sdk/py/playos_cli` (stdlib Python CLI), 9 templates, 26 `playos` commands, an 18-tool SDK MCP
+server, `.gpk`/store/publish/delta tooling, 17 docs, `playos-dev` CLI/MCP and the protocol
+sync/deletion guards. Since Sprint 57 the SDK is layered: Platform Core
 (`sdk/include`, `sdk/lib`, `sdk/pkgconfig`, `sdk/share/wayland-protocols`, toolchain) plus
 optional frameworks (`sdk/frameworks/raylib/{include,lib,pkgconfig}` for device and
 `frameworks/raylib/desktop` for host). `sdk/scripts/build-{device,desktop,emulator}.sh`
@@ -102,7 +105,7 @@ Stateless scripts.
    `playos-runtime/protocols/playos-v1.xml`.
 2. Device binaries are musl-linked (`ld-musl-x86_64.so.1`), never glibc.
 3. One `game.c` builds for all three profiles — no source forks.
-4. ABI frozen at `PLAYOS_API_VERSION 1`, `libplayos.so.0`, version 0.3.0.
+4. ABI frozen at `PLAYOS_API_VERSION 1`, `libplayos.so.0`, version 0.13.0.
 5. Generated SDK payloads are never committed.
 
 ## Traps and known gaps

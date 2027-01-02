@@ -1,9 +1,9 @@
 # playos-refdistro — the image, and the services that live in it
 
 > **module** `playos-refdistro` · **language** GNU Make + Buildroot configs + C99 (embedded
-> services) + shell · **install** the OS image itself · **last-verified** 2026-12-24 ·
+> services) + shell · **install** the OS image itself · **last-verified** 2027-01-02 ·
 > **contract** `playos-spec/src/build-guide.md`, `partition-layout.md`, ADR-0010, ADR-0012 ·
-> **cost** ~2k tokens
+> **cost** ~2.3k tokens
 
 ## What it is
 
@@ -86,6 +86,10 @@ graph TD
 | `src/playos-update-fetch/` | `playos-update-fetch` | HTTP download helper for internet updates (S23.3) | only process with libcurl; init speaks policy over control.sock |
 | `src/playos-boot/` | boot manager | frozen PlayOS boot manager / A/B selector (ADR-0016) | host-testable `boot_logic.c` |
 | `src/playos-raylib/`, `src/playos-lvgl/` | library packages | pinned raylib 6.0 (+ GL43 variant) + LVGL config | wrappers, not sources |
+| `src/playos-bt/` | `/usr/bin/playos-bt` | Bluetooth bridge (S99/ADR-0025) | private trusted D-Bus + BlueZ |
+| `src/playos-account/` | `/usr/bin/playos-account` (in `playos-cloud/daemon`) | PlayOSUniverse account daemon (S101/S182) | links playos-cloud accountd |
+| `src/playos-cloud/` | symlink to `playos-cloud` | cloud/account daemon sources | package `playos-account` |
+| `src/playos-sdl3/` | library package | SDL3 3.4.20 framework runtime (S104) | shared libSDL3.so.0 + closure |
 
 ## Key files
 
@@ -94,7 +98,7 @@ graph TD
 | `Makefile` | every target; dircleans local packages before each build |
 | `versions.lock` | full-SHA pins: Buildroot, kernel, every component, raylib |
 | `br2-external/configs/*.defconfig` | qemu, ally, ally-production, intel, emulator |
-| `br2-external/package/*/` | one `.mk` + `Config.in` per package (16 PlayOS packages) |
+| `br2-external/package/*/` | one `.mk` + `Config.in` per package (21 PlayOS packages) |
 | `br2-external/board/common/rootfs-overlay/` | udev rules, `/etc/group`, dhcpcd, firmware, thermal |
 | `br2-external/board/ally/` | `linux.config`, `post-build.sh` (prod lint), `users-table.txt`, `asound.conf` |
 | `scripts/` | image assembly, QEMU checks, flash, SDK export, update bundle, host deps, signing |
@@ -147,10 +151,7 @@ No global C state (build system + independent embedded programs).
 - Kernel **firmware** changes need `linux-firmware-rebuild`, not `-reinstall`.
 - Boot is EFI-stub only (`EFI/BOOT/BOOTX64.EFI`), no GRUB (`gen-ally-usb-image.sh:125-126`).
 - `keys/dev/` holds real dev private keys (`efi-signing-key.pem`, `manifest-key.sec`).
-- The repo's `AGENTS.md` is stale on the package list (there are 16 packages, including
-  `playos-net`, `playos-recovery`, `playos-lvgl`, `playos-devd`, `playos-boot`,
-  `playos-update-fetch`), and describes systemd/OpenRC units that do not exist — `playos-init`
-  is PID 1. Read the `Makefile`, not that header.
+- The repo's `AGENTS.md` is stale on the package list (there are 21 packages, incl. `playos-net`, `playos-recovery`, `playos-lvgl`, `playos-devd`, `playos-boot`, `playos-update-fetch`, `playos-store-worker`, `playos-device-profile`, `playos-bt`, `playos-account`, `playos-sdl3`, `playos-raylib-gl43`), and describes systemd/OpenRC units that do not exist — `playos-init` is PID 1. Read the `Makefile`, not that header.
 
 ## Where to change what
 

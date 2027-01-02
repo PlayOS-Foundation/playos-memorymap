@@ -1,9 +1,9 @@
 # Device profiles — hardware contract and runtime wiring
 
 > **module** cross-cutting: `playos-reference-devices` profiles → image artifact → runtime consumers ·
-> **last-verified** 2026-12-25 · **source of truth** `playos-spec/src/device-profiles.md` and
-> `playos-spec/schemas/device-profile-v1.json` (Sprint 86), `playos-spec/src/sprints/Sprint-86.md`–`Sprint-89.md` ·
-> **cost** ~1.6k tokens
+> **last-verified** 2027-01-02 · **source of truth** `playos-spec/src/device-profiles.md` and
+> `playos-spec/schemas/device-profile-v1.json` (Sprint 86), `playos-spec/src/sprints/Sprint-86.md`–`Sprint-89.md`, and S157 (device registry/`playos device check` successor) ·
+> **cost** ~2.6k tokens
 
 ## What it is
 
@@ -13,7 +13,11 @@ compositor or platform API per device. The authoring source is
 `playos-reference-devices/<device>/device-profile.toml`; the three profiles are `rog-ally`,
 `generic-desktop` and `asus-ultrabook`.
 
-## Current state (2026-12-25)
+**Hardware validation:** only `rog-ally` is validated on hardware; `generic-desktop` and
+`asus-ultrabook` are reference-only. S157 (registry/conformance/certification, Lane U,
+specified 2027-01-02) extends this contract — see [`MATURITY/device-profiles.md`](../MATURITY/device-profiles.md).
+
+## Current state (2026-12-25; refreshed 2027-01-02)
 
 - **S86 done:** normative v1 contract + JSON schema + validated/normalized profiles and
   fixtures/CI in `playos-reference-devices` (`bd9c9ef`).

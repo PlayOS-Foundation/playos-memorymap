@@ -1,6 +1,6 @@
 # PlayOS SDK — current state (review 2026-12-26)
 
-> **scope** detailed current state of the SDK build surface, CLI, packaging, deploy loop, docs and agent integrations · **last-verified** 2026-12-28 · **source of truth** `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md`, `Sprint-122.md`–`Sprint-132.md`, `sdk-lockfile.md`, `sdk-desktop-shim.md`, ADR-0026, and `playos-tools/docs/sdk.md` · **cost** ~7.2k tokens
+> **scope** detailed current state of the SDK build surface, CLI, packaging, deploy loop, docs and agent integrations · **last-verified** 2027-01-02 · **source of truth** `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md`, `Sprint-122.md`–`Sprint-132.md`, `sdk-lockfile.md`, `sdk-desktop-shim.md`, ADR-0026, and `playos-tools/docs/sdk.md` · **cost** ~7.3k tokens
 
 > Back to [SDK overview](index.md).
 
@@ -22,7 +22,11 @@
   bridge + a real GL 3.3 core context and is validated on emulator and Ally (Recipe 20).
 - `sdk/cmake/PlayOSShaders.cmake` compiles Vulkan GLSL → SPIR-V on the build host.
 - `sdk/perf/playos_perf.h` provides optional frame telemetry; platform ABI is
-  `PLAYOS_API_VERSION 1` (minor 9), `libplayos.so.0` 0.9.0 (`playos_store_icon_path` added in S121).
+  `PLAYOS_API_VERSION 1` (minor 13), `libplayos.so.0` 0.13.0 (S140 removable storage path;
+  earlier S121 store icon path, S124 haptics, S125 quality, S127 cloud saves).
+  **Note:** sprint sections below are dated history (2026-12-26 → 2027-01-01); the current
+  facts are this block plus `playos-tools` `912cbe2`, 9 templates, 26 commands, 18 MCP tools,
+  18 test modules / 224 tests, `check-sdk-docs.sh` 842 checks.
 - Device dev tooling (`playos-dev` CLI/MCP + `playos-devd`) handles hot-swap, screenshots,
   logs, profiling, suites and input injection; the consolidated agent skill lives in the
   separate `playos-skills` repo (`skills/playos/SKILL.md` + `references/`, installed at

@@ -39,11 +39,9 @@ No missing capability versus the compositor contract; S100 DRM-panic and S125 po
 work landed after the module pages and are documented in `STATUS.md` (not re-verified here).
 Gaps are security enforcement, tests and documentation.
 
-## Stale claims to refresh in [MODULES/compositor/](../MODULES/compositor/index.md)
+## Page refresh (2027-01-02)
 
-- `issues.md` COMP-01 "fixed" cites `compositor.c:74-84`; the per-output struct/listeners are
-  at `compositor.c:103,1144,1160,1233`.
-- Module page `last-verified` 2026-12-24; repo `AGENTS.md` backend wording contradicts code.
+- [MODULES/compositor/](../MODULES/compositor/index.md) refreshed: COMP-01 citation corrected (`compositor.c:103,1144,1160,1233`), COMP-08 fullscreen-state row added, `last-verified` 2027-01-02. Repo `AGENTS.md` still documents `nested` as a usable backend (outside this map).
 
 ## Proposed polish sprints (placeholders — no sprint doc yet)
 

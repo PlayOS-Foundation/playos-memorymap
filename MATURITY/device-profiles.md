@@ -32,10 +32,9 @@ S157 (device compatibility registry/certification), its natural successor.
 - Device coverage/completeness: 1 of 3 profiles hardware-validated; per-device registry,
   conformance and certification are S157 scope (operator/legal-gated), not implemented here.
 
-## Stale claims to refresh in [MODULES/device-profiles.md](../MODULES/device-profiles.md)
+## Page refresh (2027-01-02)
 
-- Page `last-verified` 2026-12-25; add the S157 registry/conformance relationship and
-  conformance evidence state; note `playos device check` successor.
+- [MODULES/device-profiles.md](../MODULES/device-profiles.md) refreshed: hardware-validation note, S157 registry/`playos device check` successor link, `last-verified` 2027-01-02.
 
 ## Proposed polish sprints (placeholders — no sprint doc yet)
 

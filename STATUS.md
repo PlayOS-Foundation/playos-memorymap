@@ -28,7 +28,7 @@
 | — | **PlayOS Foundation consolidated roadmap** | all tracks/phases/gates 2027-01-02 | [foundation-roadmap.md](foundation-roadmap.md) — one view over spec lanes + device/glibc/emulation/ARM/OS-maturity roadmaps |
 | 159–170 | Lane V OS maturity & polish (Phase 1–3 S159–S168; optional S169–S170) | specified 2027-01-02 — implementation-ready | `playos-memorymap/playos-maturity.md`, `playos-roadmap.md`, spec roadmap Lane V |
 | 171 | Lane W memory-map housekeeping & docs health (S171) | done 2027-01-02 | spec roadmap Lane W, Sprint-171 Result |
-| — | Maturity reviews (OS + shell + 10 module reviews 2027-01-02, with proposed polish sprint **placeholders** — no sprint docs written yet) | reviewed 2027-01-02 | [MATURITY/README.md](MATURITY/README.md), [playos-maturity.md](playos-maturity.md), [playos-roadmap.md](playos-roadmap.md) |
+| — | Maturity reviews (OS + shell + 10 module reviews 2027-01-02, with proposed polish sprint **placeholders** — no sprint docs written yet; module pages refreshed 2027-01-02) | reviewed 2027-01-02 | [MATURITY/README.md](MATURITY/README.md), [playos-maturity.md](playos-maturity.md), [playos-roadmap.md](playos-roadmap.md) |
 
 Parallel track: **P1–P4 shell maturity** (parallel session) — see `MODULES/shell/maturity-phase*.md`; **Phase 4 complete** (`shell 64d7af4`, pin `97fcac5`, `playos-tools 912cbe2`, spec `a2a21a9`; P4-S5 localization + OSK keypad latch `refdistro 0182474` + Ally OSK/ARP verification).
 
@@ -82,7 +82,7 @@ extended, docs-health CI `map-check.yml` added; `tools/check-map.sh` passes 0 fa
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `a2a21a9` | `a2a21a9` | — (P4-S5 overlay OSK input note) |
+| spec | `a2a21a9` | `0cdbf31` | spec/doc-only: S175/S183/roadmap realign + sprint status/fact fixes (no image change) |
 | init | `ecb1d4d` | `ecb1d4d` | — (ARP probe retry) |
 | compositor | `5e78dd5` | `5e78dd5` | — |
 | runtime | `9d596b2` | `9d596b2` | — |

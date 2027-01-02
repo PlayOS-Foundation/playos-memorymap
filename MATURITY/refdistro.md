@@ -43,12 +43,9 @@ pages materially understate the post-December code.
   16); embedded-program table omits `playos-bt`/`playos-account`/`playos-cloud`/`playos-sdl3`/
   `playos-store-worker`/`playos-device-profile`/`playos-raylib-gl43`.
 
-## Stale claims to refresh in [MODULES/refdistro/](../MODULES/refdistro/index.md)
+## Page refresh (2027-01-02)
 
-- Package count 16 → 21; embedded program list and `last-verified` 2026-12-24 outdated.
-- `versions.lock` header still names the nonexistent `scripts/update-versions.sh`; repo
-  `AGENTS.md` package/unit claims stale (RD-08).
-- No mention of S99/S101/S114/S125/S140 changes in the module pages.
+- [MODULES/refdistro/](../MODULES/refdistro/index.md) refreshed: 21 PlayOS packages, `playos-bt`/`playos-account`/`playos-cloud`/`playos-sdl3` rows added, stale AGENTS note updated, `last-verified` 2027-01-02. Repo `AGENTS.md` package/unit claims still stale (outside this map); `versions.lock:5` still names the nonexistent helper.
 
 ## Proposed polish sprints (placeholders — no sprint doc yet)
 

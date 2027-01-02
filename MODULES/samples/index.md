@@ -2,19 +2,19 @@
 
 > **module** `playos-samples` · **install** nothing from this repo; packaged as games under
 > `/data/games/<id>/` · **language** C99 + per-sample CMake, raylib 6.0 ·
-> **last-verified** 2026-12-24 · **contract** `playos-spec/src/platform-api.md`, ADR-0006 ·
-> **cost** ~1.1k tokens
+> **last-verified** 2027-01-02 · **contract** `playos-spec/src/platform-api.md`, ADR-0006 ·
+> **cost** ~1.5k tokens
 
 ## What it is
 
-19 self-contained games and apps that consume `libplayos` and nothing else. They are the
+21 self-contained games and apps that consume `libplayos` and nothing else (including
+local-only `galaga-psp`; `playos-samples/AGENTS.md:3` is current). They are the
 executable form of the platform contract: if an API is awkward here, it is awkward for every
 third-party developer. `sdk-reference`, `osk-demo`, `touch-demo` and `invaders` are acceptance
 artefacts for specific sprints; `gl-wsi-demo`/`vulkan-wsi-demo` prove the raw GL/Vulkan WSI
 contract (S56); `metracker` and `galaga-psp` are larger ports.
 
-119 tracked files, ~19.7k lines. Each sample has its own `CMakeLists.txt` and `manifest.json`;
-there is no top-level build.
+Each sample has its own `CMakeLists.txt` and `manifest.json`; there is no top-level build.
 
 ## Boundaries
 
@@ -110,7 +110,7 @@ Most samples keep only `bool running/suspended`; `sdk-reference` has `ReferenceS
   `playos_input` (that is the ADR-0013 consequence, not an oversight).
 - `osk-demo` and `touch-demo` use fixed `InitWindow(1920,1080)` and pixel coordinates, against the
   "fractions of screen size" rule — copy `sdk-reference`, not those two, for layout.
-- All 19 manifests except `vulkan-wsi-demo` (`"graphics": "vulkan"`) declare
+- All 21 manifests except `vulkan-wsi-demo` (`"graphics": "vulkan"`) declare
   `"graphics": "gles3"`, including audio-only samples.
 - `osk-demo`/`touch-demo` `printf` instead of `PLAYOS_LOG_*`.
 

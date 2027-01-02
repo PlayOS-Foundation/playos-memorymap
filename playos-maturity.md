@@ -4,7 +4,7 @@
 > storage/data, security/release ops, device polish, store/library UX) and the proposed maturity
 > sprints S159+ that close the gaps · **last-verified** 2027-01-02 ·
 > **source of truth** `playos-spec/src/sprints/roadmap.md`, `STATUS.md` §Parked checks /
-> §Open follow-ups, repo code · **cost** ~3.7k tokens
+> §Open follow-ups, repo code · **cost** ~4.1k tokens
 
 > **Maturity index:** [`MATURITY/README.md`](MATURITY/README.md) — OS review (this page), shell full review ([`MODULES/shell/maturity.md`](MODULES/shell/maturity.md)) and lightweight per-module reviews written 2027-01-02 (init, compositor, platform-api, runtime, refdistro, samples, tools, sdk, device-profiles, sdl3-porting).
 >
@@ -41,18 +41,20 @@ architecture.
   `/dev/uinput`, so controller/touch UI matrices (S28/29/35/60, S119 touch, S75 active frame
   timing) are parked human checks; perf baselines/HUD (S65/S66) optional.
 - **Diagnostics / support:** S131 crash diagnostics/support bundles is implementation-ready
-  but optional/unshipped; logs are append-only across restarts (`/data/log/*.log`) with no
+  and unshipped (optional in title; pulled forward as the prerequisite of S162); logs are append-only across restarts (`/data/log/*.log`) with no
   rotation/retention; `playos-ctl` is specified but unimplemented (testing gap P7),
   `uname -n` reports `(none)` (P5), dev-image diagnostic tools missing (P6); DRM panic
   screen photo/scanout proof parked.
-- **Device polish:** shell has reduce-motion and text-scale, but **no UI localization** (no
-  `i18n`/locale strings in `playos-shell`); high-contrast/OLED human sign-off (S60), S144
-  screen-reader pass, S32 tone/motion feel, S36 palette checks are parked; S125 AC/DC unplug
-  battery behavior parked; S124 physical haptics/rumble checks parked.
-- **Hardware features with code but missing evidence:** S140 microSD support works host+QEMU
-  with no Ally hardware evidence (GL9755 bind, `/sys/class/mmc_host`, FAT32/exFAT/ext4,
-  insert/eject); S99 real Bluetooth gamepad pairing E2E parked; S96 fan/thermal/TDP human
-  effects unmeasured; S98 panel-overdrive handling.
+- **Device polish:** shell localization landed in P4-S5 (locale registry, French, Language
+  row; en/de + OS-wide locale/format/keyboard work stays S166), alongside reduce-motion and
+  text-scale; high-contrast/OLED human sign-off (S60), S144 screen-reader pass, S32 tone/motion
+  feel, S36 palette checks are parked; S125 AC/DC unplug battery behavior parked; S124 physical
+  haptics/rumble checks parked.
+- **Hardware features with code and remaining evidence:** S140 microSD is closed 2027-01-02
+  (Ally evidence recorded incl. ext4; all filesystem variants verified); S99 real Bluetooth
+  gamepad pairing E2E parked; S96 fan/thermal/TDP human effects unmeasured; S98
+  panel-overdrive handling; S83/S84 live-USB flash/on-device 3-strike rollback re-checks
+  remain optional hardware evidence.
 - **Security / release operations:** manifest signatures are warn-only today; production
   Secure Boot/key ceremony and production signing keys remain post-MVP; offsite restic
   destination, real SMTP, TOTP enrollment and some operator checks open; production images
@@ -99,14 +101,16 @@ architecture.
   starters are parked by `check-ffi-starters.sh` (SDK-03); agent surface and asset/acceptance
   lack a recorded on-device pass; the local host suite ran 224 tests with 1 failure
   (real-session acceptance expects 1280×720 while the compositor nested output floors at
-  1920×1080, `cee1811` — SDK-09); S131 optional/unshipped. Module page/SDK docs carry stale
-  pin/template/date claims (SDK-06).
+  1920×1080, `cee1811` — SDK-09); S131 unshipped but pulled forward as S162's prerequisite.
+  SDK module pages were refreshed 2027-01-02; minor doc drift remains in `playos-tools`
+  (SDK-06).
 - **Coverage / evidence:** only one device profile hardware-validated (`device-profiles`);
   SDL3 path has one port and parked audio/controller/soak checks.
 - **Documentation freshness:** module pages for init/runtime/platform-api/compositor/refdistro/
-  samples/tools predate December/January sprints (stale line counts, test counts, ABI versions,
-  sample/package counts, new embedded programs) — a module-page refresh sprint placeholder is
-  in [`playos-roadmap.md`](playos-roadmap.md).
+  samples/tools/sdk/device-profiles/sdl3-porting were refreshed 2027-01-02 (counts, versions,
+  sample/package lists, citations, `last-verified`). Remaining outside this map: `docs/sdk.md`
+  verification date, `playos-tools/AGENTS.md` MCP tool count, `playos-refdistro/AGENTS.md`.
+  `MODULES/shell` is owned by the parallel shell track.
 
 See [`MATURITY/README.md`](MATURITY/README.md) for the per-module reviews and evidences.
 
@@ -126,7 +130,7 @@ See [`MATURITY/README.md`](MATURITY/README.md) for the per-module reviews and ev
 | Sprint | Title | Scope / why |
 |---|---|---|
 | **S163** | **Security & Release Operations Maturity** | Production Secure Boot/key ceremony execution plan, production signing-key separation/rotation, manifest signature enforcement rollout (currently warn-only), SBOM/dependency/vuln scanning, backup/restore + offsite restic automation, operator-gated check closure (TOTP/SMTP/backups), release-channel runbook verification. |
-| **S164** | **Storage & Data Lifecycle** | S140 microSD Ally hardware validation (FAT32/exFAT/ext4, hot-insert/eject), user-facing storage usage/cleanup (games, cache, screenshots, downloads, updates), uninstall leftover cleanup, save export/backup/restore, cloud-save conflict UX, factory-reset and profile-deletion scopes, low-storage warnings. |
+| **S164** | **Storage & Data Lifecycle** | User-facing storage usage/cleanup (games, cache, screenshots, downloads, updates), uninstall leftover cleanup, removable-storage flows (S140 microSD closed 2027-01-02 with Ally evidence incl. ext4), save export/backup/restore, cloud-save conflict UX, factory-reset and profile-deletion scopes, low-storage warnings. |
 
 ### Wave 3 — device experience polish
 
@@ -144,16 +148,18 @@ See [`MATURITY/README.md`](MATURITY/README.md) for the per-module reviews and ev
   **screenshot recording/share**, **PPSSPP/libretro emulator sample**, **NVIDIA NVK/Zink
   backend** (needs Vulkan first), or unparking **S20** (native media/browser).
 
-## Recommended order
+## Recommended order (parallel-aware; canonical in the spec roadmap)
 
-1. **S159 → S160 → S161 → S162** — fixes a real stale-kernel install risk, closes the largest
-   verification blind spots (automated input/UI/soak), and gives the OS real support
-   diagnostics. S161 is the leverage sprint: it retires dozens of parked human checks and
-   makes every later sprint cheaper to verify.
-2. **S163 → S164** — security/release operations and storage/data lifecycle, both with
-   hardware/operator evidence.
-3. **S165 → S166 → S167 → S168** — device polish, then store/library and network/BT experience.
-4. Optional **S169/S170** feature bets.
+1. **S131 ∥ S159 → S160; S161 alongside → S162** — S131 (pulled forward) unlocks S162;
+   S159 fixes the stale-kernel install risk; S161 is the leverage sprint (automated
+   input/UI/soak retires dozens of parked human checks); S160/S162 close installer UX and
+   diagnostics.
+2. **S163 ∥ S164** — security/release operations and storage/data lifecycle (S163 code can
+   start earlier and trail; S164 feeds S167 storage/cleanup hooks and S166 strings).
+3. **S165 ∥ S168 → S166 → S167** — power/thermal/display/audio and networking/BT in parallel,
+   then localization/accessibility keys, then Store/Library UX (serialize shell/i18n edits;
+   S166 waits on S160/S164/S165 strings or stable keys).
+4. Optional **S169 ∥ S170** feature bets (ADR-first) after S165/S166/S161.
 
 Small non-sprint follow-ups worth folding into S159/S162: installer `wipefs` retest, old-kernel
 A/B gap, log rotation, P5–P7 testing gaps, stale docs/pins. Parked checks and open follow-ups

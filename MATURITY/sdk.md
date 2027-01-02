@@ -16,7 +16,7 @@ stdlib `playos` CLI, 18-tool SDK MCP server, `.gpk`/store/publish/delta tooling,
 bundle + manager, session/desktop profiles, recipes/assets/acceptance and the agent surface
 all exist and pass their host/doc checkers. The main gaps: the SDK build scripts still do not
 fail on a non-musl binary, the PR CI never builds against an exported SDK, FFI starters are
-unverified, and the module page is stale.
+unverified; the module page was refreshed 2027-01-02 (minor drift remains in repo docs).
 
 ## Shipped / evidence (verified 2027-01-02)
 
@@ -54,8 +54,8 @@ unverified, and the module page is stale.
 | SDK-02 | Medium | open, confirmed | **PR CI never builds against an exported SDK.** `sdk-verify.yml` runs stdlib CLI/`playos-dev` tests, no-SDK CLI smoke, package/store round-trip, bundle-manifest fixture, FFI park check, doc check and manifest validation only; `smoke.sh`, `validate-templates.sh`, template build matrix and `sdk-bundle-smoke.sh` run in release/dev-release workflows or manually. A change that breaks exported-SDK builds can merge green. |
 | SDK-03 | Medium | open, confirmed | **FFI starters unverified.** `check-ffi-starters.sh` prints `PARKED rust-game` / `PARKED zig-game` and exits 0 when toolchains/exported headers are absent (the CI case): `rust-game`/`zig-game` compile/link has never been exercised end-to-end (§Parked 26). |
 | SDK-04 | Medium | open | **Agent/acceptance device evidence missing.** `playos context`/`explain`/`mcp`, `session --screenshot`, S130 asset/audio/shader/locale and S139 acceptance are host/headless-validated; on-device pixel-baseline comparison, `host_profile` profiling (#32) and external model-in-the-loop MCP evaluation (#30) remain parked; no recorded Ally pass for the agent surface. |
-| SDK-05 | Medium | unshipped | **S131 crash diagnostics/support bundles** is optional, implementation-ready but not shipped — the one named SDK-lane capability absent; docs correctly say unavailable. |
-| SDK-06 | Low | open, confirmed | **Doc/module-page drift.** `MODULES/sdk/index.md` says pin `c49527e` (now `912cbe2`), "eight canonical templates" (now 9), and `current-state.md` mixes old `minor 9` / `libplayos 0.9.0` / `71 host tests` / `checker 294` sections; `docs/sdk.md` "Last verified 2026-12-28" line trails its S140/0.13.0 content; `tools/check-sdk-docs.sh` header comment says "all eight" while checking nine; `playos-tools/AGENTS.md` says 17 `sdk_*` MCP tools while `mcp.py` defines 18. |
+| SDK-05 | Medium | unshipped (pulled forward) | **S131 crash diagnostics/support bundles** is optional in title but not shipped; the reorganized spec roadmap pulls it forward as the prerequisite of S162. Docs correctly say unavailable. |
+| SDK-06 | Low | partly fixed | **Doc/module-page drift.** `MODULES/sdk/index.md` + `current-state.md` refreshed 2027-01-02 (pin `912cbe2`, 9 templates, `libplayos` 0.13.0/minor 13, 26 commands, 18 MCP tools, 224 tests, 842 checks; dated sprint sections labelled history). Remaining outside this map: `docs/sdk.md` verification date, `tools/check-sdk-docs.sh` "all eight" wording, `playos-tools/AGENTS.md` 17 vs 18 `sdk_*` MCP tools. |
 | SDK-07 | Low | open, confirmed | **Orphan guards not wired:** `tools/sync-playos-protocol.sh --check` and `tools/check-large-deletions.sh` are not referenced in any workflow (TOOLS-03); `GAME_ID` is parsed from `manifest.json` with bare `sed` in `build-emulator.sh` (TOOLS-04). |
 | SDK-08 | Low | cross-ref | The canonical quickstart sample `sdk-reference` has the backgrounding `EndDrawing` bug (`SAMP-01` in [samples](samples.md)) — first-contact SDK experience inherits it. |
 | SDK-09 | Medium | open, confirmed | **Session/acceptance size contract drift.** `playos-compositor` `cee1811` (S148) floors the nested Wayland output at 1920×1080 (`compositor.c:38-64`), so `playos session --size 1280x720` and the S139 acceptance expectation (`test_playos_s139.py:408`, W×H 1280×720) no longer match: the local host suite fails with screenshot width 1920. Align the `session`/acceptance size contract (or expectation) with the compositor floor. |
@@ -74,11 +74,9 @@ unverified, and the module page is stale.
   host (SDK-09).
 - No missing core capability vs the SDK target design; gaps are gates, evidence and doc truth.
 
-## Stale claims to refresh in [MODULES/sdk/](../MODULES/sdk/index.md)
+## Page refresh (2027-01-02)
 
-- Pin `c49527e` → `912cbe2`; template count 8→9; `libplayos` 0.13.0/minor 13 (not 0.9/0.12);
-  host tests 221→224, doc checks 841→842; page `last-verified` 2026-12-28. `docs/sdk.md`
-  verification date should be refreshed after re-check; AGENTS MCP tool count 17→18.
+- [MODULES/sdk/](../MODULES/sdk/index.md) + [current-state.md](../MODULES/sdk/current-state.md) refreshed: pin `912cbe2`, 9 templates, libplayos 0.13.0/minor 13, 26 commands, 18 MCP tools, 224 tests, 842 doc checks, `last-verified` 2027-01-02; dated sprint sections marked history. Remaining outside this map: `playos-tools` docs date/AGENTS counts.
 
 ## Proposed polish sprints (placeholders — no sprint doc yet)
 

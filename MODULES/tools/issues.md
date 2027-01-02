@@ -1,6 +1,6 @@
 # playos-tools — issue register
 
-> **scope** actionable defects in this module, traceable to the review or to code · **last-verified** 2026-12-24 (TOOLS-03 re-checked: guards still not wired into CI; rows predate S57–S59 additions) · **source of truth** `CODE-REVIEW.md` + `playos-tools/` · **cost** ~1k tokens
+> **scope** actionable defects in this module, traceable to the review or to code · **last-verified** 2027-01-02 (TOOLS-03 guards still not wired into CI; TOOLS-08 obsolete) · **source of truth** `CODE-REVIEW.md` + `playos-tools/` · **cost** ~0.8k tokens
 
 ## Severity rubric
 
@@ -13,14 +13,14 @@
 
 | ID | Sev | Issue | Evidence | Impact | Status |
 |---|---|---|---|---|---|
-| TOOLS-01 | High | Device ABI check reports, never fails | `sdk/scripts/build-device.sh:29-33`; `sdk/scripts/build-emulator.sh:57-59` | a sample whose CMake ignores the toolchain file ships a glibc binary that only fails on-device | open |
+| TOOLS-01 | High | Device ABI check reports, never fails | `sdk/scripts/build-device.sh:55-66`; `sdk/scripts/build-emulator.sh:90-98` | a sample whose CMake ignores the toolchain file ships a glibc binary that only fails on-device | open |
 | TOOLS-02 | Medium | `PLAYOS_SDK` means different things in 4 places | `sdk/scripts/build-emulator.sh:15` vs `:31`/`:39`; `build-desktop.sh:8`; `docs/sdk.md:45` | wrong root → misleading "Run export-sdk.sh" error | open |
-| TOOLS-03 | Medium | The two guards are dead code — nothing runs them | no `.github/workflows/`; `sync-playos-protocol.sh --check` and `check-large-deletions.sh` invoked nowhere | mirror drift and the `G-034` truncation class go undetected | open |
-| TOOLS-04 | Medium | `GAME_ID` parsed with bare `sed`, unvalidated | `sdk/scripts/build-emulator.sh:72` | nested/reordered `"id"` boots the wrong game-id or nothing | open |
+| TOOLS-03 | Medium | The two guards are still unwired | CI exists (`sdk-verify.yml`) but `sync-playos-protocol.sh --check` and `check-large-deletions.sh` are not invoked by any workflow | mirror drift and the `G-034` truncation class go undetected | half open |
+| TOOLS-04 | Medium | `GAME_ID` parsed with bare `sed`, unvalidated | `sdk/scripts/build-emulator.sh:111` | nested/reordered `"id"` boots the wrong game-id or nothing | open |
 | TOOLS-05 | Medium | pkg-config example builds a glibc/musl mixed binary | `docs/sdk.md:88-91` + `sdk/pkgconfig/playos.pc:10` | developer following the example links host gcc against device `libplayos.so` | open |
 | TOOLS-06 | Medium | Missing `bin/game` warns and exits 0 | `sdk/scripts/build-desktop.sh:38-46`; `build-device.sh:32-34` | a broken sample "succeeds" and only fails when run | open |
 | TOOLS-07 | Low | Dead `\|\| echo 0` fallback masks a typo'd range | `tools/check-large-deletions.sh:47,49` | intended fallback never runs; hides a bad base ref | open |
-| TOOLS-08 | Low | Repo identity docs describe packaging/`.gpk`/templates that don't exist | `AGENTS.md:5-7,12-21`; `README.md`; `.github/copilot-instructions.md:3-6` | a new maintainer looks for a packaging CLI that was never written | open |
+| TOOLS-08 | Low | Repo identity docs describe packaging/`.gpk`/templates that don't exist | `AGENTS.md:5-7,12-21`; `README.md`; `.github/copilot-instructions.md:3-6` | obsolete: S93/S129/S130/S137–S139 shipped packaging, templates and CLI; docs updated | fixed (stale entry) |
 
 ## Dependency between issues
 

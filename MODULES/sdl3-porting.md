@@ -1,9 +1,9 @@
 # SDL3 porting — SDK framework, playos_sdl bridge and Taisei
 
 > **module** cross-cutting: `playos-tools/ports` + `playos-tools/sdk/frameworks-src/playos-sdl` +
-> `playos-tools/docs/sdl3-porting.md` · **last-verified** 2026-12-25 · **source of truth**
-> `playos-spec/src/sprints/Sprint-104.md`–`Sprint-108.md`, `playos-tools/docs/sdl3-porting.md` ·
-> **cost** ~1.6k tokens
+> `playos-tools/docs/sdl3-porting.md` · **last-verified** 2027-01-02 · **source of truth**
+> `playos-spec/src/sprints/Sprint-104.md`–`Sprint-108.md`, `playos-tools/docs/sdl3-porting.md`, `MATURITY/sdl3-porting.md` ·
+> **cost** ~1.8k tokens
 
 ## What it is
 
@@ -90,7 +90,9 @@ ports/<game>/build.sh ─▶ bundle: manifest.json, bin/game wrapper (env + exec
 - **SUSPEND:** S97 (Ally suspend/S0i3) is specified, not implemented; the code path handles
   SUSPEND/RESUME but hardware suspend is parked.
 - **Parked:** human audio feel, physical controller feel, full playthrough/soak, in-game replay/
-  screenshot artifact generation, production image, emulator input.
+  screenshot artifact generation, production image, emulator input (also SDL3 gamepad/audio on
+  hardware, S138 row); bridge parity limits (rumble/identity/hotplug/fullscreen) are tracked in
+  [`MATURITY/sdk.md`](../MATURITY/sdk.md) SDK-10 and the SDK roadmap placeholders.
 
 ## Where to change what
 

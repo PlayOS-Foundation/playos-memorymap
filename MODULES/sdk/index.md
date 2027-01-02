@@ -1,6 +1,6 @@
 # PlayOS SDK — developer and AI-agent experience
 
-> **module** cross-cutting: `playos-tools/sdk` + SDK docs/templates/skills + packaging/deploy tooling · **last-verified** 2026-12-28 · **source of truth** `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md`, `Sprint-122.md`–`Sprint-132.md`, `sdk-lockfile.md`, `sdk-desktop-shim.md`, ADR-0026, and `playos-tools/docs/sdk.md` · **cost** ~2.7k tokens
+> **module** cross-cutting: `playos-tools/sdk` + SDK docs/templates/skills + packaging/deploy tooling · **last-verified** 2027-01-02 · **source of truth** `playos-spec/src/sprints/Sprint-90.md`–`Sprint-95.md`, `Sprint-122.md`–`Sprint-132.md`, `sdk-lockfile.md`, `sdk-desktop-shim.md`, ADR-0026, and `playos-tools/docs/sdk.md` · **cost** ~2.8k tokens
 
 > **SDK pages:** this overview (what it is, sprint path, where to change what, gaps) · [Current state](current-state.md) (detailed build/SDK/CLI/packaging/deploy/agent status) · [Target design](target-design.md) (layered surface and invariants).
 
@@ -14,9 +14,11 @@ static `playos_sdl` bridge (`libplayos_sdl.a` + `playos-sdl.pc`: libplayos input
 virtual gamepad, lifecycle/SIGTERM, hints/XDG storage; S106). Device builds also support
 Meson projects (S105).
 `playos-tools/sdk` is generated from a Buildroot output by
-`playos-refdistro/scripts/export-sdk.sh`; eight canonical templates live in
-`playos-tools/templates/` (S129 adds `cpp-game`, `rust-game`, `zig-game` and enables
-`sdl3-game` desktop through the host SDL3 desktop framework).
+`playos-refdistro/scripts/export-sdk.sh`; nine canonical templates live in `playos-tools/templates/` (`gl-wsi`, `vulkan-wsi`,
+`raylib-game`, `raylib-2d-starter`, `raylib-recipe`, `cpp-game`, `sdl3-game`, `rust-game`,
+`zig-game`). Current facts (2027-01-02): `playos-tools` HEAD/pin `912cbe2`; `libplayos` 0.13.0
+(API v1 minor 13); 26 CLI commands; 18 SDK MCP tools; 18 test modules / 224 tests;
+`tools/check-sdk-docs.sh` 842 checks.
 The SDL3 porting path and Taisei worked example are on the cross-cutting
 [sdl3-porting](../sdl3-porting.md) page; the playbook is
 `playos-tools/docs/sdl3-porting.md`.

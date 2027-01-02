@@ -22,7 +22,7 @@ harness.
 
 | ID | Severity | Status | Finding |
 |---|---|---|---|
-| SAMP-01 | High | open, confirmed | `sdk-reference/src/main.c:436-442` background branch does `WaitTime(0.05); continue;` without `EndDrawing()` (draw only at `:489` on active path) — contradicts `invaders`' documented `EndDrawing()` requirement; register line `:188-194` is stale. |
+| SAMP-01 | High | open, confirmed | `sdk-reference/src/main.c:436-442` background branch does `WaitTime(0.05); continue;` without `EndDrawing()` (draw only at `:489` on active path) — contradicts `invaders`' documented `EndDrawing()` requirement; register updated to `:436-442`. |
 | SAMP-02 | Medium | open, confirmed | Only `cpp-demo`, `gl-wsi-demo`, `vulkan-wsi-demo` pass `-Wall`; 17 of 20 release samples omit `-Wall -Wextra` (CODE-REVIEW C1). |
 | SAMP-04/05/06/07/08 | Low–Medium | open, documented | Unchecked allocations; `printf`/`WindowShouldClose` in touch/osk demos; `invaders` duplicate `s_rng`; GLES claim drift; two input idioms (register; not all re-verified). |
 
@@ -33,10 +33,9 @@ harness.
 - Lifecycle idiom duplication (~12×) is why the backgrounding contradiction spread — still
   unresolved (CODE-REVIEW C6).
 
-## Stale claims to refresh in [MODULES/samples/](../MODULES/samples/index.md)
+## Page refresh (2027-01-02)
 
-- Sample count 19/20 → **21** (also root `AGENTS.md` §3); SAMP-01 line citation moved;
-  `samples` repo AGENTS.md stale claim is already fixed.
+- [MODULES/samples/](../MODULES/samples/index.md) + [issues.md](../MODULES/samples/issues.md) refreshed: 21 samples, SAMP-01 citation `:436-442` (draw `:489`), SAMP-02 17/20 release samples, SAMP-03 all 21, `last-verified` 2027-01-02. Root workspace `AGENTS.md` §3 sample count is outside this repo.
 
 ## Proposed polish sprints (placeholders — no sprint doc yet)
 

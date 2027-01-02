@@ -35,11 +35,9 @@ All promised PID-1 capabilities are implemented (mount/pivot, `playos-data`, sup
 updates, sandbox, installer mode, `playos-session`). No missing feature; open items are
 hardening, worker-asynchrony and hardware evidence.
 
-## Stale claims to refresh in [MODULES/init/](../MODULES/init/index.md)
+## Page refresh (2027-01-02)
 
-- `supervisor.c` is ~3361 lines (page says ~2174); manifest buffer is at `:2862`.
-- Host suites are ~19–20 (page says "12 suites").
-- Page `last-verified` is 2026-12-24 and predates S135/S140 additions.
+- [MODULES/init/](../MODULES/init/index.md) refreshed: `supervisor.c` ~3.3k lines / manifest buffer `:2862`, 20 host tests, `last-verified` 2027-01-02.
 
 ## Proposed polish sprints (placeholders — no sprint doc yet)
 

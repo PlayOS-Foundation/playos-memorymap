@@ -13,13 +13,13 @@ ABI/durability defects and missing build warning flags are the maturity blockers
 
 ## Shipped / evidence
 
-- 12 public headers: `playos.h`, `playos_system/lifecycle/input/display/storage/audio/power/
+- 13 public headers (12 module headers + `playos.h`): `playos.h`, `playos_system/lifecycle/input/display/storage/audio/power/
   logging/account/device/cloud/store.h`; recent additions present — cloud saves
   (`playos_cloud_save_*`, S127), rumble (S124), quality recommendation (S125), store icon path
   (S121), removable path (S140).
 - 13 test files (power, gamepad_db, account, cloud, cloud_saves, device, input, storage,
   storage_env, storage_profile, storage_removable, store, desktop_shim); evdev/stub backends.
-- `playos-platform-api/AGENTS.md` is current; the memory-map module page is stale.
+- `playos-platform-api/AGENTS.md` is current; the memory-map module page was refreshed 2027-01-02.
 
 ## Findings (2027-01-02)
 
@@ -37,11 +37,9 @@ store, account, removable storage, haptics, quality recommendations); the page's
 stubs" note is obsolete. Gaps are ABI/durability defects, warning flags, and broader IPC reply
 parsing robustness.
 
-## Stale claims to refresh in [MODULES/platform-api/](../MODULES/platform-api/index.md)
+## Page refresh (2027-01-02)
 
-- Page says version 0.3.0 / 9 headers / 6 suites; actual **0.13.0** / **12 headers** / ~13 test
-  files (several subpages also `last-verified` 2026-11-12/12-24). Workspace `AGENTS.md` still
-  cites libplayos 0.12.0/minor 12.
+- [MODULES/platform-api/](../MODULES/platform-api/index.md) refreshed: version 0.13.0, 13 headers (12 module + `playos.h`), 13 test binaries, `last-verified` 2027-01-02. Workspace root `AGENTS.md` still cites libplayos 0.12.0/minor 12 (outside this map).
 
 ## Proposed polish sprints (placeholders — no sprint doc yet)
 

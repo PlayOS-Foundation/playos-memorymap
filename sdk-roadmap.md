@@ -24,9 +24,10 @@ toolchain/template proof, on-device evidence and capability decisions — see
   842 checks (0 failures).
 - **Open:** SDK-01 (no ABI gate in build scripts), SDK-02 (PR CI has no exported-SDK smoke),
   SDK-03 (Rust/Zig FFI parked), SDK-04 (on-device agent/asset/pixel evidence missing),
-  SDK-05 (S131 optional/unshipped), SDK-06 (module page/docs truth drift), SDK-07 (orphan
-  guards/GAME_ID parse), SDK-08 (sample lifecycle bug cross-ref), SDK-09 (session/acceptance
-  1280×720 expectation vs compositor 1920×1080 nested floor; local suite 1 failure/224).
+  SDK-05 (S131 unshipped — pulled forward as prerequisite of S162), SDK-06 (module page/docs
+  truth drift), SDK-07 (orphan guards/GAME_ID parse), SDK-08 (sample lifecycle bug cross-ref),
+  SDK-09 (session/acceptance 1280×720 expectation vs compositor 1920×1080 nested floor;
+  local suite 1 failure/224).
 
 ## Phase 1 — Truth, build gates and CI trust
 
@@ -38,6 +39,7 @@ toolchain/template proof, on-device evidence and capability decisions — see
 | **sdk: exported-SDK PR CI smoke** | cached exported SDK in a scheduled/PR workflow running `smoke.sh`, `validate-templates.sh` and a template build; wire `sync-playos-protocol.sh --check` + `check-large-deletions.sh` and `check-sdk-docs.sh` into required CI | SDK-02, SDK-07 | `playos-tools`, `playos-refdistro` |
 | **sdk: session/acceptance size alignment** | reconcile compositor nested-output 1920×1080 floor (`cee1811`) with `playos session --size` and the S139 acceptance 1280×720 expectation; run real-session tests in CI | SDK-09 | `playos-tools`, `playos-compositor` |
 | **sdk: truth refresh** | sync `MODULES/sdk` pages (pin `912cbe2`, libplayos 0.13/minor 13, 9 templates, 26 commands, 18 MCP tools, 224 tests, 842 checks), `docs/sdk.md` verification date, `playos-tools/AGENTS.md` counts, doc-checker wording | SDK-06 | `playos-memorymap`, `playos-tools` |
+| **sdk: S131 delivery and decision** | implement S131 crash diagnostics/support bundles (spec implementation-ready, local-only) — pulled forward because **S162** depends on it; activate the S139 `playos report` hint; if not prioritized, formally park and unblock S162 via the documented fallback | SDK-05, S162 prerequisite | `playos-spec`, `playos-tools`, `playos-platform-api` |
 
 ## Phase 2 — Template, toolchain and documentation proof
 
@@ -67,7 +69,6 @@ toolchain/template proof, on-device evidence and capability decisions — see
 
 | Placeholder | Scope | Addresses | Touch |
 |---|---|---|---|
-| **sdk: S131 decision and delivery** | promote S131 crash diagnostics/support bundles to a scheduled sprint (spec already implementation-ready) or formally park it and update the roadmap/STATUS | SDK-05 | `playos-spec`, `playos-tools`, `playos-platform-api` |
 | **sdk: publisher metadata CLI parity** | expose the S175 app-level display metadata (`publisher`, `categories`, `tags`, `age_rating`, `requirements`) in `playos` CLI/publish flows and docs so CLI-first publishers match the web console; coordinated with **S175 (Lane Z)** | SDK completeness | `playos-tools`, `playos-marketplace` |
 | **sdk: glibc guest profile (tracked, owned by S174)** | SDK `device-glibc` profile + `PT_INTERP` libc validation are part of **S174 (Lane X)** — do not duplicate; record SDK-side evidence when S174 lands | S174 coordination | `playos-tools` |
 | **sdk: native host watch item** | revisit Windows/macOS SDK hosts only on an ADR-0026 trigger; no scheduled work | parked watch | — |

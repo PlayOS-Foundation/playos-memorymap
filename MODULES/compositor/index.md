@@ -2,8 +2,8 @@
 
 > **module** `playos-compositor` · **install** `/usr/bin/playos-compositor` · **language** C99 +
 > CMake, links wlroots 0.20 · **runs as** root, supervisor-managed, must not exit ·
-> **last-verified** 2026-12-24 · **contract** ADR-0004, ADR-0008, ADR-0013,
-> `playos-spec/src/wayland-protocol.md` · **cost** ~1.5k tokens
+> **last-verified** 2027-01-02 · **contract** ADR-0004, ADR-0008, ADR-0013,
+> `playos-spec/src/wayland-protocol.md` · **cost** ~1.9k tokens
 
 ## What it is
 

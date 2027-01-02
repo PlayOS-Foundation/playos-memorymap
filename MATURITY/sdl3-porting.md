@@ -33,10 +33,9 @@ port backs the checklist and on-device audio/controller/soak checks remain parke
 - Missing: second worked port, on-device acceptance (audio/controller/soak/production image),
   emulator-input verification.
 
-## Stale claims to refresh in [MODULES/sdl3-porting.md](../MODULES/sdl3-porting.md)
+## Page refresh (2027-01-02)
 
-- No major stale claim; page `last-verified` 2026-12-25 predates the still-parked S138 SDL3
-  recipe-runtime note — add that status and link the S157/S174 context where relevant.
+- [MODULES/sdl3-porting.md](../MODULES/sdl3-porting.md) refreshed: S138 SDL3 recipe-runtime/parked status, bridge parity limits cross-ref, `last-verified` 2027-01-02.
 
 ## Proposed polish sprints (placeholders — no sprint doc yet)
 

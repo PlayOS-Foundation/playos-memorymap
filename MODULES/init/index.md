@@ -1,9 +1,9 @@
 # playos-init — PID 1: boot, pivot, IPC, supervision, sandbox
 
 > **module** `playos-init` · **install** `/init` · **language** C99 + CMake, static musl ·
-> **runs as** root, PID 1 · **last-verified** 2026-12-24 ·
+> **runs as** root, PID 1 · **last-verified** 2027-01-02 ·
 > **contract** `playos-spec/src/architecture.md`, `security-model.md`, `runtime-ipc.md` ·
-> **cost** ~1.5k tokens
+> **cost** ~1.9k tokens
 
 ## What it is
 
@@ -12,8 +12,8 @@ filesystems, finds the ESP, reads `boot.json`, pivots into the active squashfs s
 `/data`, serves the control sockets, then spawns and supervises everything else — including
 the game sandbox.
 
-75 tracked files, ~21k lines (adds profile scoping, update v3/policy, time sync, dev-env and
-version helpers since the 2026-11-12 read). **No linker dependencies at all**: libc + raw syscalls only
+105 tracked files (~18.8k lines of C/headers; adds profile scoping, update v3/policy, time
+sync, dev-env and version helpers since the 2026-11-12 read). **No linker dependencies at all**: libc + raw syscalls only
 (`mount`, `reboot`, `prctl`, `poll`, `socket`, `SO_PEERCRED`, Landlock, seccomp). It cannot use
 `getgrnam`, NSS or shared libraries; that constraint drives several designs below.
 
@@ -64,7 +64,7 @@ graph LR
 |---|---|
 | `ipc/ipc.h` | **canonical** control-socket contract (framing, message types, lifecycle bytes) |
 | `src/main.c` | boot sequence + supervision loop |
-| `src/supervisor.c` | fork/exec, restart policy, game launch and lifecycle |
+| `src/supervisor.c` | fork/exec, restart policy, game launch and lifecycle (~3.3k lines; manifest buffer around `:2862`) |
 | `src/ipc_handler.c` | request dispatch + events back to the shell |
 | `include/playos-init/init.h` | `struct playos_init_state`, restart/timeout constants |
 | `src/security/` | `sandbox.c`, `landlock.c`, `seccomp_filter.c`, `manifest_verify.c`, `ed25519.c` |
@@ -98,7 +98,7 @@ graph LR
 ```sh
 cd playos-init
 cmake -B build -DBUILD_TESTS=ON && cmake --build build
-ctest --test-dir build --output-on-failure    # 12 suites: init_state boot_media hwmon_names time_sync cmdline boot_slot update_v3 version update_policy dev_env profiles security
+ctest --test-dir build --output-on-failure    # 20 tests: init_state boot_media hwmon_names perf_profile device_profile time_sync suspend_util net_health hwpolicy storage cmdline boot_slot update_v3 version update_policy dev_env profiles store_seed security session
 ```
 
 Run it only as PID 1 (QEMU or device). There is no host-runnable mode.

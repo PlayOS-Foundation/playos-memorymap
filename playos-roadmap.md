@@ -4,12 +4,18 @@
 > phases, plus proposed module-level polish sprint **placeholders** (2027-01-02) ·
 > **last-verified** 2027-01-02 · **source of truth** `playos-spec/src/sprints/Sprint-159.md` … `Sprint-170.md`;
 > evidence in [`playos-maturity.md`](playos-maturity.md) and [`MATURITY/`](MATURITY/README.md),
-> shipped/gated tracks in `playos-spec/src/sprints/roadmap.md` · **cost** ~3.1k tokens
+> shipped/gated tracks in `playos-spec/src/sprints/roadmap.md` · **cost** ~3.4k tokens
 
+> **Execution order (parallel-aware):** Phase 1 **S131 ∥ S159 → S160; S161 alongside → S162**;
+> Phase 2 **S163 ∥ S164**; Phase 3 **S165 ∥ S168 → S166 → S167** (shell/i18n serialized);
+> optional **S169 ∥ S170** last. Canonical per-sprint order and parallel groups: spec
+> `roadmap.md` §"Unimplemented sprint review and reorganized order (2027-01-02)".
+>
 > **Status: specified 2027-01-02 in `playos-spec`** — sprint docs S159–S170 are written,
-implementation-ready, implementation not started. The existing operator/legal-gated queue
-(S151–S153, S155–S157, optional S131/S65→S66) is separate and stays in the spec roadmap.
-S162 requires S131 first. See [`playos-maturity.md`](playos-maturity.md) for the evidence and
+implementation-ready, implementation not started. The existing operator/legal-gated and
+account/web lanes (S151–S153, S155–S157, S172–S173, S175, S176 Part B, S178–S181, S183,
+optional S65→S66) are separate and stay in the spec roadmap; **S131 (optional in title) is
+pulled forward as the prerequisite of S162**. See [`playos-maturity.md`](playos-maturity.md) for the evidence and
 full scope of each sprint, and [`MATURITY/README.md`](MATURITY/README.md) for the per-module
 reviews behind the sprint placeholders in the last section.
 
@@ -17,6 +23,9 @@ reviews behind the sprint placeholders in the last section.
 
 *Do first: closes stale-kernel/boot/installer risks and makes later verification automatic.*
 
+- **S131 — Crash Reporting, Diagnostics and Support Bundles *(prerequisite of S162)***:
+  bounded/redacted `playos report` support bundles, structured crash evidence, `playos crash`
+  integration — pulled forward in the reorganized order although optional in title.
 - **S159 — Boot, Update & Rollback Integrity:** complete A/B payload (kernel/boot), rollback +
   boot-manager re-verification, boot-time budget (<5 s live, 3.28 s installed), post-update
   Wi-Fi reconnect, installer `wipefs`/reinstall and power-cut update tests.
@@ -39,25 +48,26 @@ reviews behind the sprint placeholders in the last section.
   production signing-key separation/rotation, manifest-signature enforcement rollout, SBOM/vuln
   scanning, backup/restore + offsite restic automation, operator check closure, release runbook
   verification.
-- **S164 — Storage & Data Lifecycle:** S140 microSD Ally hardware validation, storage
-  usage/cleanup UI, uninstall leftover cleanup, save export/backup/restore, cloud-save conflict
-  UX, factory-reset/profile-deletion scopes, low-storage warnings.
+- **S164 — Storage & Data Lifecycle:** storage usage/cleanup UI, uninstall leftover cleanup,
+  removable-storage flows (S140 microSD closed 2027-01-02, Ally evidence incl. ext4), save
+  export/backup/restore, cloud-save conflict UX, factory-reset/profile-deletion scopes,
+  low-storage warnings.
 
 ## Phase 3 — Device experience polish
 
 *Finally polish the day-to-day console experience.*
 
-- **S165 — Power, Thermal, Display & Audio Maturity:** S125 AC/DC/ON_BATTERY behavior, TDP/fan/
+- **S165 — Power, Thermal, Display & Audio Maturity *(parallel with S168)*:** S125 AC/DC/ON_BATTERY behavior, TDP/fan/
   thermal measurements, suspend/resume soak, battery health/charge limit, refresh/VRR/HDR
   settings, panel overdrive, audio gaps (shell sounds over game audio, per-app volume, BT audio).
-- **S166 — Device Localization & Accessibility Polish:** shell/OS UI i18n (reuse S150 web
+- **S166 — Device Localization & Accessibility Polish *(+after S160/S164/S165 strings; serialize with S167)*:** shell/OS UI i18n (reuse S150 web
   convention, en + de draft, locale/timezone/keyboard layouts/fonts), accessibility sign-off
   (high-contrast/OLED, screen reader, focus order, text scale/reduce motion), input polish
   (remapping, rear buttons, multi-controller, haptics).
-- **S167 — Store & Library Experience Maturity:** download queue pause/resume/retry/ETA, update
+- **S167 — Store & Library Experience Maturity *(after S161/S164 + S166)*:** download queue pause/resume/retry/ETA, update
   notifications/changelog, install-from-SD/USB, library sort/filter/favorites/search + OSK
   typing, Store offline/error recovery, screenshot gallery export/share/recording.
-- **S168 — Networking & Bluetooth Maturity:** Wi-Fi reconnect/captive-portal/DNS fixes,
+- **S168 — Networking & Bluetooth Maturity *(parallel with S165/S166/S167; shell edits coordinate)*:** Wi-Fi reconnect/captive-portal/DNS fixes,
   hidden/WPA3 networks, Bluetooth gamepad pairing E2E + reconnect after suspend,
   multi-controller behavior, network diagnostics screen, dev SSH bringup UX.
 
@@ -108,7 +118,7 @@ The SDK placeholders below are expanded into phases, ordering and gates in
 | [sdk](MATURITY/sdk.md) | sdk: truth refresh | sync SDK module pages/docs/AGENTS (pin, version, template/MCP/doc counts, dates) |
 | [sdk](MATURITY/sdk.md) | sdk: session/acceptance size alignment | reconcile compositor 1920×1080 nested floor with `session --size` + S139 expectation (SDK-09) |
 | [sdk](MATURITY/sdk.md) | sdk: on-device acceptance pass | record context/explain/mcp, session `--screenshot`, asset/locale, pixel baseline |
-| [sdk](MATURITY/sdk.md) | sdk: S131 decision | promote crash diagnostics/support bundles or formally park it |
+| [sdk](MATURITY/sdk.md) | sdk: S131 delivery | implement S131 crash diagnostics/support bundles (pulled forward as S162 prerequisite) |
 | [device-profiles](MATURITY/device-profiles.md) | device-profiles: cross-device verification | build/boot/exercise `generic-desktop` + `asus-ultrabook`; record evidence |
 | [device-profiles](MATURITY/device-profiles.md) | device-profiles: conformance CI smoke | per-profile `playos device check`/schema validation; link S157 registry flow |
 | [device-profiles](MATURITY/device-profiles.md) | device-profiles: parked-check closure | close/re-park §Parked 19/22; refresh page to 2027-01 |
