@@ -1,7 +1,7 @@
 # playos-shell — Phase 2 sprint write-ups
 
 > **scope** detailed write-ups for the six Phase 2 (Wave 2) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P2-S1..P2-S4 implemented; P2-S5 implementation-ready; P2-S6 realigned after P2-S4) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **last-verified** 2027-01-02 (P2-S1..P2-S4 implemented; P2-S5 implementation-ready; P2-S6 aligned with P2-S5 plan) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
 > **cost** ~10.0k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
@@ -529,6 +529,9 @@ main split; function splits) with tests/guards between each.
 **Goal:** replace recurring inline design-unit numbers with named tokens, drop the duplicate
 token, route logging through the API and tighten compiler flags where feasible.
 
+**Sequencing/status:** after P2-S5 (its function splits give token passes smaller helpers; it
+adds no design units and leaves the cited files unchanged); placeholder, not scheduled.
+
 **Evidence:**
 - 1038 inline `* u` occurrences in `src/*.c` (`grep -o '\*[[:space:]]*u\b'`, re-counted
   2027-01-02); highest counts: `screen_network_view.c` (191), `screen_account.c` (89),
@@ -543,19 +546,17 @@ token, route logging through the API and tighten compiler flags where feasible.
 - Non-API logging: `downloads.c:583-588` `dl_store_log` calls `fprintf(stderr, …)`.
 - P2-S1's shared helpers (`ui_chrome.c:136-183`) centralize modal radius
   (`UI_CARD_RADIUS_FRAC * 1.8f`) and bar track/fill alphas (0.10/0.30/0.35); these constants
-  and the new `ui_chrome` metrics are tokenization candidates now that they occur once (P2-S2's
-  `ui_unavailable_toast` adds no geometry).
+  and `ui_chrome` metrics are tokenization candidates (P2-S2 adds no geometry).
 - Compile flags: `-Wall -Wextra -Wno-unused-parameter` (`CMakeLists.txt:341`; `PLAYOS_WERROR`/
   `PLAYOS_SANITIZE` exist since P1-S6); hardcoded pixel bits remain in `render_util.c:255,310`
   (2 px AA margin) and `layout_math.c:17` (24 px HUD floor).
-- P2-S3 (`motion.*`) and P2-S4 (`shell_screens.*`) add no `* u`/design-unit constants or token
-  candidates beyond P2-S1's helpers.
+- P2-S3/P2-S4 (`motion.*`, `shell_screens.*`) and planned P2-S5 state/function moves add no
+  `* u`/design-unit constants or cited-file changes.
 
 **Work packages:**
 - **P2-S6-T1 Tokens for recurring metrics.** Add named tokens in `shell_tokens.h` for common
   pill heights, icon sizes, gaps, radii and the topbar cluster; migrate `xmb_ui.c` topbar first
-  (and the P2-S1 `ui_chrome.c` modal radius/bar alpha constants), then per-screen passes in
-  waves; record before/after inline counts.
+  (plus P2-S1 `ui_chrome` constants), then per-screen waves; record before/after counts.
 - **P2-S6-T2 Duplicate token.** Remove or alias `UI_FOCUS_SCALE_MOTION`.
 - **P2-S6-T3 Logging.** Replace `dl_store_log`'s `fprintf` with the shared logging API
   (`PLAYOS_LOG_*`); sweep shell sources for other direct `stderr` logging.
