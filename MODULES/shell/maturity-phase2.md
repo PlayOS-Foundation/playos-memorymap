@@ -1,8 +1,8 @@
 # playos-shell — Phase 2 sprint write-ups
 
 > **scope** detailed write-ups for the six Phase 2 (Wave 2) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P2-S1..P2-S5 implemented; P2-S6 implementation-ready) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
-> **cost** ~9.5k tokens
+> **last-verified** 2027-01-02 (P2-S1..P2-S6 implemented) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **cost** ~9.4k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
 [`maturity-phase1.md`](maturity-phase1.md). Every sprint below is a **placeholder write-up**:
@@ -468,9 +468,8 @@ PERF counters stay in `shell_loop`.
 
 **Goal:** replace recurring inline design-unit numbers with named tokens, drop the duplicate
 focus-scale token, route store logging through the logging API and tighten compiler flags.
-**Sequencing/status:** after P2-S5; **implementation-ready (reviewed 2027-01-02)**; not
-scheduled. P2-S5 added no `* u` and its split helpers (`settings_update_*`, `network_draw_*`,
-`gallery_update_*`, `users_update_*`, `download_row_draw_*`) are the token-pass targets.
+**Status:** implemented 2027-01-02 (`playos-shell` `75bd80c`, pin `playos-refdistro`
+`c500b0b`). P2-S5 split helpers were the token/flag-pass targets.
 
 **Evidence (2027-01-02):**
 - Inline `* u` in `src/*.c`: 1038 (`grep -o '\*[[:space:]]*u\b'`); top files:
@@ -521,24 +520,21 @@ scheduled. P2-S5 added no `* u` and its split helpers (`settings_update_*`, `net
    tokens) and `tests/test_layout_math.c` (HUD 24 px floor at small height); no new suite
    (`ctest` 37/37, flag audit 36); `downloads`/`store_model` suites verify the logging link.
 
-**Work packages (not started):** T1 tokens+`xmb_px`+topbar/ui_chrome/pixel constants; T2 remove
+**Work packages (done):** T1 tokens+`xmb_px`+topbar/ui_chrome/pixel constants; T2 remove
 duplicate; T3 downloads logging + CMake test links; T4 remove flag + 5 fixes; T5 tests/docs.
 
-**Acceptance criteria:** topbar 0 inline numeric `* u` and total ≤1016; new tokens/helper used,
-values identical (no visual change); duplicate removed; `downloads.c` has no `fprintf(stderr)`
-and logging sweep clean; `-Wno-unused-parameter` removed with zero warnings; 2 px/24 px tokens
-used; `ctest` 37/37, wiring OK (24), flag audit OK (36), `PLAYOS_WERROR=ON` clean.
+**Implementation (2027-01-02):** `playos-shell` `75bd80c`, pin `playos-refdistro` `c500b0b`:
+added `xmb_px()` and `XMB_TOPBAR_*` / `UI_MODAL_RADIUS_FACTOR` / `UI_HUD_MIN_PX` /
+`UI_SDF_AA_PAD_PX` tokens, migrated `xmb_draw_topbar()` (0 inline `* u`), the `ui_chrome`
+modal radius, HUD floor and SDF AA pad; removed `UI_FOCUS_SCALE_MOTION`; `downloads.c`
+`dl_store_log` uses `PLAYOS_LOG_W("downloads", ...)` (downloads/store_model tests link
+`PLAYOS_LIB`); removed `-Wno-unused-parameter` and fixed the five unused-parameter sites;
+extended `test_theme.c` and `test_layout_math.c`. Verification: clean + `PLAYOS_WERROR=ON`
+build, `ctest` 37/37, wiring OK (24), flag audit OK (36), zero warnings; inline `* u`
+1038 -> 1014 (xmb_ui 27 -> 3, topbar 0); logging sweep clean. **Parked:** debug/session
+topbar + settings modal screenshot smoke.
 
-**Verification:** clean + Werror build (also after flag removal); `ctest` 37/37; wiring/flag
-guards; grep audits (`* u` count, `fprintf(stderr|perror`, token usage); debug/session
-screenshot smoke of Home topbar (all palettes) and a Settings modal.
-
-**Gotchas:** `xmb_px` avoids counting token×u as an inline literal and must preserve exact pixel
-output; `xmb_px` lives in the pure tokens header; `render_util.c` needs the tokens include;
-`downloads.c` test targets need `PLAYOS_LIB` + include path (they do not set
-`-Wno-unused-parameter`); keep one `UI_FOCUS_SCALE`; file writes using `fprintf(f,…)` stay;
-per-screen `* u` migration beyond the topbar is recorded follow-up backlog.
-
-**Risk:** token renames can drift pixels — values stay identical; screenshot the topbar.
-**Required repositories:** `playos-shell` (code, tests, `AGENTS.md`), `playos-refdistro` (pin),
-`playos-memorymap` (status).
+**Gotchas:** `xmb_px` preserves exact pixel output and lives in the pure tokens header;
+`render_util.c` needs the tokens include; file writes via `fprintf(f, ...)` stay; per-screen
+`* u` migration beyond the topbar remains follow-up backlog; test targets do not inherit
+`-Wno-unused-parameter`.

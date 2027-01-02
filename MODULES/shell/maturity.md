@@ -9,9 +9,9 @@
 > pin `b57b136`), B2–B3 in P1-S5 (`2280a2f`, pin `9e7a0b3`), D1–D2 in P1-S6 (`afe3a8f`,
 > pin `896fd39`), D4 in P1-S7 (`f32a7e7`/`555bca2`, pin `1b184b6`), P2-S1 (`a3d7827`,
 > pin `b3bc278`), P2-S2 (`2036817`, pin `9e813e4`), P2-S3 (`1efc668`, pin `8a06367`),
-> P2-S4 (`309937d`, pin `fb798a4`) and P2-S5 (`13f1162`, pin `6b20f4a`); **Phase 1 is
-> complete**, Phase 2 S1–S5 are implemented; line references in the original finding text
-> describe the pre-fix tree.
+> P2-S4 (`309937d`, pin `fb798a4`), P2-S5 (`13f1162`, pin `6b20f4a`) and P2-S6 (`75bd80c`,
+> pin `c500b0b`); **Phase 1 is complete** and **Phase 2 is complete**; line references in the
+> original finding text describe the pre-fix tree.
 
 A read-only review of the whole shell tree on 2027-01-01: 24 enum screens, 28 `screen_*.c`,
 ~41k lines in `src/` + `include/`, 32 host suites (all green), zero compiler warnings on
@@ -113,10 +113,13 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
 4. **Tokenize the recurring design-unit constants.** ~872 inline `* u` magic numbers remain in
    screens (e.g. `xmb_ui.c:307-458` topbar pill/icon/gap sizes, `screen_leaderboard.c`). Define
    tokens for pill heights, gaps, radii, icon sizes and migrate incrementally. Also drop the
-   duplicate `UI_FOCUS_SCALE`/`UI_FOCUS_SCALE_MOTION` (`shell_tokens.h:123`).
+   duplicate `UI_FOCUS_SCALE`/`UI_FOCUS_SCALE_MOTION` (`shell_tokens.h:123`). Resolved in P2-S6
+   (2027-01-02): `xmb_px()` + topbar/pixel tokens; duplicate removed; topbar 0 inline `* u`
+   (total 1038 -> 1014), remaining per-screen waves recorded as backlog.
 5. **Logging/flag hygiene.** `downloads.c:586` uses `fprintf(stderr)` instead of the logging API.
    CMake compiles with `-Wno-unused-parameter` (`CMakeLists.txt:339`; P1-S6 added `PLAYOS_WERROR`/`PLAYOS_SANITIZE`); tighten if feasible
-   after cleanup.
+   after cleanup. Resolved in P2-S6 (2027-01-02): store logger uses `PLAYOS_LOG_W`, flag removed
+   with the five unused-parameter sites fixed.
 
 ## D. Quality infrastructure, assets and docs
 
