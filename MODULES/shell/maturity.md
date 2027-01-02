@@ -218,9 +218,9 @@ close the remaining long-run/localization gaps.
 
 | Sprint | Placeholder title | Placeholder summary | Covers |
 |---|---|---|---|
-| P3-S1 | Pure-model extraction and host tests | Extract screen-trapped logic into testable models with host suites: installer disk predicates, gallery album path ops, recovery log-tail ring buffer, users name validation, system action label/value tables. | D3 (models) |
-| P3-S2 | Headless shell smoke harness | Use S135 session mode / headless Weston and `playos session --screenshot` to boot the shell and capture a screen matrix in CI (navigation best-effort where input injection exists), replacing part of today's Ally-only verification. | D3 (harness) |
-| P3-S3 | Asset compliance and size | License or replace the third-party library cover art, add the missing font license files, and subset fonts to the used glyph set. | D5 |
+| P3-S1 | Pure-model extraction and host tests | Extract screen-trapped logic into testable models with host suites: installer disk predicates, gallery album path ops, users name validation, system action label/value tables (recovery tail done in P1-S1). | D3 (models) |
+| P3-S2 | Headless shell smoke harness | Boot the shell via S135 session mode / headless Weston and `playos session --screenshot`, capture and validate the 10-screen matrix in CI through `tools/smoke-session.py` (debug-screen selection; input injection unavailable). | D3 (harness) |
+| P3-S3 | Asset compliance and size | Extend `check-license.sh` with per-directory asset license assertions (covers are original MIT placeholders after S154; Lucide icons are ISC), subset the 13 shipped TTFs to the used glyph set deterministically, and audit retained fallback assets. | D5 |
 | P3-S4 | Suspend-safe time and long-run verification | Decide `CLOCK_BOOTTIME` vs `CLOCK_MONOTONIC` for elapsed timers across suspend, add a soak/perf-budget check, and record evidence. | D6 |
 | P3-S5 | Localization readiness | Extract user-facing strings into a resource seam with English defaults, aligned with font glyph coverage from P3-S3. | D7 |
 

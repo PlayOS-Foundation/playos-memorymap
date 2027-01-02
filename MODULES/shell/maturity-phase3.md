@@ -1,7 +1,7 @@
 # playos-shell — Phase 3 sprint write-ups
 
 > **scope** detailed write-ups for the five Phase 3 (Wave 3) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P3-S1, P3-S2 implemented; P3-S3..S5 realigned after P3-S1) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
+> **last-verified** 2027-01-02 (P3-S1, P3-S2 implemented; P3-S3..S5 realigned after P3-S2) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/assets/`, `playos-shell/CMakeLists.txt`, `playos-tools/sdk/py/playos_cli/session.py` ·
 > **cost** ~7.0k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
@@ -13,7 +13,10 @@ tasks `P3-S<n>-T<k>`) hold until scheduled.
 Phase 3 goal: convert device-only verification into repeatable automation, finish asset
 compliance, and close the remaining long-run/localization gaps. It builds on Phase 1's
 deliverables — `shell-verify` CI + `add_shell_test()` helper (P1-S6), `shell_tail_parse()`
-(P1-S1), docs truth (P1-S7) — and Phase 2's refactors.
+(P1-S1), docs truth (P1-S7) — and Phase 2's refactors. P3-S2 adds the headless Weston smoke
+harness (`playos-shell/tools/smoke-session.py` + the `smoke` CI job): the 10-screen capture
+matrix is the shared entry point for P3-S3's render check, P3-S4's session soak/resume
+runs and P3-S5's pseudo-locale captures.
 
 ---
 
@@ -287,44 +290,67 @@ keep the job timeout bounded.
 **Goal:** ship only licensed art and fonts, and cut asset payload with deterministic font
 subsetting.
 
-**Evidence (2027-01-02, after S154 licensing):**
-- `assets/xmb/library/*.png` — 12 original 384×384 PlayOS placeholder covers (~47 KB total)
-  with `LICENSE` + `README.md`; they contain no third-party game art. `assets/bg-concept.png`,
-  `assets/PressStart2P-Regular.ttf` and `assets/VT323-Regular.ttf` were removed (S154);
-  `assets/Silkscreen-{Regular,Bold}.ttf` remain and are covered by
-  `assets/fonts/LICENSE-Silkscreen.txt`. `assets/xmb/icons/LICENSE` and
-  `assets/media_bar/icons/LICENSE` exist.
-- Full TTFs ship while only 96 codepoints load (`render_util.c:759-770`: ASCII 32–126 +
-  U+2022 bullet): Inter 412/420 KB, Ubuntu 352/339 KB, IBM Plex 173–210 KB, Space Grotesk
-  69 KB ×2, Space Mono 99 KB (+ Silkscreen 31/32 KB).
+**Evidence (2027-01-02, after S154 licensing and P3-S2):**
+- `assets/xmb/library/*.png` — 12 original 384×384 PlayOS placeholder covers (48,366 bytes
+  total) with `LICENSE` (MIT) + `README.md`; they contain no third-party game art.
+  `assets/bg-concept.png`, `assets/PressStart2P-Regular.ttf` and
+  `assets/VT323-Regular.ttf` were removed (S154); `assets/Silkscreen-{Regular,Bold}.ttf`
+  remain and are covered by `assets/fonts/LICENSE-Silkscreen.txt`. Icon sets: `assets/xmb/icons/`
+  (16 original SVG + 16 PNG, MIT, `LICENSE` + `README`), `assets/xmb/icons/lucide/` (39 SVGs,
+  ISC, `LICENSE`), `assets/media_bar/icons/` (5 Lucide PNG, ISC, `LICENSE`); the boot logo
+  `assets/xmb/boot/playos-logo.svg` is original PlayOS art. Whole asset tree: 3.1 MB.
+- Full TTFs ship while only 96 codepoints load (`render_util.c:757-771`: ASCII 32–126 +
+  U+2022 bullet via `LoadFontEx(..., 96, codepoints, 96)`): Inter 412/420 KB, Ubuntu 352/339 KB,
+  IBM Plex 173/210/208/210 KB (Sans Regular/Medium/SemiBold + Mono), Space Grotesk 69 KB ×2,
+  Space Mono 99 KB, Silkscreen 31/32 KB — 13 files, 2,623,680 bytes (~2.5 MiB).
 - CMake installs assets matching `*.bmp *.ttf *.png *.svg LICENSE LICENSE-*.txt README`
-  (`CMakeLists.txt:360-363`); root `LICENSE`/`NOTICE`/`THIRD_PARTY_NOTICES.md` are installed.
-  Repository licensing is gated by `tools/check-license.sh` + `.github/workflows/license.yml`
-  (SPDX headers and root license files), not yet by per-asset-directory checks.
-- `assets/media_bar/icons/` remains as the last-resort icon fallback (LICENSE present).
+  (`CMakeLists.txt:360-363`), so the per-directory `LICENSE` files (including
+  `assets/xmb/icons/lucide/LICENSE`) are installed; root `LICENSE`/`NOTICE`/
+  `THIRD_PARTY_NOTICES.md` are installed. Repository licensing is gated by
+  `tools/check-license.sh` + `.github/workflows/license.yml` (SPDX headers and root license
+  files), not yet by per-asset-directory assertions.
+- `assets/media_bar/icons/` is referenced only as the last-resort PNG fallback in
+  `shell_icons.c:150-155`; root Silkscreen fonts are the last-resort fallback in
+  `render_util.c:794-801`.
+- P3-S2 (2027-01-02, `857926a`) added `tools/smoke-session.py` + the `smoke` CI job, which
+  boot the real shell under headless Weston and capture/validate the 10-screen matrix — the
+  ready-made before/after render check for font subsetting.
 
 **Work packages:**
-- **P3-S3-T1 Cover art disposition.** Keep the S154 original placeholder covers (LICENSE +
-  README) or replace with final original artwork; record the decision; no third-party game art.
-- **P3-S3-T2 License completeness.** Confirm every shipped font/icon/art directory has a license
-  (Silkscreen covered under `assets/fonts/LICENSE-Silkscreen.txt`; PressStart2P/VT323 removed);
-  keep names matching the CMake install globs.
-- **P3-S3-T3 Font subsetting.** Add a deterministic tool (e.g. `tools/subset-fonts.sh` using
-  `pyftsubset`) generating subset TTFs for the used codepoints (extensible for P3-S5 locales),
-  committed or reproducible in CI; record before/after size; keep license texts.
-- **P3-S3-T4 Unused-asset audit.** Confirm the removed legacy files stay gone; audit retained
-  `assets/media_bar/icons/` and root Silkscreen fonts for references and justify fallbacks.
+- **P3-S3-T1 Cover art disposition.** Keep the S154 original placeholder covers (`LICENSE` MIT
+  + `README.md`) or replace with final original artwork; record the decision; no third-party
+  game art.
+- **P3-S3-T2 License completeness.** Confirm every shipped font/icon/art directory has a
+  license: `assets/fonts/LICENSE-{IBMPlex,Inter,Silkscreen,SpaceGrotesk,SpaceMono,Ubuntu}.txt`
+  for 13 TTFs, `assets/xmb/icons/LICENSE`+`README`, `assets/xmb/icons/lucide/LICENSE` (ISC),
+  `assets/media_bar/icons/LICENSE` (ISC Lucide); keep names matching the CMake install globs.
+- **P3-S3-T3 Font subsetting.** Add a deterministic tool (`tools/subset-fonts.sh`, `pyftsubset`
+  from `fonttools` — declare/install it in the tooling, not currently a host prerequisite)
+  generating subset TTFs for the used codepoint list (`render_util.c:757-771`, kept in a shared
+  `tools/font-codepoints.txt` extensible for P3-S5 locales); commit the subset TTFs or make CI
+  reproduce and diff them; record before/after totals against the 2,623,680-byte baseline;
+  keep license texts and check each OFL font's Reserved Font Name before renaming.
+- **P3-S3-T4 Unused-asset audit.** Confirm the removed legacy files stay gone; document the
+  retained fallbacks (`assets/media_bar/icons/` → `shell_icons.c:150-155`, root Silkscreen →
+  `render_util.c:794-801`) and why they remain.
 - **P3-S3-T5 License gate.** Extend `tools/check-license.sh` (already run by `license.yml`) with
-  asset-directory assertions (`assets/xmb/library/LICENSE`+README, `assets/xmb/icons/LICENSE`,
-  `assets/media_bar/icons/LICENSE`, `assets/fonts/LICENSE-*`); keep it in CI.
+  asset-directory assertions: `assets/xmb/library/{LICENSE,README.md}`,
+  `assets/xmb/icons/{LICENSE,README}`, `assets/xmb/icons/lucide/LICENSE`,
+  `assets/media_bar/icons/LICENSE`, and every `assets/fonts/*.ttf` covered by a
+  `LICENSE-*.txt`; accept the Lucide ISC text (asset texts are not SPDX-checked). Keep it in
+  `license.yml`.
 
 **Acceptance criteria:**
 - [ ] Original placeholder covers retained/finalised with LICENSE+README; every shipped font is
-      licensed and license files are installed by CMake.
-- [ ] Font subsetting reduces asset payload measurably (record numbers); the shell renders
-      identically (screenshots/fallback check).
-- [ ] Retained fallback assets justified; the extended license gate runs in CI.
-- [ ] `ctest` 40/40, wiring green; build/install unaffected.
+      licensed and license files (incl. Lucide ISC) are installed by CMake.
+- [ ] Font subsetting reduces asset payload measurably (record before/after numbers vs the
+      2,623,680-byte baseline); the shell renders identically — run the P3-S2
+      `tools/smoke-session.py` matrix before/after, 10/10 pass with report/screenshots
+      recorded (no golden pixel hashes).
+- [ ] Retained fallback assets justified (`shell_icons.c:150-155`, `render_util.c:794-801`);
+      the extended license gate runs in `license.yml`.
+- [ ] `ctest` 40/40, wiring green (24), `smoke` job green; build/install unaffected (no new
+      suite; flags 39 unchanged).
 
 ---
 
@@ -333,44 +359,58 @@ subsetting.
 **Goal:** make timer behaviour across suspend explicit and correct, and establish soak/perf-budget
 evidence for long-running sessions.
 
-**Evidence:**
-- Backend timing uses `CLOCK_MONOTONIC`: `external/raylib/src/platforms/rcore_playos.c:585-591`
-  `platform_now_s()` and `:735-744` `GetTime()`; MONOTONIC freezes during s2idle, so
-  `elapsed_time`-driven timers (toasts `toast_until`, `screen_change_until`, `audio_next_retry`,
-  `bg_anim_time`, retry backoffs) pause while suspended.
+**Evidence (2027-01-02, after P3-S2):**
+- Backend timing uses `CLOCK_MONOTONIC`: `external/raylib/src/platforms/rcore_playos.c:586-589`
+  `platform_now_s()` and `:735-739` `GetTime()`; MONOTONIC freezes during s2idle, so
+  `elapsed_time`-driven timers pause while suspended. `s->elapsed_time` comes from MONOTONIC
+  (`main.c:972-975`, refreshed per frame at `:1688`/`:1975`) and drives `toast_until`,
+  `screen_change_until`, `screenshot_flash_until`/`screenshot_debounce_until`,
+  `install_stage_since`, `game_started_at`, `bg_anim_time`/`bg_anim_last` (`main.c:1916-1920`),
+  `last_input_activity`, `last_draw_time`, `s->ui_audio->next_retry` and the local
+  `downloads_next_save` cadence.
 - The shell already detects suspend via `CLOCK_BOOTTIME` advancing while `CLOCK_MONOTONIC`
-  stays frozen (`main.c:214` `shell_audio_resume_check()`, S97 audio/evdev reinit) — so resume
-  detection and `elapsed_time` use different clocks (verified current; P2-S5 moved the retry/
-  boot-delta timers to `s->ui_audio->next_retry`/`boot_delta`). `bg_anim_time` advances in
-  `main.c:1918`.
-- Perf/soak tooling exists: PERF records (`perf_stats.c`, scene tags), devd
-  `profile`/`monitor`/`bench`, `playos-tools/tools/playos-dev/suites/shell-scenes.json` + Ally
-  baselines; no soak script in the shell repo.
+  stays frozen (`shell_audio_resume_check()`, `main.c:211-235`, S97 audio/evdev reinit) — so
+  resume detection and `elapsed_time` use different clocks (P2-S5 moved the retry/boot-delta
+  timers to `s->ui_audio->next_retry`/`boot_delta`).
+- Perf/soak tooling exists: PERF records (`perf_stats.c`, scene tags) gated at `main.c:1676` on
+  `/etc/playos/devd.enable` (absent in session mode, so sessions emit no PERF lines); devd
+  `profile`/`monitor`/`bench`, `playos-tools/tools/playos-dev/suites/shell-scenes.json` and
+  `smoke.json` with `baselines/ally-1080p-shell-scenes.json`; no soak script in the shell repo.
+- P3-S2 (2027-01-02, `857926a`) provides the headless Weston + isolated `PLAYOS_SESSION_ROOT`
+  lifecycle in `tools/smoke-session.py`; reuse/extract its helpers for session-based soak and
+  simulated-resume runs instead of adding a second launcher.
 
 **Work packages:**
-- **P3-S4-T1 Timer inventory.** List every `elapsed_time`/`CLOCK_MONOTONIC`-driven timer and
-  decide intended suspend behaviour per timer (pause vs continue: toasts/animations vs retry,
-  status refresh, screenshot flash, audio retry).
-- **P3-S4-T2 Clock policy.** Implement the chosen policy in `rcore_playos.c` (e.g. make pacing
-  clock explicitly monotonic and provide a boottime-based wall elapsed, or apply a resume
-  offset) or a shell helper; adjust `main.c` timers accordingly; keep the existing pacing
-  deadline reset (`now - deadline > 0.25`) correct.
-- **P3-S4-T3 Resume verification.** Exercise suspend/resume (device or simulated clock jump in
-  session/host) and assert timers behave as specified (no stuck retry/backoff, toasts expire or
-  pause as designed, idle stays 1 fps).
-- **P3-S4-T4 Soak + perf budget.** Add a soak harness (session mode or Ally via devd) that runs
-  representative screens/game for an extended period and samples CPU/RSS/PERF; document pass
-  thresholds (no crash, no leak trend, idle ~1 fps, active p50/p95 budget) and record a run.
+- **P3-S4-T1 Timer inventory.** List every `elapsed_time`/`CLOCK_MONOTONIC`-driven timer above
+  and decide intended suspend behaviour per timer (pause vs continue: toasts/animations vs
+  retry/backoff, status refresh, screenshot flash, audio retry, download save cadence).
+- **P3-S4-T2 Clock policy.** Implement the chosen policy in `rcore_playos.c` (e.g. keep pacing
+  explicitly monotonic and provide a boottime-based wall elapsed, or apply a resume offset) or a
+  shell helper; adjust `main.c` timers accordingly; keep the pacing deadline reset
+  (`now - deadline > 0.25`) correct. If the policy becomes a pure helper, add a host test via
+  `add_shell_test()` (and update the suite count).
+- **P3-S4-T3 Resume verification.** Reuse the P3-S2 `tools/smoke-session.py` headless session
+  machinery; simulate a clock jump in session/host (env/test hook, never on device) and assert
+  the timers behave as specified (no stuck retry/backoff, toasts expire or pause as designed,
+  idle stays 1 fps, pacing stays correct).
+- **P3-S4-T4 Soak + perf budget.** Build a soak harness on the P3-S2 driver (e.g. extend
+  `smoke-session.py` or a sibling script) running representative screens/one game for an
+  extended window, sampling CPU/RSS from `/proc` and (optionally) PERF records; since session
+  mode lacks `/etc/playos/devd.enable`, either gate PERF on a session-only env
+  (`PLAYOS_SESSION=1` + explicit force, never production) or rely on external CPU/RSS. Document
+  thresholds (no crash, no leak trend, idle ~1 fps, active p50/p95 budget) and record a run; the
+  Ally devd `shell-scenes` suite stays device evidence.
 - **P3-S4-T5 Evidence/gotcha.** Record results in the sprint result; if a trap surfaces, add a
   `G-###` entry via `RECIPES/10-add-gotcha.md`.
 
 **Acceptance criteria:**
 - [ ] Timer inventory complete and implemented; after resume no timer is stuck and none fires
-      unexpectedly (device or simulated evidence).
+      unexpectedly (device or simulated session evidence).
 - [ ] Frame pacing remains correct after resume; idle/fps policy unchanged.
-- [ ] Soak/perf run recorded with duration/screens/metrics against documented thresholds; no
-      crash or leak trend.
-- [ ] `ctest` 40/40; docs (module page/AGENTS) updated for the clock policy.
+- [ ] Soak/perf run recorded (headless session via the P3-S2 machinery, or Ally devd) with
+      duration/screens/metrics against documented thresholds; no crash or leak trend.
+- [ ] `ctest` 40/40 (or the updated count if T2 adds a pure helper suite), wiring green (24),
+      `smoke` job green; docs (module page/AGENTS) updated for the clock policy.
 
 ---
 
@@ -379,45 +419,57 @@ evidence for long-running sessions.
 **Goal:** route user-facing strings through a resource seam with English defaults, aligned with
 the glyph pipeline.
 
-**Evidence:**
+**Evidence (2027-01-02, after P3-S2):**
 - User-facing text is hardcoded English in draw/action code throughout the screens (e.g.
   `"Library sorting"` `screen_library_view.c:596`, `"Profile editing"` `screen_profile.c:180`,
-  Network/Media/Account strings passim; dozens of literal `render_draw_text*` strings plus
-  `snprintf`-built messages).
+  Network/Media/Account strings passim; ~364 `render_draw_text*` references across
+  `src/screen_*.c` plus `snprintf`-built messages).
 - P3-S1 moved installer disk labels into `installer_model.c` and System/Power item labels/values
   into `system_model.c`; the seam/audit must include those pure models (their English strings
   no longer live in `screen_system.c`).
-- No i18n module, locale files or string-id table exist in the shell.
-- `render_util.c:759-770` loads only codepoints 32–126 plus U+2022 (bullet); non-ASCII glyphs
-  would not render even if translated strings existed.
+- No i18n module, locale files or string-id table exist in the shell (`shell_strings`/`shell_str`
+  grep is empty).
+- `render_util.c:757-771` loads only codepoints 32–126 plus U+2022 (bullet); non-ASCII glyphs
+  would not render even if translated strings existed. The clipped-text helpers live at
+  `render_util.c:502-598` (`render_draw_text_clipped`, `..._bold_clipped`, `..._face_clipped`).
 - Existing precedent: `playos-tools` S130 `playos asset check` locale rules
   (`assets/locales/<locale>.json`, `en.json` baseline/parity) apply to *games*, not the shell.
-- Settings/Appearance already owns per-user `font` and `text_scale`, the natural neighbour of a
-  `language` setting.
+- Settings/Appearance already owns per-user `font` and `text_scale` (`settings.c:159,166,
+  252-254,289-292,423-432,607-609`), the natural neighbour of a `language` setting.
+- P3-S2 (2027-01-02, `857926a`) provides the headless screenshot matrix
+  (`tools/smoke-session.py` + `PLAYOS_DEBUG_SCREEN`): a pseudo-locale run can reuse the same
+  driver/env to capture the 10 screens without input injection.
 
 **Work packages:**
 - **P3-S5-T1 String seam.** Add a string-id/module seam (e.g. `shell_strings.c/.h` with
   `SHELL_STR_*` + `shell_str(id)`) backed by an English table; extract the highest-traffic
   screens first (Users/Home/Library/Store/Settings/System/Network/Account) plus the P3-S1 pure
-  models (`system_model.c`, `installer_model.c`) and record progress. P2-S2 has settled
-  placeholder wording; extract strings once.
+  models (`system_model.c`, `installer_model.c`) and any user-facing strings P3-S4 adds; record
+  progress and an allowlist for remaining sites. P2-S2 has settled placeholder wording; extract
+  strings once.
 - **P3-S5-T2 Locale setting + lookup.** Add a `language` setting (default `en`) next to
   `font`/`text_scale`; lookup falls back to English for missing locale/id; keep `%` format
-  placeholders safe.
+  placeholders safe; validate the id on load like `shell_font_valid()`.
 - **P3-S5-T3 Glyph plan.** Choose supported charsets/locales and extend the font loading
-  (`load_first_font` codepoint list or dynamic glyph loading) in coordination with P3-S3
-  font subsetting.
-- **P3-S5-T4 Pseudo-locale/overflow check.** Add a dev-only pseudo-locale or string-expansion
-  test to catch clipped/overflowing layouts using the `_clipped` renderer.
-- **P3-S5-T5 Tests.** Host test for lookup/fallback and format safety (via `add_shell_test()`);
-  a coverage check (grep/allowlist) that audited screens use the seam rather than literal
-  strings.
+  (`load_first_font` codepoint list at `render_util.c:757-771` or dynamic glyph loading) in
+  coordination with P3-S3 font subsetting; share the codepoint list (`tools/font-codepoints.txt`)
+  and include pseudo-locale Latin accents.
+- **P3-S5-T4 Pseudo-locale/overflow check.** Add a dev-only pseudo-locale (env
+  `PLAYOS_PSEUDO_LOCALE=1`, expanded strings) and make the `_clipped` helpers
+  (`render_util.c:502-598`) record/log truncation while it is active; use the P3-S2
+  `tools/smoke-session.py` matrix to capture pseudo-locale screenshots and compare hashes vs
+  English (evidence, not golden pixels).
+- **P3-S5-T5 Tests.** Host test for lookup/fallback and format safety (new `strings` suite via
+  `add_shell_test()`); a coverage check (grep/allowlist, e.g. `tools/check-strings.sh` run in
+  the `verify` CI job) that audited screens use the seam rather than literal strings.
 
 **Acceptance criteria:**
 - [ ] String seam exists and is documented; audited screens fetch text via `shell_str()` with a
       recorded allowlist for remaining sites.
 - [ ] Missing/partial locale falls back to English without errors; English UI unchanged.
-- [ ] Glyph pipeline renders the chosen charset (sample evidence); subsetting includes those
-      codepoints.
-- [ ] Pseudo-locale/overflow check exists (dev-only); host test covers lookup and formatting.
-- [ ] `ctest` 40/40, wiring green, zero warnings.
+- [ ] Glyph pipeline renders the chosen charset (sample evidence); P3-S3 subsetting includes
+      those codepoints.
+- [ ] Pseudo-locale/overflow check exists (dev-only), with P3-S2 harness captures as evidence;
+      host test covers lookup and formatting.
+- [ ] `ctest` 41/41 (new `strings` suite via `add_shell_test()`), `check-test-flags` 40
+      executable targets, wiring green (24), zero warnings, `smoke` job green.
