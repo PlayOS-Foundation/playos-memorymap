@@ -23,7 +23,7 @@ puts them on **one timeline with one dependency and gate list** so the owner can
 | State | What is in it |
 |---|---|
 | **Done / shipped** | Platform MVP through S140 (boot, init, compositor, shell, Store client/worker, profiles, sandbox, A/B/rollback, installer/recovery, cloud saves, SDK, agent-native surface), Lane R public web S141–S150 + S158, licensing S154, memory-map health S171; live web `playos.dev` / `store.playos.dev` / `auth.playos.dev` |
-| **Specified & implementation-ready (sprints exist)** | **Lane V** OS maturity S159–S168 (+ optional S169–S170; S162 needs S131); **Lane S** S151 (SES), S153 (addresses/contacts), S152 (FB/IG), S172 (multi-platform social + community channels); **Lane T** S155 (legal entity/IP/trademark), S156 (donations); **Lane U** S157 (device registry/porting/certification), S173 (community porting programme); **Lane X** S174 (sandboxed glibc guest runtime); **Lane Z** S175 (marketplace storefront maturity — live metadata rollout, app-kind taxonomy, extended metadata; specified 2027-01-02, live rollout operator-gated); optional **S131** crash diagnostics |
+| **Specified & implementation-ready (sprints exist)** | **Lane V** OS maturity S159–S168 (+ optional S169–S170; S162 needs S131); **Lane S** S151 (SES), S153 (addresses/contacts), S152 (FB/IG), S172 (multi-platform social + community channels); **Lane T** S155 (legal entity/IP/trademark), S156 (donations); **Lane U** S157 (device registry/porting/certification), S173 (community porting programme); **Lane X** S174 (sandboxed glibc guest runtime); **Lane Z** S175 (marketplace storefront maturity — live metadata rollout, app-kind taxonomy, extended metadata; specified 2027-01-02, live rollout operator-gated); **Lane S** S176 (account gating/terms consent/email preferences — Part A Early Bird + pre-launch gate shipped; Part B consent ledger/preferences specified 2027-01-02, operator/legal-gated on S155 wording + S151→S153 email); optional **S131** crash diagnostics |
 | **Roadmap only — no sprint yet** | **Lane Y** emulation/simulation (E0–E3, decisions D1–D9); **device waves** W0–W5/W-P in `device-roadmap.md` (need per-wave sprints); **ARM64** (`arm-roadmap.md`, A0–A6, triggered) |
 | **Parked / watchlist** | S20 native media/browser (parked); S65→S66 profiling/HUD (optional); S140 microSD Ally HW evidence (parked); NVIDIA dGPU decision (W5); Steam/Proton (separate ADR); Switch/current-gen emulation (do-not-ship); Steam Deck 2, Legion Go Beam, 2027 refreshes (watchlist); ARM triggers |
 | **Operator / legal gates open** | S155 entity/IP/trademark + counsel; S151 AWS SES; S152 Meta; S153 Cloudflare; S172 handles/DNS/Discord/GitHub; S156 funding route; S157 tier/mark + agreement; S173 GitHub/Discord/budget; S174 ADR-0028/signing/scope; emulation E0 policy/counsel; device-lab budget |
@@ -43,6 +43,7 @@ puts them on **one timeline with one dependency and gate list** so the owner can
 | I | **ARM64 support** | [`arm-roadmap.md`](arm-roadmap.md) A0–A6 | watchlist — not 2027 | Re-open only on a trigger (open-boot ARM handheld / SteamOS-on-Arm maturity / OEM case) + A0 budget |
 | J | **Parked / optional** | S20, S65→S66, S140 Ally HW, S131 optional, Steam/Proton, NVIDIA | parked/optional | Re-evaluate with Lane V/S174 context; no action by default |
 | K | **Marketplace storefront maturity** (live S149/S150/S158/S175 deploy + 24-app metadata backfill, app-kind taxonomy, `tags`/`age_rating`/`requirements`) | S175 (Lane Z) — spec working tree 2027-01-02 | specified, implementation-ready; live rollout S175-T8 operator-gated | S175 code after S174-T2/T6 (coordinate gpk/meta edits); operator authorises VPS deploy + backfill |
+| L | **Account consent, terms & email preferences** (versioned Terms/Privacy clickwrap, append-only consent ledger, `/account` preferences, double opt-in + one-click unsubscribe, terms/privacy pages) | S176 (Lane S) — Part A shipped (Early Bird/default group + `/welcome` + pre-launch Store gate); Part B specified 2027-01-02 | Part A done; Part B implementation-ready; operator/legal-gated (S155 wording/counsel, S151→S153 email for sending) | T2–T7 code now; T1 legal wording is the gate; T8 email flow after S151/S153 live |
 
 ## 4. Execution strategy — revised value order (surprise-the-world plan)
 
@@ -200,6 +201,10 @@ flowchart LR
   G6 --> E2["Emulation E2 Qt emulators"]
   S174 --> E1["Emulation E1 (musl-native or runtime)"]
   S174 --> S175["S175 storefront maturity (live deploy + backfill, Lane Z)"]
+  S155 --> S176["S176 account consent (terms/privacy clickwrap, ledger, preferences, email opt-in)"]
+  S151 --> S176
+  S153 --> S176
+  S176 --> S176E["S176-T8 double opt-in + unsubscribe email (after SES live)"]
   E0 --> E1 --> E2 --> E3["Emulation E3 PS3/Vita"]
   V1["Lane V Phase 1 S131→S162"] --> V2["Lane V Phase 2–3 S163–S168"]
   W0["Device W0 ASUS"] --> W1["W1 Lenovo"] --> W2["W2 AMD + desktop"] --> W3["W3 Steam Deck"] --> W4["W4 Intel"] --> W5["W5 NVIDIA decision"]
@@ -211,6 +216,7 @@ flowchart LR
 | Gate / decision | What the owner does | Unblocks |
 |---|---|---|
 | **G-Legal (S155)** | Incorporate (Cyprus Ltd), IP assignment, trademark filings (word/logo + Verified/Certified), counsel review (terms/privacy/CLA/commercial licence/emulation policy/loan agreement) | S156, S157 marks, S154 legal review, S174 ADR sign-off, emulation G-E0, S173 loans |
+| **G-Consent (S176)** | Approve Terms/Privacy + marketing-consent wording, age/eligibility and `terms_version` (counsel via S155); pick marketing sender (`news@`/`updates@`) | S176 Part B live consent gate/preferences; marketing double-opt-in emails (also needs S151→S153) |
 | **G-Identity (S151)** | AWS SES account/`eu-central-1`, verify `playos.dev` (DKIM, MAIL FROM, DMARC), SMTP creds | S153 live, email verification/reset |
 | **G-Contacts (S153)** | Cloudflare DNS move, Email Routing aliases, SES Send-as | official addresses, `security.txt`, website contacts (S155/S156/S157/S172/S173) |
 | **G-Meta (S152)** | Meta Business portfolio, FB Page, IG Professional, app/App Review, token | S152 live posts |
@@ -234,6 +240,7 @@ flowchart LR
 | Emulation Lane Y (E0+E1 · E2 · E3) | 8–12 · +8–12 · +4–8 (after S174/G6) |
 | Lane S/T/U sprints (S151–S153, S152, S155–S157, S172–S173) | code days–1–2 weeks each; heavily operator/legal-gated |
 | Lane Z S175 marketplace storefront (code T1–T7, live rollout T8, close-out T9) | ≈ 1–2 weeks code + operator-gated live rollout |
+| Lane S S176 account consent (Part B: accountd ledger/API, BFF gate+preferences+unsubscribe/confirm, terms/privacy pages, nav links, email T8) | ≈ 12–18 days (~8–12 sprints); T8 parked until S151/S153 |
 | ARM A0–A6 (if triggered) | 15–25 |
 | **Full specified + roadmap scope (excluding ARM/optional)** | **≈ 70–120 sprints across 2027** (4–6 phases; parallel streams) |
 
