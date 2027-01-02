@@ -397,10 +397,10 @@ reports the image SHA, not the bind-mounted binary (`shell_sha256` is authoritat
 ---
 
 **Residual parked / follow-ups after close-out (2027-01-02):**
-- **ext4-mount variant** — QEMU ext4 now verified 2027-01-02 (`qemu-boot-check.sh --sdcard`
-  with an ext4 image: `removable state=mounted device=/dev/mmcblk0 fs=ext4 label=PLAYOSEXT`);
-  the **Ally physical ext4 card** remains parked (needs a healthy formattable card — the old
-  8 GB card formatted ext4 then failed to initialise on dying media). `unsupported` and
+- **ext4-mount variant** — verified 2027-01-02 on QEMU (`qemu-boot-check.sh --sdcard` ext4
+  image → `removable state=mounted device=/dev/mmcblk0 fs=ext4 label=PLAYOSEXT`) and on the
+  Ally (healthy 512 GB card formatted ext4 label `PLAYOSEXT` → mounted `ro,relatime,norecovery`,
+  fixture readable). No filesystem variant remains parked. `unsupported` and
   `error` states are verified on the Ally via reversible header tests.
 - **`playos-devd` `config`/`config_set` envelope mismatch** — fixed in refdistro `d5a9f97`
   (devd now reads/writes the `playos-store` `data` payload and recomputes the CRC32).
