@@ -85,6 +85,7 @@ nav:
   - Architecture: ARCHITECTURE.md
   - ARM support roadmap: arm-roadmap.md
   - glibc guest runtime roadmap: glibc-guest-runtime-roadmap.md
+  - Emulation and simulation roadmap: emulation-roadmap.md
   - Agent router: AGENTS.md
   - Status:
       - Dashboard: STATUS.md

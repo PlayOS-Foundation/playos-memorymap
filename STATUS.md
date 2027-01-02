@@ -18,6 +18,7 @@
 | 141–158 | Lane R public web (S141–S150, S158) + S154 licensing + S150/S158 delivery | done 2027-01-02 | archive |
 | 151–157, 172–173 | Operator/legal-gated Lanes S/T/U (email/social footprint, legal entity/funding, device certification + contributor porting programme) | 154 done 2027-01-02; rest specified — implementation-ready, operator/legal-gated | `playos-spec/src/sprints/roadmap.md` |
 | 174 | Guest glibc compatibility runtime (Lane X) | specified — implementation-ready, operator-gated (ADR-0028/signing/scope) | [glibc-guest-runtime-roadmap.md](glibc-guest-runtime-roadmap.md), spec Sprint-174 |
+| — | Emulation & simulation support (Lane Y) | **roadmap only** 2027-01-02 — no sprint; integration model (D1) and policy decision pending | [emulation-roadmap.md](emulation-roadmap.md), spec `emulation-roadmap.md` |
 | 159–170 | Lane V OS maturity & polish (Phase 1–3 S159–S168; optional S169–S170) | specified 2027-01-02 — implementation-ready | `playos-memorymap/playos-maturity.md`, `playos-roadmap.md`, spec roadmap Lane V |
 | 171 | Lane W memory-map housekeeping & docs health (S171) | done 2027-01-02 | spec roadmap Lane W, Sprint-171 Result |
 
