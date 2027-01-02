@@ -1,8 +1,8 @@
 # playos-shell — Phase 2 sprint write-ups
 
 > **scope** detailed write-ups for the six Phase 2 (Wave 2) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P2-S1/P2-S2 implemented; P2-S3..S6 realigned after P2-S2) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
-> **cost** ~7.5k tokens
+> **last-verified** 2027-01-02 (P2-S1/P2-S2 implemented; P2-S3 implementation-ready; P2-S4..S6 realigned after P2-S2) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **cost** ~9.0k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
 [`maturity-phase1.md`](maturity-phase1.md). Every sprint below is a **placeholder write-up**:
@@ -284,45 +284,113 @@ and Store Sources.
 
 **Goal:** honour `reduce_motion` on every animated screen and record a contrast/focus review.
 
-**Evidence:**
-- `reduce_motion` is read only by `screen_home.c` (`:214,404,418,430,463,477,562`),
-  `screen_settings.c:697,2179`, `screen_media.c:436,460`, `screen_users.c:480,1269` (plus
-  `settings.c` persistence and `main.c:2067` background-phase gate).
-- Animated screens that never read it: store family (`screen_store*.c`),
-  `screen_network_view.c`, `screen_gallery.c`, `screen_account.c`,
-  `screen_account_register.c`, `screen_trophies.c`, `screen_leaderboard.c`,
-  `screen_system_view.c`, `screen_storage.c`, `screen_time.c`, `screen_about.c`,
-  `screen_developer.c`, `screen_installer.c`, `screen_recovery.c`, `screen_splash.c`,
-  `screen_game_detail.c`, `screen_library_view.c`.
-- Per-screen easing/pulsing/scrolling/fades exist independently (e.g. scroll interpolation,
-  focus scale, splash hold+fade, progress spinners). P2-S1's shared `ui_bar_draw()`/
-  `ui_hold_gauge_draw()`/`ui_modal_begin()` (`ui_chrome.c:136-183`) and P2-S2's static
-  `UI_UNAVAILABLE_LABEL`/`ui_unavailable_toast()` (`:185-195`) are immediate (no animation):
-  hold/progress bars report functional state and must stay visible under reduce-motion, while
-  callers' easing/pulse/fade animations respect the flag.
+**Covers:** B6 · **Sequencing:** after P1-S3 (single effective accent) and P2-S1/P2-S2
+(shared immediate UI helpers); independent of P2-S4..S6. **Status:** placeholder —
+**implementation-ready (reviewed 2027-01-02)**; not scheduled.
 
-**Work packages:**
-- **P2-S3-T1 Animation inventory.** Enumerate every animation per screen with `file:line`
-  (easing, pulse, scroll, fade, spinner, splash; exclude immediate P2-S1 bar/modal drawing)
-  and record the intended reduce-motion state.
-- **P2-S3-T2 Shared motion policy.** Add `shell_motion_enabled(s)` and a factored
-  `motion_lerp(s, current, target, k)` (instant when disabled); adopt across all screens from
-  the inventory.
-- **P2-S3-T3 Splash/overlays.** Decide and implement reduce-motion behaviour for
-  `screen_splash` (instant/short) and any spinners.
-- **P2-S3-T4 Contrast/focus review.** Review palette×accent matrix (including high-contrast and
-  OLED) after P1-S3; note findings and fix obvious issues (focus ring vs background, dim text).
-- **P2-S3-T5 Tests.** Host test for the motion helper (`add_shell_test()`); screenshot
-  evidence for representative screens with reduce-motion on/off.
+**Evidence (re-verified 2027-01-02):**
+- Local continuous easing exists only in three screens, all already gated by `reduce_motion`:
+  Home (`screen_home.c:462-481` tile position/scroll, `:560-568` title fade; gates
+  `:214,404,418,430,463,477,562`; busy `:428-437`), Media (`screen_media.c:456-464` tile
+  position; gates `:436,460`; busy `:434-439`), Users (`screen_users.c:474-490`
+  `users_anim_tick`; gates `:480,1269`; busy `:1265-1273`).
+- Shared backdrop waves/particles use `bg_anim_time` (`shell_effects.c:29,68,98`); the main
+  loop advances it only while busy and `!reduce_motion` (`main.c:2066-2070`), so every screen
+  drawing the shared backdrop already freezes its phase under reduce-motion.
+- Splash is the one ungated animation: 1.80 s hold + 0.55 s smoothstep fade
+  (`screen_splash.c:24-25,63-75`; enter `:82`, update `:92`, busy `:118`) and the splash
+  effects (`shell_effects.c:144-200`) drive 3 ribbons + 34 particles from `elapsed_time`
+  (`:161`) instead of `bg_anim_time`.
+- The screens named in the original review (store family, network_view, gallery, account,
+  account_register, trophies, leaderboard, system_view, storage, time, about, developer,
+  installer, recovery, game_detail, library_view) have no local eased/pulse/spinner
+  animation: busy flags are functional (`screen_trophies_busy`/`screen_leaderboard_busy` =
+  `refreshing`), recovery scroll auto-repeat is functional (`screen_recovery.c:310-325`),
+  progress/hold bars are immediate data (`ui_bar_draw`/`ui_hold_gauge_draw`, P2-S1), live
+  diagnostics are data updates, and the shared backdrop is frozen by the main gate.
+- P2-S1 `ui_bar_draw`/`ui_hold_gauge_draw`/`ui_modal_begin` (`ui_chrome.c:136-183`) and P2-S2
+  `ui_unavailable_toast` (`:185-195`) are immediate; bars must stay visible under
+  reduce-motion. `shell_transition.c` (pure fade/slide timing) is tested by `test_transition`
+  but has no production caller (S81/82 reverted) and is out of scope.
+
+**Decisions locked:**
+1. **Motion API.** Add `src/motion.[ch]` with
+   `float shell_motion_ease(float current, float target, float dt, float tau, bool enabled)`
+   — `current + (target - current) * (1 - expf(-dt / tau))`, returning `target` when
+   `!enabled`, `tau <= 0`, `dt <= 0`, or a non-finite input; only `<math.h>` + `<stdbool.h>`.
+   Add `static inline bool shell_motion_enabled(const struct playos_shell *s)` (`s &&
+   !s->reduce_motion`) after `struct playos_shell` in `include/shell.h`; header-only, so
+   `motion.c`/pure tests never include `shell.h`.
+2. **Adopt at the three eased sites (behaviour identical).** Replace the inline `expf` blocks
+   with `shell_motion_ease(...)` using tau `0.09` (Home tile/scroll, Media tile) and `0.085`
+   (Users pos), passing `shell_motion_enabled(s)`. Route the existing gates in
+   `screen_home.c`, `screen_media.c`, `screen_users.c` (busy helpers included) through
+   `shell_motion_enabled(s)`. Home title fade stays a clamped linear alpha but reads the
+   helper; busy/ready helpers keep returning true when motion is disabled. Do not add motion
+   to screens with no easing.
+3. **Splash under reduce-motion = skipped.** `screen_splash_enter()` resets state and returns
+   with `active=false` when `!shell_motion_enabled(s)` (settings load at `main.c:1437` before
+   splash enter at `main.c:1549`; recovery/debug overrides already bypass splash). Update/
+   busy/alpha are unchanged for normal mode. Freeze `shell_effects_draw_splash()` phase
+   (`t = 0`) when motion is disabled as a defensive guard.
+4. **Contrast/focus review = recorded, regression-tested, no palette changes.** WCAG 2.1
+   ratios from the P1-S3 effective-accent matrix:
+   - XMB `on_surf`/`bg_deep`: 13.7–21.0:1; `on_surf_var`/`bg_deep`: 8.7–13.8:1 and
+     `/surf_cont`: 7.9–13.0:1; `outline`/`surf_cont`: 6.1–14.0:1; focus/`bg_deep`: 16.1–21.0:1
+     and `/surf_cont`: 12.9–20.1:1.
+   - Fixed accents vs `bg_deep` / `surf_cont`: blue 6.4–7.4 / 5.2–7.1, teal 8.0–9.2 / 6.4–8.8,
+     amber 9.5–10.9 / 7.6–10.4, violet 5.5–6.3 / 4.4–6.1 (lowest violet on blue surface,
+     4.4:1, ≥3:1 non-text/focus); high-contrast lift keeps all ≥10.0:1.
+   - Classic `text`/`bg`: 12.0–21.0:1; `dim`/`bg`: 4.5–10.5:1 (midnight 4.54:1);
+     `accent`/`focus` vs `bg`: 6.8–15.2 / 12.9–21.0:1.
+   - `XMB_OUTLINE_VAR`/`surf_cont` 1.4–1.6:1 (3.7:1 high-contrast) is a decorative subtle
+     divider, not text or a control boundary — accepted and recorded in the sprint result.
+   Add `contrast_ratio()` + threshold assertions in `tests/test_theme.c` (on_surf ≥ 7:1 vs bg,
+   on_surf_var ≥ 4.5:1 vs surface, outline ≥ 3:1, focus ≥ 3:1; classic text/dim ≥ 4.5:1).
+5. **Tests.** New `tests/test_motion.c` via `add_shell_test(motion ...)` (enabled/disabled/
+   zero-dt/negative-tau/convergence): `ctest` becomes 36/36 and `check-test-flags.sh` 35
+   executable targets; extend `test_theme.c` for the contrast matrix; update counted
+   references (`AGENTS.md`, module page, phase references).
+
+**Work packages (all not started):**
+- **P2-S3-T1 Inventory closure.** Confirm the inventory above with a grep audit
+   (`reduce_motion` readers, `expf|sinf|cosf` in `screen_*.c`, `bg_anim_time` gate) and record
+   the splash/busy behaviour table in the sprint result.
+- **P2-S3-T2 Motion helper.** Add `src/motion.[ch]` and `shell_motion_enabled()` in
+  `shell.h`; adopt at Home/Media/Users (`screen_home.c:462-481,560-568,400-437`,
+  `screen_media.c:434-464`, `screen_users.c:474-490,1265-1273`).
+- **P2-S3-T3 Splash policy.** Skip the splash when reduce-motion is on
+  (`screen_splash.c:82-89`); freeze the splash-effects phase (`shell_effects.c:161`).
+- **P2-S3-T4 Contrast/focus review.** Record the matrix and findings above; add the
+  `test_theme.c` threshold assertions; make no palette/accent changes.
+- **P2-S3-T5 Tests/docs.** `tests/test_motion.c`; `test_theme.c` contrast checks; update
+  counts in `playos-shell/AGENTS.md` and memory-map test references.
 
 **Acceptance criteria:**
-- [ ] Every animated screen has a documented reduce-motion behaviour and honours the flag
-      (inventory complete, grep-audited).
-- [ ] With reduce-motion enabled, static content renders identically frame to frame except data
-      updates.
-- [ ] Motion helper unit-tested.
-- [ ] Contrast review across palette×accent recorded, with any fixes; no regressions.
-- [ ] `ctest` 35/35, wiring green, zero warnings.
+- [ ] Inventory grep-audited: only Home/Media/Users ease locally, shared backdrop frozen by
+      `main.c:2067`, splash skipped under reduce-motion, `shell_effects_draw_splash` frozen.
+- [ ] With reduce-motion enabled, Home/Media/Users jump to targets immediately and no screen
+      animates; with it off, easing durations match the pre-change values (0.09/0.085 tau).
+- [ ] `shell_motion_ease` unit-tested (enabled/disabled/edge cases); contrast thresholds
+      asserted for all palettes × accents.
+- [ ] `ctest` 36/36, wiring green (24), `check-test-flags` OK (35), zero warnings.
+
+**Verification:** host tests for `motion` and `theme`; grep audit of `reduce_motion` coverage;
+session/device screenshots of Home, Media, Users and Splash with reduce-motion on/off
+(parked if no display is available).
+
+**Gotchas:** `motion.c` must stay raylib-free (host test links only it); `shell.h` already
+includes `<stdbool.h>`; do not change `screen_splash_update`/`busy` timing for normal mode;
+`settings_load()` must remain before `screen_splash_enter()`; the Users `users_anim_tick`
+0.0015 snap threshold stays; keep `screen_*_busy()` returning false under reduce-motion so
+the main loop can sleep at idle; `test_theme` compiles `shell_theme.c` in the `theme` target
+(no new sources); drawing code stays untested by host tests.
+
+**Risk:** low — only the three gated easing expressions and the splash entry/effect phase
+change; normal-motion behaviour must remain bit-identical in timing.
+
+**Required repositories:** `playos-shell` (code, tests, `AGENTS.md`), `playos-refdistro`
+(version pin on close-out), `playos-memorymap` (status/result).
 
 ---
 
