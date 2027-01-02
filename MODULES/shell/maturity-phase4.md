@@ -1,10 +1,10 @@
 # playos-shell — Phase 4 sprint write-ups (parked-item closure)
 
 > **scope** closure of every parked verification, CI and follow-up item from Phases 1–3 ·
-> **last-verified** 2027-01-02 (P4-S3 implemented; P4-S1/S2 implementation-ready + partially
-executed; P4-S1 readiness re-verified against code; P4-S4/S5 implementation-ready) · **source of truth** `playos-shell/` (P3-S5 tree `2b51adb`),
+> **last-verified** 2027-01-02 (P4-S1 + P4-S3 implemented; P4-S2 implementation-ready +
+partially executed; P4-S4/S5 implementation-ready) · **source of truth** `playos-shell/` (P3-S5 tree `2b51adb`),
 > `playos-memorymap/MODULES/shell/maturity-phase{1,2,3}.md` parked lists ·
-> **cost** ~7.5k tokens
+> **cost** ~8k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan),
 [`maturity-phase1.md`](maturity-phase1.md), [`maturity-phase2.md`](maturity-phase2.md) and
@@ -45,8 +45,9 @@ items** from the first three phases; it adds no new design scope.
 **Goal:** cover the parked session-side UI states with the existing headless Weston harness,
 without new product code.
 
-**Covers:** session half of P1–P3 smoke items · **Status:** implementation-ready (reviewed
-2027-01-02; T1/T2 ad-hoc verified, driver integration + T3 open). **Autonomous:** yes — host
+**Covers:** session half of P1–P3 smoke items · **Status:** implemented 2027-01-02
+(`playos-shell` `5001ebb`, `playos-init` `1bbab27`, pin `playos-refdistro` `24cf13d`).
+**Autonomous:** yes — host
 headless session (`tools/session_harness.py` + `tools/smoke-session.py`), no device or user
 input needed for debug presets.
 
@@ -120,14 +121,57 @@ validation + `debug screen override` markers (`appearance`, `display`, `audio`, 
 seeded profile settings. Stub-game trusted-event flow (T3) still open.
 
 **Acceptance criteria:**
-- [ ] Extra debug captures pass PNG/log validation headlessly (distinct hashes, no crashes)
+- [x] Extra debug captures pass PNG/log validation headlessly (distinct hashes, no crashes)
       through the committed `--extended` driver path and CI.
-- [ ] Reduce-motion captures launch and pass; splash logs the skipped marker; captures are
+- [x] Reduce-motion captures launch and pass; splash logs the skipped marker; captures are
       recorded in the report.
-- [ ] Scripted game launch/exit session shows `GameStarted`/`GameExited` and returns to
+- [x] Scripted game launch/exit session shows `GameStarted`/`GameExited` and returns to
       `SHELL_FOREGROUND` (logs), with a screenshot captured.
-- [ ] Existing 10-screen smoke and `ctest` counts unchanged; docs/AGENTS updated for the new
+- [x] Existing 10-screen smoke and `ctest` counts unchanged; docs/AGENTS updated for the new
       driver flags.
+
+**Implementation (2027-01-02):** `playos-shell` `5001ebb`, `playos-init` `1bbab27`, pin
+`playos-refdistro` `24cf13d`:
+- `screen_splash.c` logs `boot splash skipped (reduce motion)`; `smoke-session.py` adds
+  `--extended` (35 captures = default 10 + 25 extra; `--screens` accepts all names),
+  `--reduce-motion` / `--seed-settings FILE` (writes
+  `data/profiles/default/settings/settings.json` before launch), `--game DIR [--game-build-dir]`,
+  `--terminate-after`, and repeatable `--expect-log` / `--expect-compositor-log`.
+  `session_harness.py` gains `proc_children()`, `session_pids()` and
+  `send_control_json()` (PLOS `u32` LE magic `0x504C4F53` + LE length + JSON on
+  `SOCK_SEQPACKET`); `soak-session.py` reuses `session_pids()`.
+- **Lifecycle flow (deviation from the pre-review plan):** the CLI's `--launch` fires right
+  after `entering main loop` and can race the shell's first presented frame — with the game
+  foreground before that first swap, the shell blocks in its first frame until the game exits
+  (observed 8–29 s stalls). The driver starts the session **without `--launch`**, takes a
+  baseline `SIGUSR1` screenshot to confirm the shell is presenting, sends `LaunchGame` itself
+  over `control.sock`, waits `async: game started`, sleeps `--terminate-after`, sends
+  `TerminateGame`, waits `async: game exited` + compositor `-> SHELL_FOREGROUND`, then sends a
+  second `SIGUSR1` and validates the PNG. 3/3 local runs passed in ~2.8–2.9 s each.
+- **playos-init fix:** `finish_game()` classified any signal as a crash, so `TerminateGame`
+  (SIGTERM) emitted `GameCrashed` instead of `GameExited`. Added a `terminating` flag in
+  `struct playos_session` (set by `session_terminate_game`, cleared at launch/reap) so a
+  user-requested terminate emits `GameExited`; real signals/non-zero exits still crash.
+  `playos-init` `ctest` 20/20; pin bumped.
+- **Duplicate handling:** extended captures allow the semantically identical pairs
+  `login == users` and `games_search == games_nomatch` (empty session), printed as `NOTE`;
+  `--reduce-motion` skips the pairwise-unique check because `splash` intentionally equals
+  `users` there.
+- **CI:** smoke job builds the payload into `_deps/playos-tools/sdk/session` (SDK root =
+  `_deps/playos-tools/sdk`), checks out `playos-samples`, builds `sdk-reference` for session,
+  and adds `--extended`, `--reduce-motion --screens splash,users,home,media` and `--game`
+  lifecycle steps.
+- **Verification:** default smoke 10/10; extended 35/35; reduce-motion 4/4 with splash marker;
+  lifecycle 3/3 with `async: game started`/`exited` + `GAME_FOREGROUND -> SHELL_FOREGROUND`;
+  shell `ctest` 42/42, flags 41, wiring 24, `PLAYOS_WERROR=ON` clean, license/strings/subset
+  checks OK; playos-init `ctest` 20/20. Remote CI on `5001ebb`:
+  `Shell verify` run
+  [53282966015](https://github.com/PlayOS-Foundation/playos-shell/actions/runs/53282966015)
+  success (verify/werror/sanitize/smoke incl. extended, reduce-motion, lifecycle and soak);
+  `license-check` run
+  [53282966072](https://github.com/PlayOS-Foundation/playos-shell/actions/runs/53282966072)
+  success. Closes the session half of the P1–P3 smoke parked items; OSK text-entry flows stay
+  in P4-S4, device evidence in P4-S2.
 
 **Verification:** `smoke-session.py --extended` (25/25 pass), `--reduce-motion --screens
 splash,users,home,media` (4/4 with splash marker), `--game <sdk-reference> --no-build

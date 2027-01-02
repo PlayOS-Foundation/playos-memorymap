@@ -252,12 +252,12 @@ and the localization follow-up. No new design scope.
 | P4-S5 | Localization follow-up | Extract the 31 allowlisted files, add Appearance `language` row, add non-English/partial locale tables, extend tests/docs. | P3-S5 parked items |
 
 Detailed write-ups for each Phase 4 sprint: [`maturity-phase4.md`](maturity-phase4.md).
-**P4 status (2027-01-02):** **P4-S3 implemented** — remote CI green on `d5f58d4`
-(`Shell verify` run 53280260090: verify/werror/sanitize/smoke; `license-check` run
-53280259972). **P4-S1/S2 implementation-ready + partially executed:** P4-S1 25/25 extra debug
-captures + 3/3 reduce-motion captures passed ad hoc (driver integration + stub-game flow open);
-P4-S2 new shell deployed on the Ally (`b80d6a0`), doctor + devd smoke suite green,
-screenshot/perf captured (remaining device states + real suspend open). **P4-S4/P4-S5
-implementation-ready (reviewed 2027-01-02)**, not yet started. P4-S1 readiness was re-verified
-against the code on 2027-01-02 (transport framing, lifecycle markers, CI SDK layout, splash
-ordering) with the driver decisions tightened.
+**P4 status (2027-01-02):** **P4-S1 implemented** (`playos-shell` `5001ebb`, `playos-init`
+`1bbab27`, pin `24cf13d`): extended 35-capture smoke, reduce-motion seeding + splash marker,
+`--game` lifecycle flow (driver-sent LaunchGame + SIGUSR1 captures), and the playos-init
+`TerminateGame` → `GameExited` fix; CI green (`Shell verify` run 53282966015,
+`license-check` run 53282966072). **P4-S3 implemented** — remote CI fixed and green
+(`d8d611b`, `d5f58d4`, refdistro `a96b0af`; runs 53280260090/53280259972). **P4-S2
+implementation-ready + partially executed:** new shell deployed on the Ally (`b80d6a0`),
+doctor + devd smoke suite green, screenshot/perf captured (remaining device states + real
+suspend open). **P4-S4/P4-S5 implementation-ready (reviewed 2027-01-02)**, not yet started.
