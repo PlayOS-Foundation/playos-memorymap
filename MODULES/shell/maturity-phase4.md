@@ -408,7 +408,10 @@ reports the image SHA, not the bind-mounted binary (`shell_sha256` is authoritat
   override invalidates the pending async disk probe generation).
 - **S2idle Wi‑Fi L2 follow-up** — a second wake recovered DHCP in 10.6 s but the station was
   TX-only until a manual reconnect; fixed in `playos-init` `8fca4c7` (gateway ARP probe after
-  resume, stack restart on failure, gotcha G-063).
+  resume, stack restart on failure, gotcha G-063). Re-validated on dev-v0.3.59 (suspend/resume:
+  ARP probe detected the dead L2 path, restarted the stack twice, connectivity returned);
+  `playos-init` `ecb1d4d` adds a 3-attempt ARP retry before failing/restarting (802.11 scan
+  windows can drop a single 800 ms probe).
 - **Non-device checks** — `/data` selection/live-USB/installer non-regression rests on
   host/QEMU suites; production Ally image build run `53309387353` succeeded
   (debug-free verify + QEMU boot-check).
