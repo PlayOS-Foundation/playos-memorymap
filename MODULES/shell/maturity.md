@@ -13,8 +13,9 @@
 > pin `c500b0b`), P3-S1 (`b66e69f`, pin `407eb6a`), P3-S2 (`857926a`, pin `3830500`),
 > P3-S3 (`806db3e`, pin `e8051ea`), P3-S4 (`e7d93c5`, pin `0e2f660`) and P3-S5 (`2b51adb`,
 > pin `4a69e82`); **Phase 1 is complete**, **Phase 2 is complete**, and Phase 3 S1–S5 are
-> implemented (Phase 3 complete); line references in the original finding text describe the
-> pre-fix tree.
+> implemented (Phase 3 complete). **Phase 4** closes the parked verification/CI/localization
+> items from Phases 1–3 (in progress 2027-01-02); line references in the original finding text
+> describe the pre-fix tree.
 
 Part of the [Maturity index](../../MATURITY/README.md) (OS review: [`playos-maturity.md`](../../playos-maturity.md)).
 
@@ -235,3 +236,24 @@ Detailed write-ups for each Phase 3 sprint: [`maturity-phase3.md`](maturity-phas
 **P3-S3 is implemented (2027-01-02, `806db3e`, pin `e8051ea`)**, **P3-S4 is implemented
 (2027-01-02, `e7d93c5`, pin `0e2f660`)** and **P3-S5 is implemented (2027-01-02, `2b51adb`,
 pin `4a69e82`)** — Phase 3 complete; evidence and parked checks in their write-ups.
+
+### Phase 4 — Parked-item closure
+
+Goal: close every parked item from Phases 1–3 — headless session coverage for remaining UI
+states, ROG Ally device validation, remote CI green runs, input-injection navigation smoke,
+and the localization follow-up. No new design scope.
+
+| Sprint | Placeholder title | Placeholder summary | Covers |
+|---|---|---|---|
+| P4-S1 | Extended session smoke coverage | Extra debug-preset captures (appearance/gallery/time/profile/media/store sub-screens/installer/recovery/developer/account/trophies/leaderboard), reduce-motion captures via seeded profile settings, scripted session game launch/exit. | Session half of P1–P3 smoke items |
+| P4-S2 | ROG Ally device validation lane | Deploy current build, run devd suites (`smoke`/game/bench), capture screenshots/streams, measure on-Ally scan timing, confirm/toast/reduce-motion states, real s2idle resume (human wake). | P1-S1/S2, P3-S4 device; device smoke items |
+| P4-S3 | Remote CI verification and green runs | Fix GitHub Actions failures (missing `playos-init` checkout, missing `glslang-tools`, deps cache bump), watch pushed commits to green, record run URLs. | P1-S6, P3-S2..S5 remote CI |
+| P4-S4 | Input injection and interactive navigation smoke | Dev-only scripted input hook (or uinput helper) + scripted flows (library launch/exit, settings, confirm holds, gallery, users, store sources); CI + `dev_input` on Ally. | P3-S2 navigation, P2-S4 matrix, interaction flows |
+| P4-S5 | Localization follow-up | Extract the 31 allowlisted files, add Appearance `language` row, add non-English/partial locale tables, extend tests/docs. | P3-S5 parked items |
+
+Detailed write-ups for each Phase 4 sprint: [`maturity-phase4.md`](maturity-phase4.md).
+**P4 in progress (2027-01-02, autonomous):** **P4-S3 done** — remote CI green on `d5f58d4`
+(`Shell verify` run 53280260090: verify/werror/sanitize/smoke; `license-check` run
+53280259972). P4-S1: 25/25 extra debug captures + 3/3 reduce-motion captures passed (stub-game
+flow open). P4-S2: new shell deployed on the Ally (`b80d6a0`), doctor + devd smoke suite green,
+screenshot/perf captured (remaining device states + real suspend open). P4-S4/P4-S5 queued.
