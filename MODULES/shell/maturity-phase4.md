@@ -740,9 +740,8 @@ Language row/dropdown; seeded `language:fr` captures show translated strings wit
 fallback; `subset-fonts.sh --check` green; default English smoke 10/10 unchanged; Ally devd
 OSK sequences with logs/screenshots; init suspend/resume log evidence for ARP retry.
 
-**Gotchas:** remove each allowlisted file as it is migrated (script fails on unknown
-entries); the five no-literal allowlisted files must either carry a real `shell_str()` use
-or be dropped from the audited set; reset `settings_lang_open` everywhere the font dropdown
+**Gotchas:** remove each allowlisted file as migrated (script fails on unknown entries);
+the five no-literal files must carry a real `shell_str()` use or leave the audited set; reset `settings_lang_open` everywhere the font dropdown
 resets; `shell_str_for_locale()` is an existing stub (replace, do not duplicate);
 `shell_strings_lang_valid("fr")` becomes valid (update negative tests); keep `%s`/`%llu`
 placeholders identical between `en` and `fr`; avoid glyphs outside the 291-codepoint table
