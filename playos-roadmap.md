@@ -1,15 +1,17 @@
 # PlayOS roadmap — maturity & polish
 
 > **scope** PlayOS-focused roadmap for the maturity/polish sprints S159–S170 in three
-> phases · **last-verified** 2027-01-02 · **source of truth** `playos-spec/src/sprints/Sprint-159.md` … `Sprint-170.md`; evidence in
-> [`playos-maturity.md`](playos-maturity.md), shipped/gated tracks in
-> `playos-spec/src/sprints/roadmap.md` · **cost** ~1k tokens
+> phases, plus proposed module-level polish sprint **placeholders** (2027-01-02) ·
+> **last-verified** 2027-01-02 · **source of truth** `playos-spec/src/sprints/Sprint-159.md` … `Sprint-170.md`;
+> evidence in [`playos-maturity.md`](playos-maturity.md) and [`MATURITY/`](MATURITY/README.md),
+> shipped/gated tracks in `playos-spec/src/sprints/roadmap.md` · **cost** ~2.8k tokens
 
 > **Status: specified 2027-01-02 in `playos-spec`** — sprint docs S159–S170 are written,
 implementation-ready, implementation not started. The existing operator/legal-gated queue
 (S151–S153, S155–S157, optional S131/S65→S66) is separate and stays in the spec roadmap.
 S162 requires S131 first. See [`playos-maturity.md`](playos-maturity.md) for the evidence and
-full scope of each sprint.
+full scope of each sprint, and [`MATURITY/README.md`](MATURITY/README.md) for the per-module
+reviews behind the sprint placeholders in the last section.
 
 ## Phase 1 — Reliability & verification foundations
 
@@ -65,6 +67,47 @@ full scope of each sprint.
 - **S170 — Input Service:** remapping, gyro, multi-controller assignment; also possible:
   VRR/HDR, screenshot recording/share, PPSSPP/libretro emulator sample, NVIDIA NVK/Zink
   backend (after Vulkan), or unparking S20 (native media/browser).
+
+## Module maturity polish — sprint placeholders (2027-01-02)
+
+**Placeholders only — no sprint documents are written and no `playos-spec` sprint IDs are
+allocated.** Each comes from the 2027-01-02 per-module reviews in [`MATURITY/`](MATURITY/README.md);
+promote a placeholder to a real sprint (`playos-spec/src/sprints/Sprint-NNN.md`) when scheduled.
+
+| Module (review) | Placeholder sprint | One-line scope |
+|---|---|---|
+| [init](MATURITY/init.md) | init: PID-1 `game_id` validation parity | reuse `valid_game_id()` on device launch, host tests + QEMU check |
+| [init](MATURITY/init.md) | init: game-stop escalation and async update | SIGTERM→SIGKILL timeout, `ApplyUpdate` off IPC worker, shared helpers |
+| [init](MATURITY/init.md) | init: verification closure | run seccomp suite on QEMU/device, refresh counts, close/re-park parked checks |
+| [compositor](MATURITY/compositor.md) | compositor: trust boundary enforcement | `SO_PEERCRED` gid check at `playos_manager_bind`, stale docblocks, tests (G-036) |
+| [compositor](MATURITY/compositor.md) | compositor: state-machine test coverage | register headless/nested tests with `add_test`; state machine/IPC parser tests |
+| [compositor](MATURITY/compositor.md) | compositor: backend/config hygiene | reject unknown `PLAYOS_BACKEND`; route stderr through logging layer |
+| [platform-api](MATURITY/platform-api.md) | platform-api: ABI and build hygiene | touch prototypes inside `extern "C"`, `-Wall -Wextra`, C++ header smoke test |
+| [platform-api](MATURITY/platform-api.md) | platform-api: storage durability | `fsync` in atomic write or correct the crash-safety contract |
+| [platform-api](MATURITY/platform-api.md) | platform-api: IPC reply parsing | frame magic/length validation instead of substring match |
+| [runtime](MATURITY/runtime.md) | runtime: client hardening | fix `shell_poll_json` leak; reject every `*Error` reply type with tests |
+| [runtime](MATURITY/runtime.md) | runtime: JSON builder | one escaping/truncation helper for all wire JSON splice sites |
+| [refdistro](MATURITY/refdistro.md) | installer: disk-selection correctness | replace strip-digit derivations with `disk_name_of`, host fixtures (RD-01) |
+| [refdistro](MATURITY/refdistro.md) | net: untrusted-input hardening | SSID escaper for JSON/`SET_NETWORK`, `-Wall -Wextra` on `playos-net` (RD-02/03) |
+| [refdistro](MATURITY/refdistro.md) | refdistro: module audit refresh | review/document bt/account/cloud/sdl3/store-worker, update package counts |
+| [refdistro](MATURITY/refdistro.md) | installer/recovery test seams | host tests for install engine step machine and recovery render path |
+| [samples](MATURITY/samples.md) | samples: canonical lifecycle helper | shared background/suspend idiom; fix `sdk-reference` + 10 `continue` samples |
+| [samples](MATURITY/samples.md) | samples: warning-flag sweep | `-Wall -Wextra` on every sample and fix fallout |
+| [samples](MATURITY/samples.md) | samples: behavioural test harness | headless lifecycle/exit smoke per sample; refresh page counts |
+| [tools](MATURITY/tools.md) | sdk: ABI gate | fail device/emulator builds on non-musl ELF interpreter (TOOLS-01) |
+| [tools](MATURITY/tools.md) | tools: CI guards and id parsing | wire protocol-sync + large-deletion guards, Python `GAME_ID` parse, fail missing `bin/game` |
+| [tools](MATURITY/tools.md) | tools: module page refresh | sync ABI/commands/templates/CI facts (close TOOLS-08/03) |
+| [sdk](MATURITY/sdk.md) | sdk: truth refresh and FFI closure | refresh pin/counts, compile Rust/Zig starters, on-device agent re-baseline |
+| [sdk](MATURITY/sdk.md) | sdk: S131 decision | promote crash diagnostics/support bundles or formally park it |
+| [sdk](MATURITY/sdk.md) | sdk: on-device acceptance pass | record context/explain/mcp, session `--screenshot`, asset/locale, pixel baseline |
+| [device-profiles](MATURITY/device-profiles.md) | device-profiles: cross-device verification | build/boot/exercise `generic-desktop` + `asus-ultrabook`; record evidence |
+| [device-profiles](MATURITY/device-profiles.md) | device-profiles: conformance CI smoke | per-profile `playos device check`/schema validation; link S157 registry flow |
+| [device-profiles](MATURITY/device-profiles.md) | device-profiles: parked-check closure | close/re-park §Parked 19/22; refresh page to 2027-01 |
+| [sdl3-porting](MATURITY/sdl3-porting.md) | sdl3: second port and checklist hardening | port a second C/C++ SDL3 project; reusable checklist/recipe |
+| [sdl3-porting](MATURITY/sdl3-porting.md) | sdl3: on-device acceptance | controller/gamepad, audio, suspend soak, production image; close parked 23/26 |
+| [sdl3-porting](MATURITY/sdl3-porting.md) | sdl3: emulator input verification | verify SDL3 input in the emulator profile or document limitation |
+| Cross-cutting docs | module page refresh (all modules) | re-date/sync stale module pages (init, runtime, platform-api, compositor, refdistro, samples, tools) |
+
 
 ## Spec documents (playos-spec)
 

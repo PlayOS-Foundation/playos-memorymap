@@ -4,7 +4,7 @@
 
 > **scope** entry point and routing rules for the PlayOS memory map ·
 > **last-verified** 2027-01-02 · **source of truth** `playos-spec/` (what), `versions.lock` (which commits), this repo (where + state + how) ·
-> **cost** ~2.4k tokens
+> **cost** ~2.9k tokens
 
 This file exists so that a question costs **two reads** (this file + one target) and under
 ~3k tokens; a symptom question costs three — router → `INTENTS.md` → entry — and ~3.7k. If you
@@ -33,7 +33,7 @@ annotate the wrong claim.
 | find which repo/path owns a feature | [`03-repositories.md`](03-repositories.md) ~1k | the repo's own `AGENTS.md` |
 | understand how the pieces fit, or one module in depth | [`ARCHITECTURE.md`](ARCHITECTURE.md) ~2.6k | [`MODULES/`](MODULES/README.md) — one page per code repo |
 | assess code quality, or decide what to fix first | [`CODE-REVIEW.md`](CODE-REVIEW.md) ~3.3k | the module page for the repo |
-| decide what to polish/mature next on the OS | [`playos-maturity.md`](playos-maturity.md) ~3k | [`playos-roadmap.md`](playos-roadmap.md) ~1.5k |
+| decide what to polish/mature next on the OS or a module | [`MATURITY/README.md`](MATURITY/README.md) ~1.1k | OS review [`playos-maturity.md`](playos-maturity.md) ~3k + [`playos-roadmap.md`](playos-roadmap.md) ~1.5k; shell [`MODULES/shell/maturity.md`](MODULES/shell/maturity.md) ~5k |
 | plan ARM/ARM64 device support (not a 2027 target; triggers + phases) | [`arm-roadmap.md`](arm-roadmap.md) ~3.2k | `playos-spec/src/device-roadmap.md` §2.3 |
 | support runnable glibc Linux games/apps on PlayOS (guest runtime, system musl-only) | [`glibc-guest-runtime-roadmap.md`](glibc-guest-runtime-roadmap.md) ~2.7k | `playos-spec/src/sprints/Sprint-174.md` |
 | plan emulator/simulator support and adoption (roadmap only; integration model open) | [`emulation-roadmap.md`](emulation-roadmap.md) ~2.7k | `playos-spec/src/emulation-roadmap.md` |
@@ -56,7 +56,7 @@ for the sprint number or the `G-###` from `INTENTS.md`.
 
 | File | Holds | Cost | Last verified |
 |---|---|---|---|
-| `AGENTS.md` | routing, rules, freshness contract | ~2.4k | 2027-01-02 |
+| `AGENTS.md` | routing, rules, freshness contract | ~2.9k | 2027-01-02 |
 | `README.md` | human door: what PlayOS is, how to use this map | ~0.7k | 2026-12-24 |
 | `CONTRIBUTING.md` | licensing, contribution terms, PR expectations | ~0.2k | 2027-01-02 |
 | `STATUS.md` | **the only status**: tracks at a glance, pins vs HEAD, parked-check index, next | ~3.4k | 2027-01-02 |
@@ -69,8 +69,9 @@ for the sprint number or the `G-###` from `INTENTS.md`.
 | `ARCHITECTURE.md` | system context, boot, game lifecycle, IPC, storage, updates, build — mermaid | ~2.6k | 2026-12-24 |
 | `MODULES/` | one page per code repo: boundaries, entry points, interfaces, invariants, gaps; cross-cutting pages include `device-profiles.md`, `sdl3-porting.md` and `sdk/{index,current-state,target-design}.md` | ~1.5k each | 2026-12-24 (sdk 2026-12-28) |
 | `CODE-REVIEW.md` | quality grades, cross-cutting defects, ranked fixes | ~3.3k | 2026-12-24 (counts; snapshot body 2026-11-12) |
-| `playos-maturity.md` | OS maturity review, evidence and proposed polish sprints S159+ | ~3k | 2027-01-02 |
-| `playos-roadmap.md` | Proposed PlayOS maturity/polish roadmap split into three phases | ~1.5k | 2027-01-02 |
+| `MATURITY/` | maturity review index + lightweight per-module reviews (2027-01-02: init, compositor, platform-api, runtime, refdistro, samples, tools, sdk, device-profiles, sdl3-porting) with sprint placeholders; OS review `playos-maturity.md`, shell `MODULES/shell/maturity.md` | ~0.8k–1.5k each | 2027-01-02 |
+| `playos-maturity.md` | OS maturity review, completeness snapshot, evidence and proposed polish sprints S159+ | ~3.7k | 2027-01-02 |
+| `playos-roadmap.md` | PlayOS maturity/polish roadmap in three phases + module polish sprint placeholders | ~2.8k | 2027-01-02 |
 | `arm-roadmap.md` | ARM64 device support initial roadmap: verdict, triggers, phases A0–A6, effort, hardware, risks | ~3.2k | 2027-01-02 |
 | `glibc-guest-runtime-roadmap.md` | glibc guest runtime: musl-only system, runtime package + compat root + SDK profile, phases G0–G6, effort, risks | ~2.7k | 2027-01-02 |
 | `emulation-roadmap.md` | emulator/simulator support roadmap: legal floor, D1 integration model open, waves E0–E3, enablers, effort, gates | ~2.7k | 2027-01-02 |

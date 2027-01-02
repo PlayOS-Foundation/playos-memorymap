@@ -15,7 +15,7 @@ ok()   { printf '  ok  %s\n' "$*"; }
 
 echo "== headers (scope + last-verified) =="
 shopt -s nullglob
-docs_raw=(*.md RECIPES/*.md MODULES/*.md MODULES/*/index.md MODULES/*/*.md GOTCHAS/*.md)
+docs_raw=(*.md RECIPES/*.md MODULES/*.md MODULES/*/index.md MODULES/*/*.md GOTCHAS/*.md MATURITY/*.md)
 # dedupe (MODULES/*/index.md is also matched by MODULES/*/*.md)
 declare -A _seen=(); docs=()
 for _f in "${docs_raw[@]}"; do

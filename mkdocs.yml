@@ -102,8 +102,26 @@ nav:
   - Intents — symptom to answer: INTENTS.md
   - ADRs — decisions: ADRS.md
   - Code review — quality: CODE-REVIEW.md
-  - Maturity review — OS polish (proposed): playos-maturity.md
-  - PlayOS roadmap — maturity & polish (proposed): playos-roadmap.md
+  - Maturity:
+      - Index: MATURITY/README.md
+      - PlayOS OS:
+          - Maturity review: playos-maturity.md
+          - Roadmap: playos-roadmap.md
+      - shell:
+          - Review and maturity: MODULES/shell/maturity.md
+          - Phase 1 sprint write-ups: MODULES/shell/maturity-phase1.md
+          - Phase 2 sprint write-ups: MODULES/shell/maturity-phase2.md
+          - Phase 3 sprint write-ups: MODULES/shell/maturity-phase3.md
+      - init: MATURITY/init.md
+      - compositor: MATURITY/compositor.md
+      - platform-api: MATURITY/platform-api.md
+      - runtime: MATURITY/runtime.md
+      - refdistro: MATURITY/refdistro.md
+      - samples: MATURITY/samples.md
+      - tools: MATURITY/tools.md
+      - sdk: MATURITY/sdk.md
+      - device-profiles: MATURITY/device-profiles.md
+      - sdl3-porting: MATURITY/sdl3-porting.md
   - Modules:
       - Index: MODULES/README.md
       - init — PID 1:
@@ -122,10 +140,6 @@ nav:
           - Dev quality: MODULES/shell/devquality.md
           - Issues: MODULES/shell/issues.md
           - Restructuring: MODULES/shell/restructure.md
-          - Review and maturity: MODULES/shell/maturity.md
-          - Phase 1 sprint write-ups: MODULES/shell/maturity-phase1.md
-          - Phase 2 sprint write-ups: MODULES/shell/maturity-phase2.md
-          - Phase 3 sprint write-ups: MODULES/shell/maturity-phase3.md
       - platform-api — libplayos:
           - Overview: MODULES/platform-api/index.md
           - Architecture: MODULES/platform-api/architecture.md

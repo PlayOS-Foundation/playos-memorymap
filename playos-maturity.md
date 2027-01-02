@@ -4,8 +4,10 @@
 > storage/data, security/release ops, device polish, store/library UX) and the proposed maturity
 > sprints S159+ that close the gaps · **last-verified** 2027-01-02 ·
 > **source of truth** `playos-spec/src/sprints/roadmap.md`, `STATUS.md` §Parked checks /
-> §Open follow-ups, repo code · **cost** ~4k tokens
+> §Open follow-ups, repo code · **cost** ~3.7k tokens
 
+> **Maturity index:** [`MATURITY/README.md`](MATURITY/README.md) — OS review (this page), shell full review ([`MODULES/shell/maturity.md`](MODULES/shell/maturity.md)) and lightweight per-module reviews written 2027-01-02 (init, compositor, platform-api, runtime, refdistro, samples, tools, sdk, device-profiles, sdl3-porting).
+>
 > **Status: specified 2027-01-02 in `playos-spec` (implementation not started; all S159–S170
 > sprint docs are implementation-ready).** The short phase roadmap is [`playos-roadmap.md`](playos-roadmap.md).
 > The operator/legal-gated queue in `playos-spec/src/sprints/roadmap.md` (S151–S153, S155–S157,
@@ -61,6 +63,44 @@ architecture.
 - **Experience details:** download queue is basic (no pause/resume/retry/ETA); library
   search/filter with OSK typing parked (S35); no screenshot recording/share; Store
   offline/error recovery and update changelog/notifications in the shell are minimal.
+
+## Completeness snapshot (2027-01-02)
+
+**What is complete (verified via module pages + 2027-01-02 spot-checks):** every code module
+implements its contract — boot/A/B/updates/installer/recovery, sandboxed launch + IPC, DRM/KMS
+Wayland session, `libplayos` 0.13.0 public ABI, trusted/verify/store libraries, Buildroot image
+pipeline + embedded services, SDK/CLI/packaging/publishing, reference samples, device-profile
+contract, SDL3 framework/bridge. The remaining OS-level gaps are reliability evidence, hardening,
+and documentation freshness — captured as parked checks and the module reviews, not as missing
+architecture.
+
+**Cross-module maturity findings (highest leverage, from the 2027-01-02 module reviews):**
+
+- **Correctness / safety (open):** installer parent-disk derivation can mis-resolve
+  `nvme0n1`/`sda10` (`refdistro` RD-01, **Critical**); PID-1 still accepts unvalidated
+  `game_id` in the device launch path (`init` INIT-01, High) and lacks SIGTERM→SIGKILL
+  escalation; `playos-net` splices raw SSIDs into JSON/`SET_NETWORK` (`refdistro` RD-02, High);
+  `shell_poll_json` leaks per poll and installer error replies are treated as success
+  (`runtime` RT-01/RT-02, High); touch prototypes sit outside `extern "C"` and atomic write
+  lacks `fsync` (`platform-api` API-01/API-02, High); reference sample backgrounding skips
+  `EndDrawing` (`samples` SAMP-01, High).
+- **Security / trust:** `playos_manager_v1` bind lacks the `SO_PEERCRED` check its docblock
+  claims (`compositor` COMP-02/G-036); untrusted-string JSON/path handling in runtime/net
+  (`CODE-REVIEW` C3, C4).
+- **Build / verification gates:** no warning flags in `platform-api`, `playos-net`, most
+  samples (C1); SDK build scripts do not fail on non-musl binaries (`tools` TOOLS-01);
+  compositor state machine and headless/nested tests are not run in CI (`compositor` COMP-03);
+  samples have no behavioural lifecycle test; `sync-playos-protocol.sh --check` and
+  `check-large-deletions.sh` are not wired into CI.
+- **Coverage / evidence:** only one device profile hardware-validated (`device-profiles`);
+  SDL3 path has one port and parked audio/controller/soak checks; S131 optional/unshipped;
+  Rust/Zig FFI starters never compiled; agent surface lacks an on-device acceptance pass.
+- **Documentation freshness:** module pages for init/runtime/platform-api/compositor/refdistro/
+  samples/tools predate December/January sprints (stale line counts, test counts, ABI versions,
+  sample/package counts, new embedded programs) — a module-page refresh sprint placeholder is
+  in [`playos-roadmap.md`](playos-roadmap.md).
+
+See [`MATURITY/README.md`](MATURITY/README.md) for the per-module reviews and evidences.
 
 ## Proposed maturity / polish sprints (S159+)
 
