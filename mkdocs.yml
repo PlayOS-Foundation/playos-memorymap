@@ -87,6 +87,8 @@ nav:
   - Intents — symptom to answer: INTENTS.md
   - ADRs — decisions: ADRS.md
   - Code review — quality: CODE-REVIEW.md
+  - Maturity review — OS polish (proposed): playos-maturity.md
+  - PlayOS roadmap — maturity & polish (proposed): playos-roadmap.md
   - Modules:
       - Index: MODULES/README.md
       - init — PID 1:

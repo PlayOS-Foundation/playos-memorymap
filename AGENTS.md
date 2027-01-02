@@ -33,6 +33,7 @@ annotate the wrong claim.
 | find which repo/path owns a feature | [`03-repositories.md`](03-repositories.md) ~1k | the repo's own `AGENTS.md` |
 | understand how the pieces fit, or one module in depth | [`ARCHITECTURE.md`](ARCHITECTURE.md) ~3k | [`MODULES/`](MODULES/README.md) — one page per code repo |
 | assess code quality, or decide what to fix first | [`CODE-REVIEW.md`](CODE-REVIEW.md) ~4k | the module page for the repo |
+| decide what to polish/mature next on the OS | [`playos-maturity.md`](playos-maturity.md) ~4k | [`playos-roadmap.md`](playos-roadmap.md) ~1k |
 | change boot, mounts, IPC, supervision, sandbox | [`02-architecture.md`](02-architecture.md) ~1.5k | `playos-init/src/`, `playos-spec/src/security-model.md` |
 | change rendering, input intercept, OSK | [`02-architecture.md`](02-architecture.md) | `playos-compositor/src/`, ADR-0004/0013 |
 | change the game-facing API | [`RECIPES/08-add-public-api-symbol.md`](RECIPES/08-add-public-api-symbol.md) | `playos-platform-api/include/playos/` |
@@ -59,6 +60,8 @@ for the sprint number or the `G-###` from `INTENTS.md`.
 | `ARCHITECTURE.md` | system context, boot, game lifecycle, IPC, storage, updates, build — mermaid | ~3k | 2026-12-24 |
 | `MODULES/` | one page per code repo: boundaries, entry points, interfaces, invariants, gaps; plus cross-cutting `device-profiles.md` | ~1.5k each | 2026-12-24 |
 | `CODE-REVIEW.md` | quality grades, cross-cutting defects, ranked fixes | ~4k | 2026-12-24 (counts; snapshot body 2026-11-12) |
+| `playos-maturity.md` | OS maturity review, evidence and proposed polish sprints S159+ | ~4k | 2027-01-02 |
+| `playos-roadmap.md` | Proposed PlayOS maturity/polish roadmap split into three phases | ~1k | 2027-01-02 |
 | `RECIPES/` | trigger-driven procedures, six fixed fields each | ~0.5k each | 2026-12-24 |
 | `01-overview.md` | what PlayOS is, hardware, glossary | ~1k | 2026-12-24 |
 | `02-architecture.md` | boot, process tree, IPC, storage, sandbox | ~1.5k | 2026-12-24 |
