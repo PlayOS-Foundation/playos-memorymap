@@ -1,8 +1,8 @@
 # PlayOS Foundation — consolidated roadmap
 
-> **scope** one planning view for the PlayOS Foundation: every track, its state, recommended order/phases, owner gates, effort and open decisions — consolidating the spec roadmap plus the device, glibc-runtime, emulation, ARM and OS-maturity roadmaps ·
+> **scope** one planning view for the PlayOS Foundation: every track, its state, the value-ordered execution strategy (what first, what last, what we refuse), owner gates, effort and open decisions — consolidating the spec roadmap plus the device, glibc-runtime, emulation, ARM and OS-maturity roadmaps ·
 > **last-verified** 2027-01-02 · **source of truth** `playos-spec/src/sprints/roadmap.md` (lanes/sprints) + the individual roadmaps linked in §9; this page is a map, not a new contract ·
-> **cost** ~4k tokens
+> **cost** ~5.5k tokens
 
 ## 1. How to use this page
 
@@ -44,59 +44,142 @@ puts them on **one timeline with one dependency and gate list** so the owner can
 | J | **Parked / optional** | S20, S65→S66, S140 Ally HW, S131 optional, Steam/Proton, NVIDIA | parked/optional | Re-evaluate with Lane V/S174 context; no action by default |
 | K | **Marketplace storefront maturity** (live S149/S150/S158/S175 deploy + 24-app metadata backfill, app-kind taxonomy, `tags`/`age_rating`/`requirements`) | S175 (Lane Z) — spec working tree 2027-01-02 | specified, implementation-ready; live rollout S175-T8 operator-gated | S175 code after S174-T2/T6 (coordinate gpk/meta edits); operator authorises VPS deploy + backfill |
 
-## 4. Recommended consolidated phases
+## 4. Execution strategy — revised value order (surprise-the-world plan)
 
-Phases are **gated by owner actions and dependencies, not dates** (no date promises). Work
-inside a phase runs in parallel across agents/streams; operator gates can start today.
+The earlier phases were dependency-ordered. This revision is **value-ordered and
+ruthless**: every move must grow at least one of four flywheels, and nothing starts before
+the floor it stands on is trustworthy.
 
-### Phase 1 — Foundation truth & OS reliability (now → first wave)
+1. **Player love** — reliability + console feel on the devices people already own.
+2. **Library size** — the games/apps that actually run: existing Linux/glibc games +
+   emulation (no Steam dependency) + SDK games.
+3. **Community leverage** — porters, contributors, social proof: device coverage without
+   buying every device.
+4. **Trust & partnerships** — legal entity, licensing, certification, OEM conversations.
 
-- **Owner (parallel, start now):** S155 incorporation/IP/trademarks/counsel; S151 AWS SES;
-  S152 Meta Business/Page/IG; S153 Cloudflare/DNS; S172 handle claiming + `_atproto` TXT +
-  Discord/GitHub settings; S174-T1 ADR-0028/signing/scope; S157-T1 tier/mark approval;
-  S173-T1 GitHub/Discord/budget; device-lab budget (W0/W1 units).
-- **Agent code:** **Lane V Phase 1** (S131 → S159 → S160 → S161 → S162); **S174 G0–G2**
-  (ADR/contract, glibc runtime build/package, init compat root); **S157 code** (registry,
-  `PORTING.md`, `playos device check`, devices page, honest initial entries); **S151 /
-  S152 / S172 / S173** code; **S153 code**; **W0 device work** (Ally X, Xbox Ally/X, X20);
-  **S175 (Lane Z)** storefront code after S174-T2/T6.
-- **Exit:** first OS maturity phase green; S174 compat root launches a glibc guest;
-  S157 registry live; social/email live where credentials exist; W0 devices Verified.
+**Ordering rules:** (a) fix the reliability floor before any “wow”; (b) never schedule a
+feature ahead of its real dependency (runtime / toolkit / legal gate); (c) run the *operator
+stream* in the background from day one — it is cheap for you and blocks the loudest items;
+(d) one flagship demo per phase, not five at once.
 
-### Phase 2 — OS maturity, guest runtime, device waves W1, legal/funding
+### 4.1 P0 — what to do FIRST: the floor + the first wow (2027 Q1)
 
-- **Lane V Phase 2–3** (S163–S168; S169/S170 optional); **S174 G3–G5** (SDK
-  `device-glibc`, Store runtime provisioning, evidence); **device W1** (Lenovo Legion Go
-  S/Go 2/Go); **W2** (MSI Claw A8, Nitro Blaze, Intel PC + generic AMD desktop) starting;
-  **S156 donations** + **S157 Certified/OEM groundwork** once S155 is in place;
-  **S173 programme live** (wishlist, `/porting`, adopt issues, contributors); S153/S172
-  live with contacts/social.
-- **Exit:** Lane V Phase 3 done; S174 G0–G5 closed; first community profiles merged;
-  W1 Verified; funding route live (if chosen).
+**Owner stream (start today, run in background):** S155 legal entity/IP/trademarks/counsel;
+S151 SES → S153 Cloudflare/contacts; S152 Meta; S172-T1 handles/`_atproto` TXT/Discord/
+GitHub; S157-T1 tier/marks; S174-T1 ADR-0028/signing/scope; S173-T1 GitHub/Discord/budget;
+S175-T8 live store deploy + 24-app metadata backfill; approve the W0/W1 device-lab budget.
 
-### Phase 3 — Platform reach: desktop promise, Steam Deck, Qt runtime, emulation E0–E1
+**Code critical path, in this order:**
 
-- **Device W2 finish + W3 Steam Deck** (+ desktop/Steam-Machine path); **S174 G6** decision
-  and build: **Qt/GTK runtime** and **Xwayland** decision; **Lane Y E0** (emulation policy +
-  counsel + spike + D1/D2 decisions) and **E1** (retro/PS1/PSP, Store “Emulation”);
-  optional **S169/S170**; re-evaluate **S20** parked media/browser.
-- **Exit:** Intel PC/AMD desktop validated; Steam Deck community tier; Qt runtime available
-  (G6); emulation E1 live in Store with policy approved.
+1. **S131 → S159 → S160 → S161 → S162 (Lane V Phase 1) — do this first.**
+   Boot/update/rollback integrity (including kernel-in-A/B), installer/recovery UX, QA/CI
+   automation, diagnostics/support bundles. *Why:* the first thing a reviewer or a player
+   does is judge whether the OS is trustworthy; S161’s automation makes every later device
+   and runtime wave cheaper; S131 is the prerequisite for S162.
+2. **S174 G0–G2 (in parallel)** — ADR-0028 + `compat-runtime.md`, glibc runtime build +
+   signed `type: runtime` package, `playos-init` compat root. *Why now:* the single biggest
+   library unlock, and G0–G2 do not wait on store/toolkit work.
+3. **Device W0 — ASUS family:** ROG Ally X → ROG Xbox Ally / Ally X → Xbox Ally X20.
+   *Why:* highest reuse (all ASUS/AMD), largest current cohort, and the headline “PlayOS on
+   the Xbox Ally” story.
+4. **S157 code → S152/S172 code → S173 code → live where credentials exist.**
+   Registry/`PORTING.md`/`playos device check`/devices page (honest entries), the social
+   pipeline, then the porting programme (wishlist, `/porting`, adopt issues, live-boot
+   quickstart, loans doc). *Why now:* community + social proof must be in place **before**
+   the M1 launch, not after.
+5. **S175 storefront** code (after S174-T2/T6) and the operator-gated live rollout — cheap
+   visible storefront quality (publisher/category/kind/tags on the 24 seeded apps).
 
-### Phase 4 — Expansion: Intel handhelds, E2 emulation, OEM, ARM watch
+**Milestone M1 — “It just works on the ROG/Xbox Ally”** (end of P0): Lane V Phase 1
+green; W0 devices Verified; S157 registry + devices page live; S175 storefront live;
+S152/S172 live where credentials exist; S174 compat root boots a glibc guest; S173
+programme open.
 
-- **Device W4** (MSI Claw 8 AI+/7 AI+/8 EX AI+, Predator Atlas 8, OneXPlayer 3) gated on
-  kernel/Mesa readiness; **W5 decision**: NVIDIA dGPU ADR + Steam Machine/desktop console;
-  **Lane Y E2** (PS2/GC/Wii/NDS/retro computers) on S174 + Qt; **S157 Certified** OEM
-  conversations; **ARM A0** only if a trigger fires (1–2 sprint spike, board budget).
-- **Exit:** Intel handhelds Verified; NVIDIA decision recorded; E2 live; first Certified
-  candidate (if any OEM agreement).
+### 4.2 P1 — NEXT: the library explosion (2027 Q2)
 
-### Phase 5 — Optional / future
+6. **S174 G3–G5** — SDK `device-glibc` profile, Store runtime provisioning + shell badge,
+   evidence. *Why:* turns PlayOS from “runs our SDK games” into “runs existing Linux games”.
+7. **Emulation E0 policy chain → E1** — policy/allowlist/legal test pack + counsel (with
+   S155) + spike + **D1/D2 decisions** → E1 (retro/PS1/PSP via opt-in Store “Emulation”
+   packages). *Why:* the viral handheld demo, and E0 can run while S174 finishes; E1 uses
+   S174’s runtime (or musl-native RetroArch/PPSSPP).
+8. **Device W1 — Lenovo Legion family** (Go S → Go 2 → Go): SteamOS-proven hardware and
+   the #1 PC-vendor relationship path.
+9. **W2 start + the desktop promise** — MSI Claw A8, Acer Nitro Blaze 8; finish Intel PC
+   (S13) validation + generic AMD desktop image. *Why:* pays the public “Intel PCs with AMD
+   GPUs” claim before the NVIDIA decision.
+10. **S156 donations** (after S155) to fund the device lab/community loans; **S157
+    Certified/OEM** groundwork (agreement terms); pull Lane V’s **player-visible subset**
+    forward: **S167** Store/Library UX, **S165** power/thermal/display/audio, **S168**
+    networking/Bluetooth (felt daily); leave S163/S164/S166 for P2.
 
-- **Lane Y E3** (PS3/Vita bring-your-own-firmware, advanced tier); ARM A1–A6 if triggered;
-  Steam/Proton/PC-emulator separate ADR; **W5** NVIDIA implementation if approved;
-  watchlist devices (Steam Deck 2, Legion Go Beam, 2027 refreshes); new feature bets.
+**Milestone M2 — “Your library runs on PlayOS”** (end of P1): S174 G0–G5 closed; Emulation
+E1 live in Store with policy approved; W1 Verified; W2 started; S167/S165/S168 shipped;
+M1 still true.
+
+### 4.3 P2 — THEN: a real platform (2027 Q3–Q4)
+
+11. **S174 G6** — Qt/GTK runtime + **Xwayland decision** (Wayland-first; Xwayland only if
+    E2 emulators/desktop apps justify it).
+12. **Emulation E2** — PS2 (OpenPS2BIOS), GameCube/Wii, NDS (D4 dual-screen), Dreamcast/
+    Saturn, retro computers (DOSBox, ScummVM, C64/Amiga/ZX/MSX/Atari) — on S174 + Qt.
+13. **Device W3 Steam Deck** (community-first, biggest handheld community for visibility)
+    and **W2 finish** (Nitro Blaze 11/7 profiles, desktop/mini-PC).
+14. **Lane V remainder** — **S163** security/release ops (Secure Boot plan, signing
+    separation, SBOM), **S164** storage/data lifecycle, **S166** localization/accessibility;
+    optional **S169/S170** only if funded.
+15. **S155 follow-through** — OEM Certified conversations with W0/W1 evidence; **S156 live**
+    (donations/ledger); re-evaluate **S20** (media/browser), optional S65→S66.
+16. **Community & launch cadence** — S173 contributors/adopt issues; S157 Verified tiers;
+    S172 milestone campaigns (human-approved) for M2/M3.
+
+**Milestone M3 — “A real platform”** (end of P2): Qt runtime + Emulation E2 live; Steam
+Deck community tier; desktop promise true on `playos.dev`; S163/S164/S166 done; OEM
+Certified talks (if S155/S157 gates clear); optional S169/S170 only if funded.
+
+### 4.4 P3 — LAST: scale or skip (2028)
+
+17. **Device W4 Intel handhelds** (MSI Claw 8 AI+/7 AI+/8 EX AI+, Acer Predator Atlas 8,
+    OneXPlayer 3) — only when kernel/Mesa Arc G3 readiness is real; **W5** NVIDIA dGPU
+    ADR decision + Steam Machine/desktop console.
+18. **Emulation E3** — PS3 (RPCS3) / PS Vita (Vita3K): bring-your-own firmware, Qt runtime,
+    advanced/community tier — only after E2 proves demand.
+19. **ARM A0 spike** only if a trigger fires (open-boot ARM handheld, mature
+    SteamOS-on-Arm, OEM case), then A1–A6 only on a funding/OEM case.
+20. **Never / separate ADR:** Steam/Proton, 32-bit multilib, Switch/current-gen emulation,
+    PC emulators (86Box), VR; watchlist devices (Steam Deck 2, Legion Go Beam, 2027
+    refreshes) as they ship.
+
+**Milestone M4 — “Scale”** (2028): Intel handhelds Verified; NVIDIA decision recorded;
+E2 matured; OEM Certified program (if any); ARM only if triggered.
+
+### 4.5 What we refuse to do (to keep the dream achievable)
+
+- **No ARM in 2027** — 15–25 sprints would eat the whole year; watchlist only.
+- **No Steam/Proton/32-bit/current-gen emulation** — legal and platform weight; separate ADRs.
+- **No NVIDIA work before AMD desktop/Intel PC promise + W0–W2** — ADR first.
+- **No Qt/GTK runtime or Xwayland before S174 G0–G5**; no E2/E3 emulation before E1 is live.
+- **No new hardware beyond the W0/W1 device lab** until S173 community porting proves
+  coverage without buying devices.
+- **No big public launch before M1** — reliability + Verified devices + live storefront +
+  social channels must exist first.
+- **No coding blocked on legal**: code tasks proceed; only marks/Certified/donations/
+  emulation-counsel wait for S155.
+
+### 4.6 “Are we surprising yet?” — flywheel signals
+
+| Signal | Gate |
+|---|---|
+| Boot to shell <5 s live / <3.5 s installed; 3-strike rollback + kernel-in-A/B proven | M1 |
+| ≥3 Verified devices (Ally, Ally X, Xbox Ally/X) + registry/devices page live | M1 |
+| Storefront live metadata (publisher/categories/kinds/tags) + clean store UX | M1 |
+| glibc runtime package + SDK `device-glibc`; glibc guest plays 60 fps on Ally | M2 |
+| ≥1 emulation wave live (E1) with approved policy and Store “Emulation” category | M2 |
+| ≥10 community volunteers / ≥3 community profiles merged (S173 targets) | M2 |
+| Steam Deck community port visible; desktop promise true on playos.dev | M3 |
+| Qt runtime + E2 emulators (PS2/GC/Wii/NDS/computers) live | M3 |
+| Legal entity + trademarks + donations live; ≥1 OEM conversation opened | M3 |
+| Intel handhelds Verified; NVIDIA decision recorded; E3 optional | M4 |
 
 ## 5. Dependency and gate graph
 
