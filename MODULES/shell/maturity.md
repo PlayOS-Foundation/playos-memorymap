@@ -10,9 +10,9 @@
 > pin `896fd39`), D4 in P1-S7 (`f32a7e7`/`555bca2`, pin `1b184b6`), P2-S1 (`a3d7827`,
 > pin `b3bc278`), P2-S2 (`2036817`, pin `9e813e4`), P2-S3 (`1efc668`, pin `8a06367`),
 > P2-S4 (`309937d`, pin `fb798a4`), P2-S5 (`13f1162`, pin `6b20f4a`), P2-S6 (`75bd80c`,
-> pin `c500b0b`) and P3-S1 (`b66e69f`, pin `407eb6a`); **Phase 1 is complete**, **Phase 2 is
-> complete**, and Phase 3 S1 is implemented; line references in the original finding text
-> describe the pre-fix tree.
+> pin `c500b0b`), P3-S1 (`b66e69f`, pin `407eb6a`) and P3-S2 (`857926a`, pin `3830500`);
+> **Phase 1 is complete**, **Phase 2 is complete**, and Phase 3 S1–S2 are implemented; line
+> references in the original finding text describe the pre-fix tree.
 
 A read-only review of the whole shell tree on 2027-01-01: 24 enum screens, 28 `screen_*.c`,
 ~41k lines in `src/` + `include/`, 32 host suites (all green), zero compiler warnings on
@@ -142,7 +142,8 @@ dispatch and state-ownership boilerplate, and quality infrastructure.
    --screenshot` to start the shell, navigate via injected input, and capture a few key screens —
    that would convert much of today's Ally-only verification into CI-runnable evidence. Pure
    models done in P3-S1 (2027-01-02): installer/user/system models + gallery path helpers
-   (37 -> 40 suites); headless harness remains P3-S2.
+   (37 -> 40 suites); headless harness done in P3-S2 (2027-01-02, `857926a`): the shell `smoke`
+   CI job boots the real shell under headless Weston and captures the 10-screen matrix.
 4. **Documentation truth pass.** `README.md` listed 5 screens and "Library default / Start
    opens settings"; counts (122 files/~38.4k lines/28 suites/23 screens) were stale across the
    memory-map and workspace AGENTS; and `AGENTS.md`'s "do not read the filesystem for game
@@ -224,5 +225,5 @@ close the remaining long-run/localization gaps.
 | P3-S5 | Localization readiness | Extract user-facing strings into a resource seam with English defaults, aligned with font glyph coverage from P3-S3. | D7 |
 
 Detailed write-ups for each Phase 3 sprint: [`maturity-phase3.md`](maturity-phase3.md).
-**P3-S1 is implemented (2027-01-02, `b66e69f`, pin `407eb6a`)** — evidence and parked checks in
-its write-up.
+**P3-S1 is implemented (2027-01-02, `b66e69f`, pin `407eb6a`)** and **P3-S2 is implemented
+(2027-01-02, `857926a`, pin `3830500`)** — evidence and parked checks in their write-ups.

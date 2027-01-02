@@ -100,7 +100,7 @@ graph LR
 | `src/shell_screens.c/.h` + `shell_screens.def` | P2-S4 single screen descriptor registry (one `SHELL_SCREEN` row per enum screen + plain debug aliases) and lookup dispatch (`shell_screen_*`) |
 | `src/installer_model.c/.h`, `user_name.c/.h`, `system_model.c/.h` | P3-S1 pure installer disk filter/label rules, profile name trim/validation and System/Power item labels/values |
 | `assets/` | fonts (Inter, Space Grotesk, Ubuntu, Space Mono; OFL/UFL), XMB icons + boot logo SVG (`assets/xmb/boot/playos-logo.svg`) + 12 library covers, README/LICENSE files |
-| `docs/stitch-screen-contract.md`, `tools/check-screen-wiring.sh`, `tools/check-test-flags.sh`, `.github/workflows/shell-verify.yml` | Stitch ↔ shell naming/token/component contract, screen skeleton/gap register, 24-screen wiring guard (ctest `screen_wiring`), `-UNDEBUG` audit and CI (verify/werror/sanitize) |
+| `docs/stitch-screen-contract.md`, `tools/check-screen-wiring.sh`, `tools/check-test-flags.sh`, `tools/smoke-session.py`, `.github/workflows/shell-verify.yml` | Stitch ↔ shell naming/token/component contract, screen skeleton/gap register, 24-screen wiring guard (ctest `screen_wiring`), `-UNDEBUG` audit, headless Weston session smoke harness (P3-S2) and CI (verify/werror/sanitize/smoke) |
 | `protocols/playos-v1.xml` | mirror of the canonical XML in `playos-runtime` |
 
 ## Interfaces
@@ -131,6 +131,9 @@ graph LR
 cmake -B build -DBUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON && cmake --build build -j$(nproc)
 ctest --test-dir build --output-on-failure     # 40/40 host suites
 bash tools/check-screen-wiring.sh && bash tools/check-test-flags.sh build/compile_commands.json
+# headless shell smoke (P3-S2; needs host session payload + weston; parks if missing)
+python3 tools/smoke-session.py --playos ../playos-tools/sdk/bin/playos \
+     --sdk-root ../playos-tools/sdk --out smoke-artifacts
 # target package (ROG Ally rootfs)
 make -C ../playos-refdistro/buildroot BR2_EXTERNAL=../playos-refdistro/br2-external \
      O=../playos-refdistro/output/ally playos-shell
@@ -197,7 +200,8 @@ Allowed exceptions (bounded, documented) after the P1-S1 sweep:
   refresh, About build-info);
 - lazy first-use texture/SVG decode, cached afterwards (icons, covers, splash logo);
 - `screen_library_load()` size walk (`game_dir_size_walk`, ≤64 games, ≤4096 entries each) on
-  explicit load/refresh — pure-model extraction is scheduled in P3-S1;
+  explicit load/refresh — installer disk predicates were extracted in P3-S1; this walk stays a
+  bounded on-refresh exception;
 - 1 Hz update-path polling (storage status + `statvfs`, Bluetooth/network status) and the
   60 s clock-approximation check;
 - input discovery throttled to 2 s / inotify;
