@@ -1,10 +1,10 @@
 # playos-shell — Phase 4 sprint write-ups (parked-item closure)
 
 > **scope** closure of every parked verification, CI and follow-up item from Phases 1–3 ·
-> **last-verified** 2027-01-02 (P4-S1–P4-S4 implemented — P4-S2 device validation complete
-> incl. real s2idle resume; P4-S4 scripted-input flows implemented and locally verified;
-> P4-S5 implementation-ready) ·
-> **source of truth** `playos-shell/` (P3-S5 tree `2b51adb`, P4-S1 `5001ebb`, P4-S4 `5e612e2`),
+> **last-verified** 2027-01-02 (P4-S1–P4-S5 implemented — Phase 4 complete; P4-S2 device
+> validation incl. s2idle, P4-S4 scripted input, P4-S5 localization + OSK/ARP closure) ·
+> **source of truth** `playos-shell/` (P3-S5 `2b51adb`, P4-S1 `5001ebb`, P4-S4 `5e612e2`,
+> P4-S5 `64d7af4`), `playos-refdistro` `0182474`/`97fcac5`, `playos-spec` `a2a21a9`,
 > `playos-memorymap/MODULES/shell/maturity-phase{1,2,3}.md` parked lists ·
 > **cost** ~14k tokens
 
@@ -206,18 +206,6 @@ driver-side SIGUSR1 path; extended captures add ~1.3 s each (25 ≈ 33 s).
 partly — devd `dev_test`/`dev_input`/`dev_screenshot`/`dev_stream`/`dev_perf`/`dev_config` and
 root SSH are scriptable without user interaction; real s2idle suspend/resume needs a human to
 wake the unit, and flashing/repartitioning always needs explicit authorization.
-
-**Pre-implementation facts (verified 2027-01-02 before coding):**
-- `shell_input_init()`/`shell_input_poll()` live in `src/input.c`; headless sessions have
-  **no gamepad**, so init returns `-1` (main logs and continues) and poll early-returns when
-  no device fds exist — script parsing/injection bypass both.
-- `shell_switch_screen()` (`src/main.c`) is the single transition point; the idle `poll()`
-  wait uses `PLAYOS_IDLE_FRAME_INTERVAL`; `smoke-session.py::_session_env()` reaches the shell
-  through `playos session` (`PLAYOS_DEBUG_*` proven by P3-S4); a fresh session has an empty
-  `screenshots/` dir, so the Gallery delete-confirm flow needs a seeded PNG; baseline was
-  `ctest` 42/42, flags 41.
-- Device `dev_input` (uinput) already covered non-OSK flows in P4-S2; OSK text-entry flows
-  stay overlay-dependent.
 
 **Decisions locked:**
 1. **Reachability + parking.** Start with `dev_targets(refresh=true)` and a short-timeout
@@ -481,55 +469,12 @@ default capture path is unchanged. **Autonomous:** yes for headless development/
 device `dev_input` non-OSK path was already exercised in P4-S2; OSK text-entry flows remain
 overlay-dependent.
 
-**Readiness facts (verified 2027-01-02):**
-- `src/input.c` owns `shell_input_init()` (`:783`) and `shell_input_poll()` (`:1315`);
-  `shell_input_button_pressed()` (`:1414`) consumes both `controller_prev`→`controller` edges
-  and `s->buttons_pressed` (`include/shell.h:179-180`), and `last_input_activity` is
-  `shell.h:230`. Scripted input is implemented in `src/input_script.[ch]` (`5e612e2`).
-- `shell_switch_screen()` is `src/main.c:1116`; it now logs `shell: screen -> <scene>`
-  using `shell_screen_scene()` (`5e612e2`).
-- The idle-skip poll is `src/main.c:2014-2025` (`PLAYOS_IDLE_FRAME_INTERVAL` plus
-  `shell_wait_for_events()` at `:450`); the suspended-behind-game wait is `main.c:2127`
-  (1000 ms, untouched).
-- `tools/smoke-session.py` already has `--extended`, `--screens`, `--reduce-motion`,
-  `--seed-settings`, `--game`, `--resume-sim`, `--expect-log` and `--expect-compositor-log`
-  (`:601-635`); `_session_env()` (`:224`) sets `PLAYOS_DEBUG_SCREEN`/`PLAYOS_DEBUG_RESUME_S`.
-  `tools/session_harness.py` inherits `os.environ` into the session. There is no
-  `--input-script`, `--seed-screenshot`, `--seed-game` or `tools/input-scripts/` until
-  P4-S4 added them together with the navigation/settings/library-detail/hold-confirm CI
-  steps (`5e612e2`).
-- Baseline was `ctest` 42/42 and `check-test-flags.sh` 41 executable test targets; P4-S4
-  adds `test_input_script` → `ctest` 43/43, flags 42.
-- Device `dev_input` (uinput virtual pad + `input_seq`) already exercised non-OSK flows on the
-  Ally in P4-S2 (Library toast/sidebar, profile switch, recovery confirm/cancel, game
-  lifecycle); OSK text-entry (Users add/rename, Store source add, search) is not covered
-  headlessly.
-- **Critical headless detail (drove the implementation):** the session has **no gamepad
-  device**. `shell_input_init()` returns `-1` at `src/input.c:846` when `evdev_fd < 0`
-  (main.c logs a warning and continues), and `shell_input_poll()` early-returns at
-  `src/input.c:1391` when `evdev_fd < 0 && reserved_fd_count == 0 && touch_fd < 0 &&
-  !touch_path[0]`. The script parser must therefore run before that `return -1` (or not
-  depend on a gamepad) and injection must happen **before** the early-return guard (or
-  the guard must consider an active script). Injecting only at the end of
-  `shell_input_poll()` would silently no-op in every headless session.
-- **Env propagation verified:** `smoke-session.py::_session_env()` → `playos session`
-  (`playos-tools/sdk/py/playos_cli/session.py` copies the env into `shell_env`) reaches the
-  shell (already proven by `PLAYOS_DEBUG_SCREEN`/`PLAYOS_DEBUG_RESUME_S`); setting
-  `PLAYOS_DEBUG_INPUT_SCRIPT` there works without new IPC.
-- **Hold-confirm fixture requirement:** a fresh session data root has an empty
-  `screenshots/` directory (`gallery_scan()` finds 0), so the Gallery delete-confirm flow
-  (`screen_gallery.c:602` NORTH opens `confirm_kind=1`; `screenshots` are deleted only if
-  the hold completes; B cancels) needs a seeded PNG in
-  `<root>/data/profiles/default/screenshots/playos-<epoch>.png`. Add a tiny fixture seed to
-  the driver (e.g. `--seed-screenshot`) or use the Users delete confirm on a seeded
-  non-active profile; do **not** use System/Recovery/Installer confirms (destructive).
-  Hold timings: `shell_hold_confirm_update(..., SHELL_HOLD_CONFIRM_DEFAULT_S)` 1.5 s —
-  cancel with a 0.4 s `SOUTH` press, complete with ~1.6 s (release resets the gauge, so
-  the check is the action log after the hold, not a mid-hold screenshot).
-- Scene names come from `shell_screens.def` (`library`, `settings`, `gallery`, `home`,
-  …) via `shell_screen_scene()`; `shell_switch_screen()` (`main.c:1116`) is the single
-  place to log `shell: screen -> <name>` (`main.c:2075` already uses
-  `shell_screen_scene(s->current_screen)` for PERF).
+**Pre-implementation facts (verified before coding, now implemented):** the headless session
+has no gamepad, so `shell_input_init()` returns `-1` and `shell_input_poll()` early-returns
+when no device fds exist — parsing/injection bypass both; `shell_switch_screen()` is the
+single transition point; `smoke-session.py::_session_env()` reaches the shell; a fresh session
+has an empty `screenshots/` dir (Gallery delete confirm needs a seeded PNG); baseline
+`ctest` 42/42, flags 41.
 
 **Decisions locked:**
 1. **In-process scripted input (no uinput).** Env `PLAYOS_DEBUG_INPUT_SCRIPT=<file>` is parsed
@@ -640,9 +585,11 @@ and fold in the two residual items left outside P4-S1–S4: OSK text-entry flows
 P4-S4 and the dev-v0.3.60 ARP-retry-after-resume device check.
 
 **Covers:** P3-S5 parked items · P4-S4 deferred OSK flows · P4-S2 ARP-retry follow-up ·
-**Status:** implementation-ready (reviewed and re-verified 2027-01-02); implementing.
-**Autonomous:** yes for code/tests/headless captures and the Ally checks while online on
-dev-v0.3.60; wording QA benefits from a human pass and a non-RTC wake needs a power press.
+**Status:** implemented 2027-01-02 — localization (`playos-shell` `d76a7a6`, runner `64d7af4`,
+pin `playos-refdistro` `97fcac5`; `Shell verify` run `53339094699` green), OSK keypad latch
+(`playos-refdistro` `0182474`, spec `a2a21a9`), and Ally dev-v0.3.60 OSK/ARP verification.
+**Autonomous:** yes for code/tests/headless captures and the Ally checks; wording QA benefits
+from a human pass.
 
 **Readiness facts (verified 2027-01-02):**
 - `tools/check-strings.sh` reports `OK (9 audited, 31 allowlisted)`; the allowlist has 31
@@ -710,6 +657,39 @@ dev-v0.3.60; wording QA benefits from a human pass and a non-RTC wake needs a po
    IPC path (RTC `wakealarm` auto-wake if supported, else human power press), record init
    `post-resume`/ARP-probe/retry lines and post-wake connectivity, then restore binds/state.
 
+**Implementation (2027-01-02):**
+- `src/shell_strings.[ch]`: `shell_strings_lang_count()`/`shell_strings_lang_at()` registry
+  (`en` + `fr`), `SHELL_FR_STRINGS` partial overrides (21 ids, English fallback),
+  `shell_str_for_locale()` resolves per locale, `shell_str()` resolves active locale then
+  pseudo expansion; `shell_strings_lang_valid()` registry-backed.
+- Appearance `Language` row at cursor 13 (Icon pack moved to 14, bound 14);
+  `settings_lang_open`/`settings_lang_cursor`, `settings_update_lang()`, dropdown overlay;
+  `apply_to_shell()` logs `language: <id>`; profile persistence verified (CRC store carries
+  `"language":"fr"`).
+- Allowlist burned down: 40 audited files route UI text through `shell_str()` (172 unique
+  literals migrated into `SHELL_STRINGS`; `check-strings.sh` → `OK (40 audited, 0
+  allowlisted)`); `render_util`/`shell_bar`/`store_ui`/`ui_chrome`/`xmb_ui` gained real
+  `shell_str()` uses (ellipsis, battery dash, empty fallback, unavailable-toast format, nav
+  labels/Guest).
+- Tests/docs: `tests/test_strings.c` covers registry, partial `fr`, placeholder parity and
+  pseudo-locale; `tools/seed-locale-fr.json` + `tools/input-scripts/settings-language-fr.txt`
+  + two CI smoke steps (`--expect-log` assertions); README/AGENTS updated. Local smoke:
+  `about,storage,home,appearance` with fr seed shows `À propos`, `Stockage`, `Invité`,
+  `Français`; scripted Language switch logs `language -> fr` and OCR shows `Invité`.
+- OSK text entry: `playos-refdistro/src/playos-overlay/osk.c` (`0182474`) latches keypad
+  press edges into a queue and emits PRESSED→RELEASED pairs per key (LVGL 33 ms read poll
+  was dropping short presses); `tools/device-osk-flows.py` drives the Ally virtual gamepad.
+  Verified on Ally: Users add (typed `ada` → NEW USER colour screen, cancelled), Users
+  rename (`evgena`→`eva`→`evgena`, `User updated` toast), Library search (`zzz` → Home
+  `No games match your search`), Store source add (field 0 `zz` → field 1 prompt → field 2
+  Catalog URL prompt → cancel). Headless remains overlay-free.
+- ARP retry on dev-v0.3.60: two real s2idle cycles via init `Suspend` + RTC wakealarm. Run 1
+  exercised the retry path (`system resumed`, `post-resume carrier up`, retries `1/3`/`2/3`,
+  two stack restarts, then gave up) while connectivity returned (SSH/ping OK); run 2 clean:
+  `network recovered in 10.7s` + `post-boot network probe ok (gateway ARP)`, ping 0% loss.
+  Device cleaned: debug file removed, binds 0/2, virtual pad destroyed, image shell/overlay
+  restored.
+
 **Work packages:**
 - **P4-S5-T1 Allowlist burn-down.** Extract the 31 allowlisted files through `shell_str()`
   in Batch A/B/C order, shrinking/emptying `tools/check-strings.allowlist`.
@@ -725,15 +705,15 @@ dev-v0.3.60; wording QA benefits from a human pass and a non-RTC wake needs a po
   post-wake connectivity.
 
 **Acceptance criteria:**
-- [ ] `tools/check-strings.allowlist` empty (or a short documented set) and
-      `check-strings.sh` green (expected `OK (40 audited, 0 allowlisted)`).
-- [ ] Appearance exposes the `language` selector; English remains default and unchanged.
-- [ ] Partial `fr` renders sample screens (seeded session captures) with English fallback;
+- [x] `tools/check-strings.allowlist` empty and `check-strings.sh` green
+      (`OK (40 audited, 0 allowlisted)`).
+- [x] Appearance exposes the `language` selector; English remains default and unchanged.
+- [x] Partial `fr` renders sample screens (seeded captures) with English fallback;
       `ctest` 43/43, flags 42, `subset-fonts.sh --check` green.
-- [ ] OSK flows verified on the Ally via devd virtual gamepad (Users add/rename, Store
-      source add, Library search) with logs/screenshots and the headless limitation noted.
-- [ ] ARP retry verified on dev-v0.3.60: suspend/resume shows `system resumed` plus the
-      gateway ARP probe/retry path and connectivity returns after wake.
+- [x] OSK flows verified on the Ally via devd virtual gamepad (Users add/rename, Store
+      source add, Library search) with logs/screenshots; headless limitation noted.
+- [x] ARP retry verified on dev-v0.3.60 (`system resumed` + ARP retry path + connectivity
+      after wake; run 1 retry/failure path, run 2 clean `probe ok`).
 
 **Verification:** batch-by-batch `check-strings.sh` + `ctest`; appearance capture fits the
 Language row/dropdown; seeded `language:fr` captures show translated strings with English

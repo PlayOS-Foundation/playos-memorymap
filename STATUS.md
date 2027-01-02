@@ -30,12 +30,12 @@
 | 171 | Lane W memory-map housekeeping & docs health (S171) | done 2027-01-02 | spec roadmap Lane W, Sprint-171 Result |
 | — | Maturity reviews (OS + shell + 10 module reviews 2027-01-02, with proposed polish sprint **placeholders** — no sprint docs written yet) | reviewed 2027-01-02 | [MATURITY/README.md](MATURITY/README.md), [playos-maturity.md](playos-maturity.md), [playos-roadmap.md](playos-roadmap.md) |
 
-Parallel track: **P1–P4 shell maturity** (parallel session) — see `MODULES/shell/maturity-phase*.md`; Phase 1–3 complete, P4-S1–P4-S4 implemented (`shell 5e612e2`, pin `84b553b`, `playos-tools 912cbe2`), P4-S5 (localization follow-up) remaining.
+Parallel track: **P1–P4 shell maturity** (parallel session) — see `MODULES/shell/maturity-phase*.md`; **Phase 4 complete** (`shell 64d7af4`, pin `97fcac5`, `playos-tools 912cbe2`, spec `a2a21a9`; P4-S5 localization + OSK keypad latch `refdistro 0182474` + Ally OSK/ARP verification).
 
 ## Next up
 
 **Remaining implementation order (reorganized 2027-01-02; authoritative: `playos-spec/src/sprints/roadmap.md` §"Unimplemented sprint review and reorganized order"):**
-all **30** unimplemented sprints reviewed — implementation-ready at spec level; ordered by
+all **31** unimplemented sprints reviewed — implementation-ready at spec level; ordered by
 value/dependencies with parallel groups (**G0–G7**):
 
 - **G0 operator/legal background (start now, parallel with all code):** S155 legal entity/IP/
@@ -62,13 +62,14 @@ value/dependencies with parallel groups (**G0–G7**):
 **Serialization rules:** `S131→S162` · `S159→S160` · `S161→S164–S168` · `S152→S172` ·
 `S151→S153` · `S155→S156/S157-marks/S176-wording/S173` · `S153+S155→S156/S157` ·
 `S157+S172+S156→S173` · `S174-T2/T6→S175` · `S175 portal pins→S180` (or coordinate) ·
-`S176-PartB→S179` · `S178→S179/S180` · `S179→S181` · `S165→S166/S169` · `S166→S167` ·
-`S160/S164/S165→S166`. Shared files: foundation site/i18n (S152/S153/S155/S156/S157/S172/
-S176/S181 coordinate), marketplace/portal (S174→S175→S180; S176 before S179), cloud
+`S176-PartB→S179` · `S178→S179/S180` · `S179→S181` · `S182→S183` · `S165→S166/S169` ·
+`S166→S167` · `S160/S164/S165→S166`. Shared files: foundation site/i18n (S152/S153/S155/S156/S157/S172/
+S176/S181/S183 coordinate), marketplace/portal (S174→S175→S180; S176 before S179), cloud
 (S151/S153/S176/S178/S179), shell/i18n (S166→S167; S165/S168 coordinate).
 
 Parked/not scheduled: S20 (media/browser), Lane Y emulation roadmap (G-E0 gate), optional
-S65/S66/S131/S169/S170; S177 done 2027-01-02; S140 closed 2027-01-02; S154/S171 done.
+S65/S66/S131/S169/S170; S177/S182 done 2027-01-02; S140 closed 2027-01-02; S154/S171 done.
+S183 (account activation) is specified and code-ready now in G4 (after S182).
 Parked checks tracked in §Parked checks; Lane V details in `playos-maturity.md`/`playos-roadmap.md`;
 runtimes in `glibc-guest-runtime-roadmap.md`, `sdk-roadmap.md`, `foundation-roadmap.md`.
 
@@ -81,15 +82,15 @@ extended, docs-health CI `map-check.yml` added; `tools/check-map.sh` passes 0 fa
 
 | Component | Pin | HEAD | Drift |
 |---|---|---|---|
-| spec | `c4dd7a2` | `c4dd7a2` | — (S97 dev-v0.3.59 resume validation) |
+| spec | `a2a21a9` | `a2a21a9` | — (P4-S5 overlay OSK input note) |
 | init | `ecb1d4d` | `ecb1d4d` | — (ARP probe retry) |
 | compositor | `5e78dd5` | `5e78dd5` | — |
 | runtime | `9d596b2` | `9d596b2` | — |
-| platform-api | `4eda928` | `4eda928` | — |
-| shell | `5e612e2` | `5e612e2` | — (P4-S4 scripted input smoke) |
+| platform-api | `4eda928` | `e1dd504` | S182 earlybird link error mapping (local repo ahead of pin/image; no ABI change) |
+| shell | `64d7af4` | `64d7af4` | — (P4-S5 localization + device OSK flow runner) |
 | samples | `8085cb4` | `8085cb4` | — (audio reopen on resume) |
 | reference-devices | `d810e84` | `d810e84` | — |
-| cloud | `c18ed82` | `2e1c90c` | web/BFF-only: S150/S158 + S177 publisher media proxy/Caddy (VPS web, not OS image) |
+| cloud | `c18ed82` | `d62fb26` | web/BFF-only: S150/S158 + S177 media proxy/Caddy + S182 link-eligibility/BFF (VPS web, not OS image) |
 | playos-tools | `912cbe2` | `912cbe2` | — (P4-S3 devd smoke suite min_fps) |
 | marketplace | `72fb6d0` | `4b2f5fe` | web/portal-only: S150/S158 + S177 store-hosted screenshot media + icon/portal follow-ups (server; worker pin unchanged) |
 | raylib / buildroot | `dbc56a8` (6.0) / `b13b064` (2027.02-git) | — | — |

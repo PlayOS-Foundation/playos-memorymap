@@ -14,10 +14,10 @@
 > P3-S3 (`806db3e`, pin `e8051ea`), P3-S4 (`e7d93c5`, pin `0e2f660`) and P3-S5 (`2b51adb`,
 > pin `4a69e82`); **Phase 1 is complete**, **Phase 2 is complete**, and Phase 3 S1–S5 are
 > implemented (Phase 3 complete). **Phase 4** closes the parked verification/CI/localization
-> items from Phases 1–3: P4-S1, P4-S2, P4-S3 and P4-S4 implemented 2027-01-02 (P4-S2 device
-> validation complete incl. real s2idle resume; P4-S4 scripted-input smoke `5e612e2`, pin
-> `84b553b`); P4-S5 implementation-ready. Line references in the original finding text describe
-> the pre-fix tree.
+> items from Phases 1–3: P4-S1–P4-S5 implemented 2027-01-02 — **Phase 4 complete** (P4-S2
+> device validation incl. s2idle resume; P4-S4 scripted-input smoke `5e612e2`; P4-S5
+> localization + OSK keypad latch + ARP-retry check, shell `64d7af4`, refdistro `97fcac5`,
+> spec `a2a21a9`). Line references in the original finding text describe the pre-fix tree.
 
 Part of the [Maturity index](../../MATURITY/README.md) (OS review: [`playos-maturity.md`](../../playos-maturity.md)).
 
@@ -251,7 +251,7 @@ and the localization follow-up. No new design scope.
 | P4-S2 | ROG Ally device validation lane | Deploy current build, run devd suites (`smoke`/game/bench), capture screenshots/streams, measure on-Ally scan timing, confirm/toast/reduce-motion states, real s2idle resume (human wake). | P1-S1/S2, P3-S4 device; device smoke items |
 | P4-S3 | Remote CI verification and green runs | Fix GitHub Actions failures (missing `playos-init` checkout, missing `glslang-tools`, deps cache bump), watch pushed commits to green, record run URLs. | P1-S6, P3-S2..S5 remote CI |
 | P4-S4 | Input injection and interactive navigation smoke | Dev-only scripted input hook (or uinput helper) + scripted flows (library launch/exit, settings, confirm holds, gallery, users, store sources); CI + `dev_input` on Ally. | P3-S2 navigation, P2-S4 matrix, interaction flows |
-| P4-S5 | Localization follow-up | Extract the 31 allowlisted files, add Appearance `language` row, add non-English/partial locale tables, extend tests/docs. | P3-S5 parked items |
+| P4-S5 | Localization follow-up and residual P4 closure | Extract the 31 allowlisted files, add Appearance `language` row, add non-English/partial locale tables, extend tests/docs; fold in OSK text-entry flows and the dev-v0.3.60 ARP-retry check. | P3-S5 parked items + residual P4 items |
 
 Detailed write-ups for each Phase 4 sprint: [`maturity-phase4.md`](maturity-phase4.md).
 **P4 status (2027-01-02):** **P4-S1 implemented** (`playos-shell` `5001ebb`, `playos-init`
@@ -276,6 +276,10 @@ no-gamepad guard, `screen -> <scene>` transition logs, idle-poll cap + deferred 
 capture, `smoke-session.py --input-script/--seed-screenshot/--seed-game`, five flow scripts in
 `tools/input-scripts/` (nav home/library/detail, settings appearance toggles, gallery
 hold-confirm complete/cancel) and four CI smoke steps; `ctest` 43/43, flags 42, all local
-headless flows pass; OSK text-entry flows remain deferred. **P4-S5 implementation-ready
-(readiness re-verified 2027-01-02)**, not yet started — locale registry + Appearance Language
-row + 31-file allowlist burn-down.
+headless flows pass. **P4-S5 implemented 2027-01-02** (`playos-shell` `d76a7a6`/`64d7af4`,
+pin `97fcac5`): locale registry (`en` + partial `fr`), Appearance `Language` row, 40 audited
+files with empty `tools/check-strings.allowlist` (172 literals migrated), fr seed/scripted
+smoke steps green in CI run `53339094699`; OSK keypad edge latch in `playos-refdistro`
+`0182474` + spec note `a2a21a9`, with Ally OSK flows (Users add/rename, Library search, Store
+source add) and two s2idle ARP-retry runs on dev-v0.3.60 recorded in the sprint close-out.
+**Phase 4 is complete.**
