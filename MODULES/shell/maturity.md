@@ -186,8 +186,8 @@ make the shell's structure match its documented invariants.
 | P2-S6 | Design-unit tokenization and flag hygiene | Tokenize recurring design-unit constants (topbar pill/icon/gap/radius sizes), drop the duplicate focus-scale token, replace `fprintf` logging in `downloads.c`, and tighten compiler flags where feasible. | C4–C5 |
 
 Detailed write-ups for each Phase 2 sprint: [`maturity-phase2.md`](maturity-phase2.md).
-**P2-S1 is implemented (2027-01-01, `a3d7827`, pin `b3bc278`)** — evidence and parked screenshot
-check in its write-up.
+**P2-S1 (2027-01-01, `a3d7827`, pin `b3bc278`) and P2-S2 (2027-01-02, `2036817`, pin
+`9e813e4`) are implemented** — evidence and parked checks in their write-ups.
 
 ### Phase 3 — Maturity and coverage (Wave 3)
 

@@ -218,9 +218,9 @@ the glyph pipeline.
 
 **Evidence:**
 - User-facing text is hardcoded English in draw/action code throughout the screens (e.g.
-  `"Sort coming soon"` `screen_library_view.c:615`, `"Profile editing is coming soon"`
-  `screen_profile.c:179`, Network/Media/Account strings passim; dozens of literal
-  `render_draw_text*` strings plus `snprintf`-built messages).
+  `"Library sorting"` `screen_library_view.c:596`, `"Profile editing"` `screen_profile.c:180`,
+  Network/Media/Account strings passim; dozens of literal `render_draw_text*` strings plus
+  `snprintf`-built messages).
 - No i18n module, locale files or string-id table exist in the shell.
 - `render_util.c:756-766` loads only codepoints 32–126 plus U+2022 (bullet); non-ASCII glyphs
   would not render even if translated strings existed.

@@ -1,8 +1,8 @@
 # playos-shell — Phase 2 sprint write-ups
 
 > **scope** detailed write-ups for the six Phase 2 (Wave 2) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P2-S1 implemented; P2-S2 implementation-ready; P2-S3..S6 realigned after P2-S1) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
-> **cost** ~7.3k tokens
+> **last-verified** 2027-01-02 (P2-S1/P2-S2 implemented; P2-S3..S6 realigned) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **cost** ~7.5k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
 [`maturity-phase1.md`](maturity-phase1.md). Every sprint below is a **placeholder write-up**:
@@ -142,10 +142,10 @@ one `Not available yet` label/toast helper; display clipping is done by the `_cl
 only, with full field-width buffers and a documented allowlist for field-capacity copies.
 
 **Covers:** B5, B7 · **Sequencing:** independent; after P1-S5 (`shell_toast_push`), P2-S1
-(`ui_chrome` helpers) and P2-S6 (token names) where touched. **Status:** placeholder —
-**implementation-ready (reviewed 2027-01-02)**; not scheduled.
+(`ui_chrome` helpers) and P2-S6 (token names) where touched. **Status:** implemented
+2027-01-02 (`playos-shell` `2036817`, pin `playos-refdistro` `9e813e4`).
 
-**Evidence:**
+**Evidence (pre-fix):**
 - Settings dead branch: `screen_settings.c:482-488` — `idx == 7` opens `SCREEN_STORAGE`, `:484`
   `idx == 8` opens `SCREEN_SYSTEM`, so the trailing `else` (`shell_toast_push(..., "Storage &
   saves tools are coming soon")`, `:486-489`) is unreachable for the 9-card hub
@@ -179,7 +179,9 @@ only, with full field-width buffers and a documented allowlist for field-capacit
   `screen_account.c:147-161`, `screen_account_register.c:166-211`,
   `screen_trophies.c:105`, `screen_settings.c:1803` (`address[18]` full width), JSON
   serialization `cloud_seen.c:69,71`, and the `%.0s` format-argument trick
-  `screen_leaderboard.c:345`.
+  `screen_leaderboard.c:345`; P2-S2 adds the update-failure toast capacity copy
+  `main.c:1963` (`"Update failed: %.127s"`, error[128] into toast[192], because GCC cannot
+  bound `%s` across the struct field).
 - Stitch gap register (`docs/stitch-screen-contract.md:153-166`) still says "placeholder tabs"
   / "non-navigable placeholders"; keep wording aligned with the chosen presentation.
 
@@ -234,7 +236,7 @@ only, with full field-width buffers and a documented allowlist for field-capacit
 **Required repositories:** `playos-shell` (code, tests, `docs/stitch-screen-contract.md`);
 `playos-memorymap` (status); `playos-refdistro` (pin).
 
-**Work packages:**
+**Work packages (done):**
 - **P2-S2-T1 Stale Settings branch.** Delete the unreachable else/toast; leave mapping and tests
   unchanged.
 - **P2-S2-T2 One unavailable pattern.** `UI_UNAVAILABLE_LABEL` + `ui_unavailable_toast()`;
@@ -245,14 +247,14 @@ only, with full field-width buffers and a documented allowlist for field-capacit
   wiring guard, `ctest` 35/35, zero warnings.
 
 **Acceptance criteria:**
-- [ ] Settings storage toast branch removed; hub cards 0-8 still map (tabs 0-5, Network 6,
+- [x] Settings storage toast branch removed; hub cards 0-8 still map (tabs 0-5, Network 6,
       Storage 7, System 8); `settings_hub` tests pass.
-- [ ] All parked surfaces use `UI_UNAVAILABLE_LABEL` / `ui_unavailable_toast()` wording; no
+- [x] All parked surfaces use `UI_UNAVAILABLE_LABEL` / `ui_unavailable_toast()` wording; no
       "coming soon" or "placeholder" user-facing copy remains; Library sort rows no longer
       imply selectable options; gap register matches.
-- [ ] No display string built with `%.Ns`; audited texts use full `%s` + sized buffers and
+- [x] No display string built with `%.Ns`; audited texts use full `%s` + sized buffers and
       `_clipped` renderers where they can overflow; only the Evidence allowlist retains `%.Ns`.
-- [ ] `test_cloud_models` covers long-name capacity; `ctest` 35/35, wiring green, zero warnings.
+- [x] `test_cloud_models` covers long-name capacity; `ctest` 35/35, wiring green, zero warnings.
 
 **Gotchas:** `ui_unavailable_toast` lives in `ui_chrome.c` (already includes `shell.h`; only
 forward-declare `struct playos_shell` in the header); keep `library_search`/filter working
@@ -263,6 +265,19 @@ variants exist for body/bold/face (`shell.h:820-846`); `test_theme`/`test_settin
 `screen_gallery.c` with `--gc-sections` and must still link; do not "fix" the allowlisted
 capacity copies/JSON/`%.0s`.
 
+**Implementation (2027-01-02):** `playos-shell` `2036817`: `ui_chrome` adds
+`UI_UNAVAILABLE_LABEL` + `ui_unavailable_toast()`; dead Settings storage toast removed; Media,
+Network (spotlight/cards/badges/tab cards/toasts), Profile and Library (static Title A-Z row + Not available yet line) switched to the shared wording; display `%.Ns` replaced with full
+buffers + `_clipped` renderers across network messages/view (160-byte service subtitle,
+clipped passphrase/download titles), settings summary/BT toast, gallery prompts, account unlink
+title, store sources (message[160], full key line + clipped, full add summary line[1024]),
+main update toast (`%.127s` capacity copy) and `cloud_player_label`; stitch gap register and
+AGENTS copy synced; `test_cloud_models` asserts a 60-char display name is preserved.
+Verification: clean build, `PLAYOS_WERROR=ON` build clean, `ctest` 35/35, wiring OK (24), flag
+audit OK (34), `rg` copy audit clean, truncation audit shows only the allowlist. Close-out: pin
+`9e813e4`. **Parked:** session/device screenshots of Media, Network, Profile, Library sidebar
+and Store Sources.
+
 ---
 
 ## P2-S3 — Motion and visual-accessibility pass
@@ -271,7 +286,7 @@ capacity copies/JSON/`%.0s`.
 
 **Evidence:**
 - `reduce_motion` is read only by `screen_home.c` (`:214,404,418,430,463,477,562`),
-  `screen_settings.c:700,2182`, `screen_media.c:435,459`, `screen_users.c:480,1269` (plus
+  `screen_settings.c:697,2179`, `screen_media.c:435,459`, `screen_users.c:480,1269` (plus
   `settings.c` persistence and `main.c:2067` background-phase gate).
 - Animated screens that never read it: store family (`screen_store*.c`),
   `screen_network_view.c`, `screen_gallery.c`, `screen_account.c`,
@@ -365,9 +380,9 @@ oversized `main()` and update/draw functions.
   `g_profile_id`, `g_profile_dir`, `g_profile_path`, `g_dirty`, `g_next_flush`) — a second
   global store outside `struct playos_shell`.
 - `main()` spans `main.c:1399-2286` (~888 lines).
-- Oversized functions: `screen_settings_update` `screen_settings.c:430-765` (~335 lines),
-  `screen_network_view_draw` `:1671-1895` (~224), `screen_gallery_update` `:416-625` (~209),
-  `screen_users_update` `:493-665` (~172), `network_draw_download_row` `:1371-1521` (~151).
+- Oversized functions: `screen_settings_update` `screen_settings.c:430-762` (~333 lines),
+  `screen_network_view_draw` `:1677-1901` (~225), `screen_gallery_update` `:416-625` (~210),
+  `screen_users_update` `:493-665` (~173), `network_draw_download_row` `:1378-1527` (~150).
 
 **Work packages:**
 - **P2-S5-T1 `main.c` globals → state.** Move sounds, audio foreground/retry state and the
@@ -404,9 +419,9 @@ then function splits) with tests/session smoke between each.
 token, route logging through the API and tighten compiler flags where feasible.
 
 **Evidence:**
-- 1036 inline `* u` occurrences in `src/*.c` (`grep -o '\*[[:space:]]*u\b'`); highest
-  counts: `screen_network_view.c` (176), `screen_account.c` (82), `screen_library_view.c` (72),
-  `screen_profile.c` (66), `screen_trophies.c` (61), `screen_store_sources.c` (55),
+- 1038 inline `* u` occurrences in `src/*.c` (`grep -o '\*[[:space:]]*u\b'`); highest
+  counts: `screen_network_view.c` (176), `screen_account.c` (82), `screen_library_view.c` (73),
+  `screen_profile.c` (66), `screen_trophies.c` (61), `screen_store_sources.c` (56),
   `screen_store_detail.c` (50), `screen_leaderboard.c` (50), `screen_store.c` (49),
   `screen_account_register.c` (44), `screen_store_downloads.c` (38), `screen_media.c` (37).
 - `xmb_ui.c:241-390` topbar hardcodes sizes/gaps/radii (`42.0f*u`, `16.0f*u`, `34.0f*u`,
