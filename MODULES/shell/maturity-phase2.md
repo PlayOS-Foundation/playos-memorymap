@@ -1,7 +1,7 @@
 # playos-shell — Phase 2 sprint write-ups
 
 > **scope** detailed write-ups for the six Phase 2 (Wave 2) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P2-S1..P2-S5 implemented; P2-S6 aligned after P2-S5) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **last-verified** 2027-01-02 (P2-S1..P2-S5 implemented; P2-S6 realigned after P2-S5) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01/02), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
 > **cost** ~9.7k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
@@ -536,7 +536,9 @@ adds no design units and leaves the cited files unchanged); placeholder, not sch
   `PLAYOS_SANITIZE` exist since P1-S6); hardcoded pixel bits remain in `render_util.c:255,310`
   (2 px AA margin) and `layout_math.c:17` (24 px HUD floor).
 - P2-S3/P2-S4 (`motion.*`, `shell_screens.*`) and P2-S5 state/function refactors add no
-  `* u`/design-unit constants or cited-file changes.
+  `* u`/design-unit constants or cited-file changes; the P2-S5 split helpers
+  (`settings_update_*`, `network_draw_*`, `gallery_update_*`, `users_update_*`,
+  `download_row_draw_*`) are the token-pass targets and per-file `* u` counts are unchanged.
 
 **Work packages:**
 - **P2-S6-T1 Tokens for recurring metrics.** Add named tokens in `shell_tokens.h` for common
