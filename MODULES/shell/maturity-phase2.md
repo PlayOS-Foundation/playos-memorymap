@@ -1,8 +1,8 @@
 # playos-shell — Phase 2 sprint write-ups
 
 > **scope** detailed write-ups for the six Phase 2 (Wave 2) sprints of the shell maturity plan ·
-> **last-verified** 2027-01-02 (P2-S1 implemented; P2-S2..S6 realigned after P2-S1) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
-> **cost** ~5.5k tokens
+> **last-verified** 2027-01-02 (P2-S1 implemented; P2-S2 implementation-ready; P2-S3..S6 realigned after P2-S1) · **source of truth** `playos-shell/src/` + `include/` (read 2027-01-01), `playos-shell/tests/`, `playos-shell/CMakeLists.txt` ·
+> **cost** ~7.3k tokens
 
 Companion to [`maturity.md`](maturity.md) (review + phase/sprint plan) and
 [`maturity-phase1.md`](maturity-phase1.md). Every sprint below is a **placeholder write-up**:
@@ -137,43 +137,131 @@ session/device screenshot comparison for the affected modals and bars.
 **Goal:** remove stale placeholder behaviour and settle one "not available yet" presentation
 and one display-clipping mechanism.
 
+**Primary outcome:** the dead Settings storage toast branch is gone; every parked surface uses
+one `Not available yet` label/toast helper; display clipping is done by the `_clipped` renderers
+only, with full field-width buffers and a documented allowlist for field-capacity copies.
+
+**Covers:** B5, B7 · **Sequencing:** independent; after P1-S5 (`shell_toast_push`), P2-S1
+(`ui_chrome` helpers) and P2-S6 (token names) where touched. **Status:** placeholder —
+**implementation-ready (reviewed 2027-01-02)**; not scheduled.
+
 **Evidence:**
-- Stale Settings toast: `screen_settings.c:487-488` `"Storage & saves tools are coming soon"`
-  is the unreachable else-branch after `idx == 7` opens `SCREEN_STORAGE` (`:482`) and `idx == 8`
-  opens `SCREEN_SYSTEM` (`:484`) — dead copy for the 9-card hub.
-- Placeholders: Media search `screen_media.c:470`, media tile `:494`, audio/HDR `:511`;
-  Network `Cloud & Remote is coming soon` `screen_network_view.c:217`, Cloud Saves / Remote
-  Play rows `:755-777`, service-card badges `:1061-1065`, tab cards `:1884-1893`; Profile
-  editing `screen_profile.c:179`; Library sort `screen_library_view.c:615` (all now show via
-  shared `shell_toast_push()` after P1-S5).
-- Inconsistent truncation: `%.40s` (`screen_network.c:347,372,457,557,568`,
-  `screen_network_view.c:436`), `%.48s` (`screen_network_view.c:650,1042`), `%.100s`
-  (`:1435-1448`), `%.60s` (`screen_gallery.c:534,767,777`),
-  `%.20s`/`%.42s`/`%.17s` (`screen_settings.c:195,1617,1803`),
-  `%.64s`/`%.127s` (`screen_account.c:147,774`, `screen_account_register.c:166-211`) — display
-  truncation baked into `snprintf` widths while `_clipped` renderers also exist.
+- Settings dead branch: `screen_settings.c:482-488` — `idx == 7` opens `SCREEN_STORAGE`, `:484`
+  `idx == 8` opens `SCREEN_SYSTEM`, so the trailing `else` (`shell_toast_push(..., "Storage &
+  saves tools are coming soon")`, `:486-489`) is unreachable for the 9-card hub
+  (`settings_hub_cursor` 0..8; `settings_hub_model` has grid/scroll only).
+- Parked surfaces: Media search `screen_media.c:470`, tile A `:493-496`, Audio & HDR `:511`
+  (comment `:7` says "coming-soon toast"); Network card actions `screen_network_view.c:212,217`,
+  spotlight `d->tag/button/values` `:755-780`, service badges `:1061-1066`, Cloud/Remote tab
+  cards `:1884-1893`; Profile editing `screen_profile.c:179`; Library sort `screen_library_view.c:615`
+  with static sort rows `:306-332` (Library search/filter are implemented — search via
+  `library_search_start()`/OSK, filter via L1/R1; only sort is parked).
+- Display truncation in `snprintf`:
+  - `screen_network.c:347,372,457,544,557,568` (`n->message[96]`, SSID up to 63 chars; full
+    texts fit) + log lines `:399,412,545,558`;
+  - `screen_network_view.c:436` title, `:650` passphrase title (`:652` drawn **unclipped**),
+    `:1042` subtitle (`char subtitle[96]` too small for full title + `• 100%`),
+    `:1435-1448` subtitle `%.100s` (fields up to 128) and `:1452` title drawn **unclipped**;
+  - `screen_settings.c:195` network summary `%.42s` (summary buffer 96 fits full SSID),
+    `:1617` `"Pairing with %.20s..."` (name[64], msg[112] fits full);
+  - `screen_gallery.c:534` `"Moved to %.60s"` (album max 63, msg[96]), `:767,777` delete
+    prompts `%.60s` (line[192], already drawn clipped);
+  - `screen_account.c:774` `"Unlink %.64s from %.64s?"` (title[256] fits account[96]+profile[65],
+    `:777` drawn **unclipped**);
+  - `screen_store_sources.c:369,394` `"Refreshing %.116s"` into `message[128]` (store name up
+    to 128; widen state buffer), `:492` key fingerprint `%.12s...`, `:553` add-summary
+    `%.24s/%.24s/%.36s` (fields id[64]/name[128]/url[512]);
+  - `main.c:1963` update-failure toast `%.150s` (error[128], toast[192] fits);
+  - `cloud_models.c:384` `cloud_player_label` `%.48s` into `r->player[96]` (caller
+    `screen_leaderboard.c:401` already clips).
+- Legitimate non-display `%.Ns` (allowlist): buffer/field-capacity copies
+  `settings.c:392,850`, `store_backend.c:285`, `shell_probes.c:71,188`,
+  `screen_account.c:147-161`, `screen_account_register.c:166-211`,
+  `screen_trophies.c:105`, `screen_settings.c:1803` (`address[18]` full width), JSON
+  serialization `cloud_seen.c:69,71`, and the `%.0s` format-argument trick
+  `screen_leaderboard.c:345`.
+- Stitch gap register (`docs/stitch-screen-contract.md:153-166`) still says "placeholder tabs"
+  / "non-navigable placeholders"; keep wording aligned with the chosen presentation.
+
+**Decisions locked:**
+1. **Settings branch.** Delete the unreachable `else` branch/toast (`screen_settings.c:486-489`);
+   keep `settings_area_tab` (0-5) and the `idx 6/7/8` screen switches; no `settings_hub_model`
+   API change (existing grid/scroll tests stay green).
+2. **One unavailable presentation.** In `ui_chrome.h/.c` add
+   `#define UI_UNAVAILABLE_LABEL "Not available yet"` and
+   `void ui_unavailable_toast(struct playos_shell *s, const char *feature);` which pushes
+   `"<feature> is not available yet"` via `shell_toast_push()` for 2.5 s. Replace every parked
+   surface with it:
+   - Media: `"Media search"`, the tile label (`k_tiles[].label`), `"Audio & HDR configuration"`;
+   - Network: toasts `"Remote Play"` / `"Cloud & Remote"`; spotlight tag
+     `"Not available yet  •  Cloud Saves"` / `"Not available yet  •  Remote Play"`, button and
+     status value `UI_UNAVAILABLE_LABEL`, Remote Play `values[2]` = `UI_UNAVAILABLE_LABEL`,
+     Remote desc `"Remote streaming will connect to paired hosts in a future update."`;
+     service-card badges `UI_UNAVAILABLE_LABEL` (subtitle keeps detail e.g. "Not configured" /
+     `UI_UNAVAILABLE_LABEL`); tab cards badge/status `UI_UNAVAILABLE_LABEL`;
+   - Profile: `"Profile editing"`;
+   - Library: NORTH → `ui_unavailable_toast(s, "Library sorting")`; replace the two fake sort
+     rows (`:306-332`) with one static `"Title (A-Z)"` row (matches `sort_games()`) and a muted
+     `UI_UNAVAILABLE_LABEL` line; update the stale "placeholder" code comments (`:238,260,306`).
+   Update the Stitch gap register wording (Cloud & Remote/Media/Profile/Library sort) to match.
+3. **Display clipping rule.** No `%.Ns` on display strings: use full `%s` into buffers sized for
+   the full field plus prefix/suffix and let the `_clipped` renderer
+   (`render_draw_text_clipped`/`_bold_clipped`/`render_draw_text_face_clipped`) clip at draw
+   time. Concretely:
+   - `screen_network.c`: drop `%.40s`/`%.32s` (messages `n->message[96]` fit full SSID; logs
+     full strings).
+   - `screen_network_view.c`: drop `%.40s`/`%.48s`/`%.100s`; enlarge the service-card
+     `subtitle` buffer to 160 (`:1005`/`:1042`); switch the passphrase title (`:652`) and
+     download row title (`:1452`) to `_clipped` (full `w-2*pad` / `left_w`).
+   - `screen_settings.c`: drop `%.42s` (hub summary is clipped at `:985`) and `%.20s`
+     (toast is clipped in main); keep `:1803` as an address-width capacity copy.
+   - `screen_gallery.c`: drop `%.60s` (album/name max 63; buffers fit; prompts already clipped).
+   - `screen_account.c`: drop both `%.64s`, switch confirm title draw (`:777`) to `_clipped`
+     (`w - 2*pad`).
+   - `screen_store_sources.c`: widen `shell_store_sources_state.message` 128→160 and use
+     `"Refreshing %s"`; remove `keypref` (`%.12s...`), format `"key %s"` with full
+     `public_key[128]` and draw clipped; widen draw `line[512]`→`[1024]`, format full
+     `"ID: %s   Name: %s   URL: %s"` and keep the clipped render.
+   - `main.c:1963`: use `"Update failed: %s"` (error[128] fits toast[192]).
+   - `cloud_models.c:384`: use `"%s"` (player[96] capacity bound).
+   The allowlist in Evidence is the only acceptable residual `%.Ns` after the sweep.
+4. **Tests/verification.** Keep `test_settings_hub` green; extend `tests/test_cloud_models.c`
+   with a long display-name capacity check; add no new suites (35 total). `rg` audit:
+   `coming soon|Coming soon|placeholder|%\.\d+s` must show only the allowlisted sites; link
+   check on `docs/stitch-screen-contract.md`. Session/device screenshots of Media, Network
+   (Overview/Cloud), Profile, Library sidebar and Store Sources add modal.
+
+**Required repositories:** `playos-shell` (code, tests, `docs/stitch-screen-contract.md`);
+`playos-memorymap` (status); `playos-refdistro` (pin).
 
 **Work packages:**
-- **P2-S2-T1 Stale Settings branch.** Remove the unreachable storage toast branch (or map the
-  index to `SCREEN_STORAGE`); keep the hub index mapping and `settings_hub_model` tests aligned.
-- **P2-S2-T2 One placeholder pattern.** Define one presentation for parked surfaces (single
-  wording + action feedback, delivered through P1-S5 `shell_toast_push()` / shared
-  `ui_chrome` helpers where visual), apply to Media/Network/Profile/Library, and keep the
-  `docs/stitch-screen-contract.md` gap register in sync. Implement cheap wins or label honestly.
-- **P2-S2-T3 Clipping unification.** Display clipping is done by the `_clipped` renderer;
-  `snprintf` widths cover full field capacity (buffer safety) only. Fix the audited sites and
-  any similar ones found by a `rg "%\.[0-9]+s"` sweep.
-- **P2-S2-T4 Tests.** Extend pure model tests affected by the Settings mapping (via
-  `add_shell_test()`); no behavioural drift elsewhere.
+- **P2-S2-T1 Stale Settings branch.** Delete the unreachable else/toast; leave mapping and tests
+  unchanged.
+- **P2-S2-T2 One unavailable pattern.** `UI_UNAVAILABLE_LABEL` + `ui_unavailable_toast()`;
+  migrate Media/Network/Profile/Library; remove fake sort rows; sync gap register.
+- **P2-S2-T3 Clipping unification.** Apply the full-field buffers + `_clipped` render changes
+  listed in decision 3; keep only allowlisted `%.Ns`.
+- **P2-S2-T4 Tests.** Keep `test_settings_hub`; extend `test_cloud_models`; run `rg` audit,
+  wiring guard, `ctest` 35/35, zero warnings.
 
 **Acceptance criteria:**
-- [ ] No "coming soon" copy remains for an already-implemented feature (Settings Storage branch
-      gone).
-- [ ] Remaining placeholder surfaces share one wording/pattern and are listed in the Stitch gap
-      register.
-- [ ] Audited display strings are clipped by `_clipped` helpers; no `%.Ns` used for display
-      truncation; buffers hold full field widths.
-- [ ] `ctest` 35/35, wiring green, zero warnings.
+- [ ] Settings storage toast branch removed; hub cards 0-8 still map (tabs 0-5, Network 6,
+      Storage 7, System 8); `settings_hub` tests pass.
+- [ ] All parked surfaces use `UI_UNAVAILABLE_LABEL` / `ui_unavailable_toast()` wording; no
+      "coming soon" or "placeholder" user-facing copy remains; Library sort rows no longer
+      imply selectable options; gap register matches.
+- [ ] No display string built with `%.Ns`; audited texts use full `%s` + sized buffers and
+      `_clipped` renderers where they can overflow; only the Evidence allowlist retains `%.Ns`.
+- [ ] `test_cloud_models` covers long-name capacity; `ctest` 35/35, wiring green, zero warnings.
+
+**Gotchas:** `ui_unavailable_toast` lives in `ui_chrome.c` (already includes `shell.h`; only
+forward-declare `struct playos_shell` in the header); keep `library_search`/filter working
+(they are implemented; only the sort rows are fake); network `d->tag`/`badge` widths are narrow
+— verify `Not available yet` fits after the change (clipped renderers if needed); store-sources
+state struct layout changes `message[160]` (reset is memset; no serialization); `_clipped`
+variants exist for body/bold/face (`shell.h:820-846`); `test_theme`/`test_settings` compile
+`screen_gallery.c` with `--gc-sections` and must still link; do not "fix" the allowlisted
+capacity copies/JSON/`%.0s`.
 
 ---
 
